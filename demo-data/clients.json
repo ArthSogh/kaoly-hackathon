@@ -14,19 +14,22 @@
     "equipement_id": "EQ-100066",
     "type": "Cellule de refroidissement",
     "marque": "Glacéo",
-    "date_mise_en_service": "2019-03-11"
+    "date_mise_en_service": "2019-03-11",
+    "contrat_id": "CT-IDF-0002"
    },
    {
     "equipement_id": "EQ-100076",
     "type": "Vitrine réfrigérée",
     "marque": "Glacéo",
-    "date_mise_en_service": "2011-11-19"
+    "date_mise_en_service": "2011-11-19",
+    "contrat_id": "CT-IDF-0002"
    },
    {
     "equipement_id": "EQ-100079",
     "type": "Vitrine réfrigérée",
     "marque": "Inoxa",
-    "date_mise_en_service": "2023-04-03"
+    "date_mise_en_service": "2023-04-03",
+    "contrat_id": "CT-IDF-0002"
    }
   ]
  },
@@ -45,19 +48,22 @@
     "equipement_id": "EQ-100084",
     "type": "Lave-vaisselle à capot",
     "marque": "Inoxa",
-    "date_mise_en_service": "2018-10-11"
+    "date_mise_en_service": "2018-10-11",
+    "contrat_id": "CT-IDF-0003"
    },
    {
     "equipement_id": "EQ-100093",
     "type": "Armoire réfrigérée",
     "marque": "Polarys",
-    "date_mise_en_service": "2024-08-15"
+    "date_mise_en_service": "2024-08-15",
+    "contrat_id": "CT-IDF-0003"
    },
    {
     "equipement_id": "EQ-100098",
     "type": "Machine à glaçons",
     "marque": "Glacéo",
-    "date_mise_en_service": "2014-06-06"
+    "date_mise_en_service": "2014-06-06",
+    "contrat_id": "CT-IDF-0003"
    }
   ]
  },
@@ -76,19 +82,22 @@
     "equipement_id": "EQ-100183",
     "type": "Groupe de condensation",
     "marque": "Kalda",
-    "date_mise_en_service": null
+    "date_mise_en_service": null,
+    "contrat_id": "CT-IDF-0005"
    },
    {
     "equipement_id": "EQ-100193",
     "type": "Chambre froide négative",
     "marque": "Inoxa",
-    "date_mise_en_service": "2009-07-22"
+    "date_mise_en_service": "2009-07-22",
+    "contrat_id": "CT-IDF-0005"
    },
    {
     "equipement_id": "EQ-100199",
     "type": "Lave-vaisselle à capot",
     "marque": "Kalda",
-    "date_mise_en_service": "2008-07-08"
+    "date_mise_en_service": "2008-07-08",
+    "contrat_id": "CT-IDF-0005"
    }
   ]
  },
@@ -107,13 +116,15 @@
     "equipement_id": "EQ-100222",
     "type": "Cellule de refroidissement",
     "marque": "Frigonord",
-    "date_mise_en_service": "2015-06-01"
+    "date_mise_en_service": "2015-06-01",
+    "contrat_id": "CT-IDF-0006"
    },
    {
     "equipement_id": "EQ-100228",
     "type": "Armoire réfrigérée",
     "marque": "Glacéo",
-    "date_mise_en_service": "2011-04-27"
+    "date_mise_en_service": "2011-04-27",
+    "contrat_id": "CT-IDF-0006"
    }
   ]
  },
@@ -132,19 +143,22 @@
     "equipement_id": "EQ-100231",
     "type": "Hotte d'extraction",
     "marque": "Thermaline",
-    "date_mise_en_service": "2018-02-15"
+    "date_mise_en_service": "2018-02-15",
+    "contrat_id": "CT-IDF-0007"
    },
    {
     "equipement_id": "EQ-100242",
     "type": "Saladette / table réfrigérée",
     "marque": "Inoxa",
-    "date_mise_en_service": "2017-02-16"
+    "date_mise_en_service": "2017-02-16",
+    "contrat_id": "CT-IDF-0007"
    },
    {
     "equipement_id": "EQ-100245",
     "type": "Lave-vaisselle à capot",
     "marque": "Vulcane",
-    "date_mise_en_service": null
+    "date_mise_en_service": null,
+    "contrat_id": "CT-IDF-0007"
    }
   ]
  },
@@ -163,19 +177,22 @@
     "equipement_id": "EQ-100320",
     "type": "Chambre froide positive",
     "marque": "Frigonord",
-    "date_mise_en_service": "2021-02-25"
+    "date_mise_en_service": "2021-02-25",
+    "contrat_id": "CT-IDF-0008"
    },
    {
     "equipement_id": "EQ-100323",
     "type": "Chambre froide positive",
     "marque": "Frigonord",
-    "date_mise_en_service": "2019-12-15"
+    "date_mise_en_service": "2019-12-15",
+    "contrat_id": "CT-IDF-0008"
    },
    {
     "equipement_id": "EQ-100332",
     "type": "Cellule de refroidissement",
     "marque": "Frigonord",
-    "date_mise_en_service": "2009-04-13"
+    "date_mise_en_service": "2009-04-13",
+    "contrat_id": "CT-IDF-0008"
    }
   ]
  },
@@ -194,19 +211,22 @@
     "equipement_id": "EQ-100347",
     "type": "Four mixte",
     "marque": "Vulcane",
-    "date_mise_en_service": "2019-02-17"
+    "date_mise_en_service": "2019-02-17",
+    "contrat_id": "CT-IDF-0009"
    },
    {
     "equipement_id": "EQ-100356",
     "type": "Hotte d'extraction",
     "marque": "Vulcane",
-    "date_mise_en_service": "2019-06-13"
+    "date_mise_en_service": "2019-06-13",
+    "contrat_id": "CT-IDF-0009"
    },
    {
     "equipement_id": "EQ-100362",
     "type": "Chambre froide négative",
     "marque": "Polarys",
-    "date_mise_en_service": "2008-11-25"
+    "date_mise_en_service": "2008-11-25",
+    "contrat_id": null
    }
   ]
  },
@@ -225,19 +245,22 @@
     "equipement_id": "EQ-100578",
     "type": "Lave-vaisselle à capot",
     "marque": "Thermaline",
-    "date_mise_en_service": "2021-02-18"
+    "date_mise_en_service": "2021-02-18",
+    "contrat_id": "CT-IDF-0011"
    },
    {
     "equipement_id": "EQ-100583",
     "type": "Lave-vaisselle à capot",
     "marque": "Vulcane",
-    "date_mise_en_service": "2022-06-13"
+    "date_mise_en_service": "2022-06-13",
+    "contrat_id": "CT-IDF-0011"
    },
    {
     "equipement_id": "EQ-100590",
     "type": "Hotte d'extraction",
     "marque": "Vulcane",
-    "date_mise_en_service": "2022-07-05"
+    "date_mise_en_service": "2022-07-05",
+    "contrat_id": "CT-IDF-0011"
    }
   ]
  },
@@ -256,7 +279,8 @@
     "equipement_id": "EQ-100625",
     "type": "Chambre froide négative",
     "marque": "Frigonord",
-    "date_mise_en_service": "2023-10-19"
+    "date_mise_en_service": "2023-10-19",
+    "contrat_id": "CT-IDF-0013"
    }
   ]
  },
@@ -275,19 +299,22 @@
     "equipement_id": "EQ-100634",
     "type": "Armoire réfrigérée",
     "marque": "Glacéo",
-    "date_mise_en_service": "2017-10-06"
+    "date_mise_en_service": "2017-10-06",
+    "contrat_id": "CT-IDF-0014"
    },
    {
     "equipement_id": "EQ-100640",
     "type": "Vitrine réfrigérée",
     "marque": "Kalda",
-    "date_mise_en_service": "2009-08-14"
+    "date_mise_en_service": "2009-08-14",
+    "contrat_id": "CT-IDF-0014"
    },
    {
     "equipement_id": "EQ-100650",
     "type": "Armoire réfrigérée",
     "marque": "Polarys",
-    "date_mise_en_service": "2010-04-04"
+    "date_mise_en_service": "2010-04-04",
+    "contrat_id": "CT-IDF-0014"
    }
   ]
  },
@@ -306,19 +333,22 @@
     "equipement_id": "EQ-100690",
     "type": "Vitrine réfrigérée",
     "marque": "Inoxa",
-    "date_mise_en_service": "2017-03-23"
+    "date_mise_en_service": "2017-03-23",
+    "contrat_id": "CT-IDF-0016"
    },
    {
     "equipement_id": "EQ-100698",
     "type": "Hotte d'extraction",
     "marque": "Kalda",
-    "date_mise_en_service": "2010-09-13"
+    "date_mise_en_service": "2010-09-13",
+    "contrat_id": "CT-IDF-0016"
    },
    {
     "equipement_id": "EQ-100701",
     "type": "Groupe de condensation",
     "marque": "Frigonord",
-    "date_mise_en_service": "2012-02-01"
+    "date_mise_en_service": "2012-02-01",
+    "contrat_id": "CT-IDF-0016"
    }
   ]
  },
@@ -337,19 +367,22 @@
     "equipement_id": "EQ-101148",
     "type": "Cellule de refroidissement",
     "marque": "Polarys",
-    "date_mise_en_service": "2018-11-22"
+    "date_mise_en_service": "2018-11-22",
+    "contrat_id": "CT-IDF-0023"
    },
    {
     "equipement_id": "EQ-101158",
     "type": "Groupe de condensation",
     "marque": "Polarys",
-    "date_mise_en_service": "2019-01-25"
+    "date_mise_en_service": "2019-01-25",
+    "contrat_id": "CT-IDF-0023"
    },
    {
     "equipement_id": "EQ-101163",
     "type": "Vitrine réfrigérée",
     "marque": "Polarys",
-    "date_mise_en_service": "2016-12-05"
+    "date_mise_en_service": "2016-12-05",
+    "contrat_id": "CT-IDF-0023"
    }
   ]
  },
@@ -368,19 +401,22 @@
     "equipement_id": "EQ-101185",
     "type": "Chambre froide positive",
     "marque": "Kalda",
-    "date_mise_en_service": "2020-05-09"
+    "date_mise_en_service": "2020-05-09",
+    "contrat_id": "CT-IDF-0024"
    },
    {
     "equipement_id": "EQ-101193",
     "type": "Armoire réfrigérée",
     "marque": "Inoxa",
-    "date_mise_en_service": "2014-08-02"
+    "date_mise_en_service": "2014-08-02",
+    "contrat_id": "CT-IDF-0024"
    },
    {
     "equipement_id": "EQ-101203",
     "type": "Four mixte",
     "marque": "Vulcane",
-    "date_mise_en_service": "2020-09-23"
+    "date_mise_en_service": "2020-09-23",
+    "contrat_id": null
    }
   ]
  },
@@ -399,19 +435,22 @@
     "equipement_id": "EQ-101212",
     "type": "Lave-vaisselle à capot",
     "marque": "Vulcane",
-    "date_mise_en_service": "2024-04-05"
+    "date_mise_en_service": "2024-04-05",
+    "contrat_id": "CT-IDF-0025"
    },
    {
     "equipement_id": "EQ-101222",
     "type": "Armoire réfrigérée",
     "marque": "Kalda",
-    "date_mise_en_service": "2010-11-26"
+    "date_mise_en_service": "2010-11-26",
+    "contrat_id": "CT-IDF-0025"
    },
    {
     "equipement_id": "EQ-101227",
     "type": "Vitrine réfrigérée",
     "marque": "Polarys",
-    "date_mise_en_service": "2020-02-02"
+    "date_mise_en_service": "2020-02-02",
+    "contrat_id": "CT-IDF-0025"
    }
   ]
  },
@@ -430,19 +469,22 @@
     "equipement_id": "EQ-101240",
     "type": "Armoire réfrigérée",
     "marque": "Glacéo",
-    "date_mise_en_service": "2008-08-12"
+    "date_mise_en_service": "2008-08-12",
+    "contrat_id": "CT-IDF-0026"
    },
    {
     "equipement_id": "EQ-101248",
     "type": "Cellule de refroidissement",
     "marque": "Kalda",
-    "date_mise_en_service": "2019-10-11"
+    "date_mise_en_service": "2019-10-11",
+    "contrat_id": "CT-IDF-0026"
    },
    {
     "equipement_id": "EQ-101257",
     "type": "Chambre froide positive",
     "marque": "Frigonord",
-    "date_mise_en_service": "2022-09-24"
+    "date_mise_en_service": "2022-09-24",
+    "contrat_id": "CT-IDF-0026"
    }
   ]
  },
@@ -461,19 +503,22 @@
     "equipement_id": "EQ-101279",
     "type": "Saladette / table réfrigérée",
     "marque": "Glacéo",
-    "date_mise_en_service": "2014-10-06"
+    "date_mise_en_service": "2014-10-06",
+    "contrat_id": "CT-IDF-0027"
    },
    {
     "equipement_id": "EQ-101283",
     "type": "Vitrine réfrigérée",
     "marque": "Inoxa",
-    "date_mise_en_service": "2018-09-04"
+    "date_mise_en_service": "2018-09-04",
+    "contrat_id": "CT-IDF-0027"
    },
    {
     "equipement_id": "EQ-101294",
     "type": "Machine à glaçons",
     "marque": "Inoxa",
-    "date_mise_en_service": "2012-12-11"
+    "date_mise_en_service": "2012-12-11",
+    "contrat_id": "CT-IDF-0027"
    }
   ]
  },
@@ -492,19 +537,22 @@
     "equipement_id": "EQ-101420",
     "type": "Vitrine réfrigérée",
     "marque": "Kalda",
-    "date_mise_en_service": "2008-11-03"
+    "date_mise_en_service": "2008-11-03",
+    "contrat_id": "CT-IDF-0028"
    },
    {
     "equipement_id": "EQ-101427",
     "type": "Fourneau / plaque",
     "marque": "Thermaline",
-    "date_mise_en_service": "2018-10-18"
+    "date_mise_en_service": "2018-10-18",
+    "contrat_id": "CT-IDF-0028"
    },
    {
     "equipement_id": "EQ-101429",
     "type": "Lave-vaisselle à capot",
     "marque": "Kalda",
-    "date_mise_en_service": "2014-07-17"
+    "date_mise_en_service": "2014-07-17",
+    "contrat_id": "CT-IDF-0028"
    }
   ]
  },
@@ -523,19 +571,22 @@
     "equipement_id": "EQ-101447",
     "type": "Lave-vaisselle à capot",
     "marque": "Vulcane",
-    "date_mise_en_service": "2020-06-14"
+    "date_mise_en_service": "2020-06-14",
+    "contrat_id": "CT-IDF-0029"
    },
    {
     "equipement_id": "EQ-101455",
     "type": "Cellule de refroidissement",
     "marque": "Polarys",
-    "date_mise_en_service": "2017-12-20"
+    "date_mise_en_service": "2017-12-20",
+    "contrat_id": "CT-IDF-0029"
    },
    {
     "equipement_id": "EQ-101456",
     "type": "Chambre froide positive",
     "marque": "Inoxa",
-    "date_mise_en_service": "2014-09-19"
+    "date_mise_en_service": "2014-09-19",
+    "contrat_id": "CT-IDF-0029"
    }
   ]
  },
@@ -554,19 +605,22 @@
     "equipement_id": "EQ-101573",
     "type": "Armoire réfrigérée",
     "marque": "Kalda",
-    "date_mise_en_service": "2018-03-18"
+    "date_mise_en_service": "2018-03-18",
+    "contrat_id": "CT-IDF-0031"
    },
    {
     "equipement_id": "EQ-101581",
     "type": "Armoire réfrigérée",
     "marque": "Kalda",
-    "date_mise_en_service": "2011-05-05"
+    "date_mise_en_service": "2011-05-05",
+    "contrat_id": "CT-IDF-0031"
    },
    {
     "equipement_id": "EQ-101587",
     "type": "Armoire réfrigérée",
     "marque": "Kalda",
-    "date_mise_en_service": "2022-03-13"
+    "date_mise_en_service": "2022-03-13",
+    "contrat_id": "CT-IDF-0031"
    }
   ]
  },
@@ -585,19 +639,22 @@
     "equipement_id": "EQ-101704",
     "type": "Saladette / table réfrigérée",
     "marque": "Inoxa",
-    "date_mise_en_service": "2012-04-10"
+    "date_mise_en_service": "2012-04-10",
+    "contrat_id": "CT-IDF-0032"
    },
    {
     "equipement_id": "EQ-101714",
     "type": "Armoire réfrigérée",
     "marque": "Frigonord",
-    "date_mise_en_service": "2020-03-16"
+    "date_mise_en_service": "2020-03-16",
+    "contrat_id": "CT-IDF-0032"
    },
    {
     "equipement_id": "EQ-101719",
     "type": "Machine à glaçons",
     "marque": "Frigonord",
-    "date_mise_en_service": "2020-12-17"
+    "date_mise_en_service": "2020-12-17",
+    "contrat_id": "CT-IDF-0032"
    }
   ]
  },
@@ -616,19 +673,22 @@
     "equipement_id": "EQ-101729",
     "type": "Vitrine réfrigérée",
     "marque": "Kalda",
-    "date_mise_en_service": "2020-10-11"
+    "date_mise_en_service": "2020-10-11",
+    "contrat_id": "CT-IDF-0033"
    },
    {
     "equipement_id": "EQ-101737",
     "type": "Armoire réfrigérée",
     "marque": "Kalda",
-    "date_mise_en_service": "2013-05-14"
+    "date_mise_en_service": "2013-05-14",
+    "contrat_id": "CT-IDF-0033"
    },
    {
     "equipement_id": "EQ-101745",
     "type": "Fourneau / plaque",
     "marque": "Kalda",
-    "date_mise_en_service": "2020-04-26"
+    "date_mise_en_service": "2020-04-26",
+    "contrat_id": "CT-IDF-0033"
    }
   ]
  },
@@ -647,19 +707,22 @@
     "equipement_id": "EQ-102153",
     "type": "Chambre froide positive",
     "marque": "Inoxa",
-    "date_mise_en_service": null
+    "date_mise_en_service": null,
+    "contrat_id": "CT-IDF-0040"
    },
    {
     "equipement_id": "EQ-102161",
     "type": "Vitrine réfrigérée",
     "marque": "Frigonord",
-    "date_mise_en_service": "2016-11-12"
+    "date_mise_en_service": "2016-11-12",
+    "contrat_id": "CT-IDF-0040"
    },
    {
     "equipement_id": "EQ-102164",
     "type": "Machine à glaçons",
     "marque": "Polarys",
-    "date_mise_en_service": "2019-08-08"
+    "date_mise_en_service": "2019-08-08",
+    "contrat_id": "CT-IDF-0040"
    }
   ]
  },
@@ -678,19 +741,22 @@
     "equipement_id": "EQ-102191",
     "type": "Machine à glaçons",
     "marque": "Polarys",
-    "date_mise_en_service": "2021-09-26"
+    "date_mise_en_service": "2021-09-26",
+    "contrat_id": "CT-IDF-0042"
    },
    {
     "equipement_id": "EQ-102201",
     "type": "Fourneau / plaque",
     "marque": "Inoxa",
-    "date_mise_en_service": "2016-09-20"
+    "date_mise_en_service": "2016-09-20",
+    "contrat_id": "CT-IDF-0042"
    },
    {
     "equipement_id": "EQ-102210",
     "type": "Armoire réfrigérée",
     "marque": "Kalda",
-    "date_mise_en_service": "2009-08-20"
+    "date_mise_en_service": "2009-08-20",
+    "contrat_id": "CT-IDF-0042"
    }
   ]
  },
@@ -709,19 +775,22 @@
     "equipement_id": "EQ-102212",
     "type": "Fourneau / plaque",
     "marque": "Vulcane",
-    "date_mise_en_service": null
+    "date_mise_en_service": null,
+    "contrat_id": "CT-IDF-0043"
    },
    {
     "equipement_id": "EQ-102219",
     "type": "Chambre froide positive",
     "marque": "Kalda",
-    "date_mise_en_service": "2012-08-20"
+    "date_mise_en_service": "2012-08-20",
+    "contrat_id": "CT-IDF-0043"
    },
    {
     "equipement_id": "EQ-102228",
     "type": "Vitrine réfrigérée",
     "marque": "Inoxa",
-    "date_mise_en_service": "2018-07-24"
+    "date_mise_en_service": "2018-07-24",
+    "contrat_id": "CT-IDF-0043"
    }
   ]
  },
@@ -740,19 +809,22 @@
     "equipement_id": "EQ-102292",
     "type": "Lave-vaisselle à capot",
     "marque": "Kalda",
-    "date_mise_en_service": "2016-10-16"
+    "date_mise_en_service": "2016-10-16",
+    "contrat_id": "CT-IDF-0044"
    },
    {
     "equipement_id": "EQ-102300",
     "type": "Machine à glaçons",
     "marque": "Glacéo",
-    "date_mise_en_service": "2011-01-18"
+    "date_mise_en_service": "2011-01-18",
+    "contrat_id": "CT-IDF-0044"
    },
    {
     "equipement_id": "EQ-102304",
     "type": "Lave-vaisselle à capot",
     "marque": "Vulcane",
-    "date_mise_en_service": "2011-02-02"
+    "date_mise_en_service": "2011-02-02",
+    "contrat_id": "CT-IDF-0044"
    }
   ]
  },
@@ -767,19 +839,22 @@
     "equipement_id": "EQ-100028",
     "type": "Machine à glaçons",
     "marque": "Frigonord",
-    "date_mise_en_service": "2014-09-13"
+    "date_mise_en_service": "2014-09-13",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-100040",
     "type": "Vitrine réfrigérée",
     "marque": "Polarys",
-    "date_mise_en_service": "2019-07-09"
+    "date_mise_en_service": "2019-07-09",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-100045",
     "type": "Armoire réfrigérée",
     "marque": "Kalda",
-    "date_mise_en_service": "2014-09-26"
+    "date_mise_en_service": "2014-09-26",
+    "contrat_id": null
    }
   ]
  },
@@ -794,19 +869,22 @@
     "equipement_id": "EQ-100124",
     "type": "Saladette / table réfrigérée",
     "marque": "Inoxa",
-    "date_mise_en_service": "2021-09-26"
+    "date_mise_en_service": "2021-09-26",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-100130",
     "type": "Lave-vaisselle à capot",
     "marque": "Vulcane",
-    "date_mise_en_service": "2020-08-14"
+    "date_mise_en_service": "2020-08-14",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-100137",
     "type": "Lave-vaisselle à capot",
     "marque": "Vulcane",
-    "date_mise_en_service": "2022-05-24"
+    "date_mise_en_service": "2022-05-24",
+    "contrat_id": null
    }
   ]
  },
@@ -821,19 +899,22 @@
     "equipement_id": "EQ-100266",
     "type": "Chambre froide positive",
     "marque": "Frigonord",
-    "date_mise_en_service": "2011-05-06"
+    "date_mise_en_service": "2011-05-06",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-100275",
     "type": "Machine à glaçons",
     "marque": "Frigonord",
-    "date_mise_en_service": "2016-01-24"
+    "date_mise_en_service": "2016-01-24",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-100285",
     "type": "Four mixte",
     "marque": "Vulcane",
-    "date_mise_en_service": "2010-05-01"
+    "date_mise_en_service": "2010-05-01",
+    "contrat_id": null
    }
   ]
  },
@@ -848,13 +929,15 @@
     "equipement_id": "EQ-100288",
     "type": "Saladette / table réfrigérée",
     "marque": "Kalda",
-    "date_mise_en_service": "2012-03-08"
+    "date_mise_en_service": "2012-03-08",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-100299",
     "type": "Lave-vaisselle à capot",
     "marque": "Vulcane",
-    "date_mise_en_service": "2010-07-26"
+    "date_mise_en_service": "2010-07-26",
+    "contrat_id": null
    }
   ]
  },
@@ -869,13 +952,15 @@
     "equipement_id": "EQ-100305",
     "type": "Vitrine réfrigérée",
     "marque": "Frigonord",
-    "date_mise_en_service": "2015-10-10"
+    "date_mise_en_service": "2015-10-10",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-100312",
     "type": "Armoire réfrigérée",
     "marque": "Glacéo",
-    "date_mise_en_service": "2013-02-11"
+    "date_mise_en_service": "2013-02-11",
+    "contrat_id": null
    }
   ]
  },
@@ -890,19 +975,22 @@
     "equipement_id": "EQ-100375",
     "type": "Cellule de refroidissement",
     "marque": "Kalda",
-    "date_mise_en_service": "2020-12-01"
+    "date_mise_en_service": "2020-12-01",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-100384",
     "type": "Armoire réfrigérée",
     "marque": "Glacéo",
-    "date_mise_en_service": "2021-06-11"
+    "date_mise_en_service": "2021-06-11",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-100391",
     "type": "Armoire réfrigérée",
     "marque": "Glacéo",
-    "date_mise_en_service": "2009-05-19"
+    "date_mise_en_service": "2009-05-19",
+    "contrat_id": null
    }
   ]
  },
@@ -917,19 +1005,22 @@
     "equipement_id": "EQ-100407",
     "type": "Saladette / table réfrigérée",
     "marque": "Frigonord",
-    "date_mise_en_service": "2018-03-04"
+    "date_mise_en_service": "2018-03-04",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-100416",
     "type": "Hotte d'extraction",
     "marque": "Kalda",
-    "date_mise_en_service": "2017-10-12"
+    "date_mise_en_service": "2017-10-12",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-100424",
     "type": "Vitrine réfrigérée",
     "marque": "Inoxa",
-    "date_mise_en_service": "2022-07-09"
+    "date_mise_en_service": "2022-07-09",
+    "contrat_id": null
    }
   ]
  },
@@ -944,13 +1035,15 @@
     "equipement_id": "EQ-100430",
     "type": "Lave-vaisselle à capot",
     "marque": "Inoxa",
-    "date_mise_en_service": "2018-09-25"
+    "date_mise_en_service": "2018-09-25",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-100435",
     "type": "Saladette / table réfrigérée",
     "marque": "Polarys",
-    "date_mise_en_service": "2011-07-20"
+    "date_mise_en_service": "2011-07-20",
+    "contrat_id": null
    }
   ]
  },
@@ -965,19 +1058,22 @@
     "equipement_id": "EQ-100446",
     "type": "Lave-vaisselle à capot",
     "marque": "Inoxa",
-    "date_mise_en_service": "2019-05-01"
+    "date_mise_en_service": "2019-05-01",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-100449",
     "type": "Saladette / table réfrigérée",
     "marque": "Polarys",
-    "date_mise_en_service": "2010-09-07"
+    "date_mise_en_service": "2010-09-07",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-100461",
     "type": "Vitrine réfrigérée",
     "marque": "Inoxa",
-    "date_mise_en_service": "2017-07-05"
+    "date_mise_en_service": "2017-07-05",
+    "contrat_id": null
    }
   ]
  },
@@ -992,19 +1088,22 @@
     "equipement_id": "EQ-100472",
     "type": "Machine à glaçons",
     "marque": "Frigonord",
-    "date_mise_en_service": "2024-06-24"
+    "date_mise_en_service": "2024-06-24",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-100477",
     "type": "Machine à glaçons",
     "marque": "Frigonord",
-    "date_mise_en_service": null
+    "date_mise_en_service": null,
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-100488",
     "type": "Machine à glaçons",
     "marque": "Polarys",
-    "date_mise_en_service": "2020-05-07"
+    "date_mise_en_service": "2020-05-07",
+    "contrat_id": null
    }
   ]
  },
@@ -1019,19 +1118,22 @@
     "equipement_id": "EQ-100505",
     "type": "Cellule de refroidissement",
     "marque": "Glacéo",
-    "date_mise_en_service": "2021-01-12"
+    "date_mise_en_service": "2021-01-12",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-100514",
     "type": "Machine à glaçons",
     "marque": "Kalda",
-    "date_mise_en_service": "2014-12-05"
+    "date_mise_en_service": "2014-12-05",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-100519",
     "type": "Hotte d'extraction",
     "marque": "Inoxa",
-    "date_mise_en_service": "2019-03-26"
+    "date_mise_en_service": "2019-03-26",
+    "contrat_id": null
    }
   ]
  },
@@ -1046,19 +1148,22 @@
     "equipement_id": "EQ-100545",
     "type": "Fourneau / plaque",
     "marque": "Thermaline",
-    "date_mise_en_service": "2016-01-17"
+    "date_mise_en_service": "2016-01-17",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-100548",
     "type": "Armoire réfrigérée",
     "marque": "Inoxa",
-    "date_mise_en_service": "2011-08-13"
+    "date_mise_en_service": "2011-08-13",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-100555",
     "type": "Chambre froide négative",
     "marque": "Kalda",
-    "date_mise_en_service": "2009-01-10"
+    "date_mise_en_service": "2009-01-10",
+    "contrat_id": null
    }
   ]
  },
@@ -1073,7 +1178,8 @@
     "equipement_id": "EQ-100656",
     "type": "Armoire réfrigérée",
     "marque": "Frigonord",
-    "date_mise_en_service": "2018-07-13"
+    "date_mise_en_service": "2018-07-13",
+    "contrat_id": null
    }
   ]
  },
@@ -1088,19 +1194,22 @@
     "equipement_id": "EQ-100722",
     "type": "Groupe de condensation",
     "marque": "Frigonord",
-    "date_mise_en_service": "2022-03-01"
+    "date_mise_en_service": "2022-03-01",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-100728",
     "type": "Vitrine réfrigérée",
     "marque": "Polarys",
-    "date_mise_en_service": "2019-11-16"
+    "date_mise_en_service": "2019-11-16",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-100735",
     "type": "Chambre froide positive",
     "marque": "Polarys",
-    "date_mise_en_service": "2010-07-06"
+    "date_mise_en_service": "2010-07-06",
+    "contrat_id": null
    }
   ]
  },
@@ -1115,19 +1224,22 @@
     "equipement_id": "EQ-100744",
     "type": "Vitrine réfrigérée",
     "marque": "Kalda",
-    "date_mise_en_service": "2020-12-12"
+    "date_mise_en_service": "2020-12-12",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-100754",
     "type": "Vitrine réfrigérée",
     "marque": "Polarys",
-    "date_mise_en_service": "2009-12-16"
+    "date_mise_en_service": "2009-12-16",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-100756",
     "type": "Vitrine réfrigérée",
     "marque": "Glacéo",
-    "date_mise_en_service": "2011-05-18"
+    "date_mise_en_service": "2011-05-18",
+    "contrat_id": null
    }
   ]
  },
@@ -1142,19 +1254,22 @@
     "equipement_id": "EQ-100769",
     "type": "Armoire réfrigérée",
     "marque": "Inoxa",
-    "date_mise_en_service": "2014-06-10"
+    "date_mise_en_service": "2014-06-10",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-100774",
     "type": "Cellule de refroidissement",
     "marque": "Inoxa",
-    "date_mise_en_service": "2012-04-11"
+    "date_mise_en_service": "2012-04-11",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-100778",
     "type": "Armoire réfrigérée",
     "marque": "Frigonord",
-    "date_mise_en_service": "2013-05-12"
+    "date_mise_en_service": "2013-05-12",
+    "contrat_id": null
    }
   ]
  },
@@ -1169,19 +1284,22 @@
     "equipement_id": "EQ-100786",
     "type": "Saladette / table réfrigérée",
     "marque": "Inoxa",
-    "date_mise_en_service": "2016-04-21"
+    "date_mise_en_service": "2016-04-21",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-100795",
     "type": "Fourneau / plaque",
     "marque": "Inoxa",
-    "date_mise_en_service": "2008-11-15"
+    "date_mise_en_service": "2008-11-15",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-100802",
     "type": "Chambre froide négative",
     "marque": "Frigonord",
-    "date_mise_en_service": "2017-08-25"
+    "date_mise_en_service": "2017-08-25",
+    "contrat_id": null
    }
   ]
  },
@@ -1196,19 +1314,22 @@
     "equipement_id": "EQ-100936",
     "type": "Lave-vaisselle à capot",
     "marque": "Kalda",
-    "date_mise_en_service": "2012-08-15"
+    "date_mise_en_service": "2012-08-15",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-100938",
     "type": "Lave-vaisselle à capot",
     "marque": "Inoxa",
-    "date_mise_en_service": "2016-03-07"
+    "date_mise_en_service": "2016-03-07",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-100948",
     "type": "Fourneau / plaque",
     "marque": "Kalda",
-    "date_mise_en_service": "2014-04-15"
+    "date_mise_en_service": "2014-04-15",
+    "contrat_id": null
    }
   ]
  },
@@ -1223,19 +1344,22 @@
     "equipement_id": "EQ-101007",
     "type": "Lave-vaisselle à capot",
     "marque": "Kalda",
-    "date_mise_en_service": "2016-07-01"
+    "date_mise_en_service": "2016-07-01",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-101012",
     "type": "Saladette / table réfrigérée",
     "marque": "Frigonord",
-    "date_mise_en_service": "2014-03-09"
+    "date_mise_en_service": "2014-03-09",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-101020",
     "type": "Armoire réfrigérée",
     "marque": "Kalda",
-    "date_mise_en_service": "2021-08-05"
+    "date_mise_en_service": "2021-08-05",
+    "contrat_id": null
    }
   ]
  },
@@ -1250,19 +1374,22 @@
     "equipement_id": "EQ-101051",
     "type": "Armoire réfrigérée",
     "marque": "Polarys",
-    "date_mise_en_service": "2012-01-19"
+    "date_mise_en_service": "2012-01-19",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-101063",
     "type": "Machine à glaçons",
     "marque": "Kalda",
-    "date_mise_en_service": "2021-11-01"
+    "date_mise_en_service": "2021-11-01",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-101067",
     "type": "Lave-vaisselle à capot",
     "marque": "Thermaline",
-    "date_mise_en_service": "2015-12-20"
+    "date_mise_en_service": "2015-12-20",
+    "contrat_id": null
    }
   ]
  },
@@ -1277,19 +1404,22 @@
     "equipement_id": "EQ-101089",
     "type": "Four mixte",
     "marque": "Inoxa",
-    "date_mise_en_service": "2024-03-26"
+    "date_mise_en_service": "2024-03-26",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-101093",
     "type": "Machine à glaçons",
     "marque": "Polarys",
-    "date_mise_en_service": "2017-07-23"
+    "date_mise_en_service": "2017-07-23",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-101099",
     "type": "Four mixte",
     "marque": "Kalda",
-    "date_mise_en_service": "2010-06-02"
+    "date_mise_en_service": "2010-06-02",
+    "contrat_id": null
    }
   ]
  },
@@ -1304,19 +1434,22 @@
     "equipement_id": "EQ-101318",
     "type": "Armoire réfrigérée",
     "marque": "Kalda",
-    "date_mise_en_service": "2020-08-14"
+    "date_mise_en_service": "2020-08-14",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-101326",
     "type": "Fourneau / plaque",
     "marque": "Vulcane",
-    "date_mise_en_service": "2014-07-16"
+    "date_mise_en_service": "2014-07-16",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-101333",
     "type": "Cellule de refroidissement",
     "marque": "Frigonord",
-    "date_mise_en_service": "2010-02-24"
+    "date_mise_en_service": "2010-02-24",
+    "contrat_id": null
    }
   ]
  },
@@ -1331,19 +1464,22 @@
     "equipement_id": "EQ-101362",
     "type": "Chambre froide négative",
     "marque": "Glacéo",
-    "date_mise_en_service": "2017-02-07"
+    "date_mise_en_service": "2017-02-07",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-101370",
     "type": "Lave-vaisselle à capot",
     "marque": "Vulcane",
-    "date_mise_en_service": "2010-05-21"
+    "date_mise_en_service": "2010-05-21",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-101376",
     "type": "Hotte d'extraction",
     "marque": "Inoxa",
-    "date_mise_en_service": "2018-07-06"
+    "date_mise_en_service": "2018-07-06",
+    "contrat_id": null
    }
   ]
  },
@@ -1358,19 +1494,22 @@
     "equipement_id": "EQ-101393",
     "type": "Armoire réfrigérée",
     "marque": "Frigonord",
-    "date_mise_en_service": "2020-04-22"
+    "date_mise_en_service": "2020-04-22",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-101400",
     "type": "Chambre froide positive",
     "marque": "Polarys",
-    "date_mise_en_service": "2018-09-08"
+    "date_mise_en_service": "2018-09-08",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-101411",
     "type": "Fourneau / plaque",
     "marque": "Vulcane",
-    "date_mise_en_service": "2010-11-09"
+    "date_mise_en_service": "2010-11-09",
+    "contrat_id": null
    }
   ]
  },
@@ -1385,19 +1524,22 @@
     "equipement_id": "EQ-101471",
     "type": "Hotte d'extraction",
     "marque": "Inoxa",
-    "date_mise_en_service": "2022-10-08"
+    "date_mise_en_service": "2022-10-08",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-101481",
     "type": "Chambre froide positive",
     "marque": "Polarys",
-    "date_mise_en_service": "2020-03-12"
+    "date_mise_en_service": "2020-03-12",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-101486",
     "type": "Chambre froide négative",
     "marque": "Polarys",
-    "date_mise_en_service": "2017-03-01"
+    "date_mise_en_service": "2017-03-01",
+    "contrat_id": null
    }
   ]
  },
@@ -1412,19 +1554,22 @@
     "equipement_id": "EQ-101593",
     "type": "Hotte d'extraction",
     "marque": "Kalda",
-    "date_mise_en_service": "2021-09-25"
+    "date_mise_en_service": "2021-09-25",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-101601",
     "type": "Armoire réfrigérée",
     "marque": "Kalda",
-    "date_mise_en_service": "2011-01-13"
+    "date_mise_en_service": "2011-01-13",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-101604",
     "type": "Lave-vaisselle à capot",
     "marque": "Inoxa",
-    "date_mise_en_service": "2008-06-13"
+    "date_mise_en_service": "2008-06-13",
+    "contrat_id": null
    }
   ]
  },
@@ -1439,19 +1584,22 @@
     "equipement_id": "EQ-101615",
     "type": "Machine à glaçons",
     "marque": "Inoxa",
-    "date_mise_en_service": "2014-07-16"
+    "date_mise_en_service": "2014-07-16",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-101620",
     "type": "Armoire réfrigérée",
     "marque": "Glacéo",
-    "date_mise_en_service": "2022-02-24"
+    "date_mise_en_service": "2022-02-24",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-101625",
     "type": "Vitrine réfrigérée",
     "marque": "Glacéo",
-    "date_mise_en_service": "2009-12-16"
+    "date_mise_en_service": "2009-12-16",
+    "contrat_id": null
    }
   ]
  },
@@ -1466,19 +1614,22 @@
     "equipement_id": "EQ-101647",
     "type": "Saladette / table réfrigérée",
     "marque": "Frigonord",
-    "date_mise_en_service": "2014-09-08"
+    "date_mise_en_service": "2014-09-08",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-101658",
     "type": "Saladette / table réfrigérée",
     "marque": "Polarys",
-    "date_mise_en_service": "2023-12-23"
+    "date_mise_en_service": "2023-12-23",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-101663",
     "type": "Chambre froide négative",
     "marque": "Polarys",
-    "date_mise_en_service": "2009-05-22"
+    "date_mise_en_service": "2009-05-22",
+    "contrat_id": null
    }
   ]
  },
@@ -1493,19 +1644,22 @@
     "equipement_id": "EQ-101671",
     "type": "Lave-vaisselle à capot",
     "marque": "Thermaline",
-    "date_mise_en_service": null
+    "date_mise_en_service": null,
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-101674",
     "type": "Hotte d'extraction",
     "marque": "Vulcane",
-    "date_mise_en_service": "2015-02-11"
+    "date_mise_en_service": "2015-02-11",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-101686",
     "type": "Fourneau / plaque",
     "marque": "Thermaline",
-    "date_mise_en_service": "2016-04-16"
+    "date_mise_en_service": "2016-04-16",
+    "contrat_id": null
    }
   ]
  },
@@ -1520,19 +1674,22 @@
     "equipement_id": "EQ-102071",
     "type": "Armoire réfrigérée",
     "marque": "Frigonord",
-    "date_mise_en_service": "2011-04-23"
+    "date_mise_en_service": "2011-04-23",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-102077",
     "type": "Fourneau / plaque",
     "marque": "Inoxa",
-    "date_mise_en_service": "2019-05-17"
+    "date_mise_en_service": "2019-05-17",
+    "contrat_id": null
    },
    {
     "equipement_id": "EQ-102080",
     "type": "Chambre froide positive",
     "marque": "Kalda",
-    "date_mise_en_service": "2008-02-16"
+    "date_mise_en_service": "2008-02-16",
+    "contrat_id": null
    }
   ]
  }

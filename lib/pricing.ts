@@ -44,8 +44,10 @@ export type EntreeDevis = {
   formule: Formule | null; // null = hors contrat
   minutesSurSite: number;
   pieces: PieceUtilisee[];
-  visiteDeRetour: boolean; // revisite pour pièce manquante ou panne non résolue
+  visiteDeRetour: boolean; // cette visite est une revisite déjà planifiée (saisie explicitement, pas déduite)
   clientAbsent: boolean;
+  samediOuAstreinte: boolean; // majoration de 50 % sur la main-d'œuvre
+  siteFerme: boolean; // site fermé : décision humaine, aucun montant calculé
 };
 
 const arrondi = (n: number) => Math.round(n * 100) / 100;
@@ -54,6 +56,17 @@ export function devis(e: EntreeDevis): Devis {
   const t = TARIFS[e.region];
   const couv = e.formule ? COUVERTURE[e.formule] : { deplacement: false, main: false, pieces: false };
   const lignes: LigneFacture[] = [];
+
+  if (e.siteFerme) {
+    lignes.push({
+      libelle: "Site fermé",
+      quantite: 1,
+      prix_unitaire_ht: 0,
+      total_ht: 0,
+      motif: "Site fermé : aucun montant calculé. À trancher avec le client avant de facturer.",
+    });
+    return totaux(lignes);
+  }
 
   // Client absent : hors contrat paie le déplacement, sous contrat ne paie rien.
   if (e.clientAbsent) {
@@ -124,12 +137,14 @@ export function devis(e: EntreeDevis): Devis {
     mainFacturee = true;
     motifMain = `Contrat ${e.formule} : main-d'œuvre facturée.`;
   }
+  const tauxHoraire = e.samediOuAstreinte ? arrondi(t.heure * 1.5) : t.heure;
+  const motifTaux = e.samediOuAstreinte ? " Majoration samedi ou astreinte de 50 %." : "";
   lignes.push({
-    libelle: `Main-d'œuvre (${heures} h)`,
+    libelle: `Main-d'œuvre (${heures.toLocaleString("fr-FR")} h)`,
     quantite: heures,
-    prix_unitaire_ht: mainFacturee ? t.heure : 0,
-    total_ht: mainFacturee ? arrondi(heures * t.heure) : 0,
-    motif: motifMain,
+    prix_unitaire_ht: mainFacturee ? tauxHoraire : 0,
+    total_ht: mainFacturee ? arrondi(heures * tauxHoraire) : 0,
+    motif: motifMain + (mainFacturee ? motifTaux : ""),
   });
 
   // Pièces : au prix catalogue, sauf si le contrat les couvre (Premium).

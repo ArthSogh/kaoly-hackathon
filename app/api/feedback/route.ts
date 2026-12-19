@@ -72,6 +72,9 @@ export async function POST(req: Request) {
     stock?: unknown;
     latitude?: unknown;
     longitude?: unknown;
+    visite_de_retour?: unknown;
+    samedi_ou_astreinte?: unknown;
+    equipement_id?: unknown;
   } | null;
   const transcript = typeof body?.transcript === "string" ? body.transcript.trim() : "";
   if (!transcript || transcript.length > 4000) {
@@ -116,11 +119,21 @@ export async function POST(req: Request) {
     catalogue,
     stock,
     date: new Date(),
+    visiteDeRetour: body?.visite_de_retour === true,
+    samediOuAstreinte: body?.samedi_ou_astreinte === true,
+    equipementId: typeof body?.equipement_id === "string" ? body.equipement_id : undefined,
   });
 
   return NextResponse.json({
     ...resultat,
-    client: { client_ref: cli.client_ref, raison_sociale: cli.raison_sociale, region, formule: cli.contrat?.formule ?? null },
+    client: {
+      client_ref: cli.client_ref,
+      raison_sociale: cli.raison_sociale,
+      adresse: cli.adresse,
+      region,
+      formule: resultat.contrat_applique.startsWith("Contrat") ? cli.contrat?.formule ?? null : null,
+      contrat_id: cli.contrat?.contrat_id ?? null,
+    },
     localisation: typeof body?.latitude === "number" && typeof body?.longitude === "number" ? { latitude: body.latitude, longitude: body.longitude } : null,
   });
 }

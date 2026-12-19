@@ -54,3 +54,50 @@ test("la référence inventée n'est jamais décrémentée", () => {
   const r = traiter({ feedback, client, region: "IDF", catalogue, stock, date });
   assert.equal(r.stock.changements.length, 0);
 });
+
+const terminee = { statut: "terminee_facturable" as const, duree_minutes: 60, pieces: [], pieces_manquantes: [], notes: "" };
+
+test("un contrat résilié ou échu ne s'applique plus : tarif hors contrat", () => {
+  const base = clients.find((c) => c.contrat?.formule === "Confort")!;
+  const resilie = { ...base, contrat: { ...base.contrat!, statut: "résilié" } };
+  const r = traiter({ feedback: terminee, client: resilie, region: "IDF", catalogue, stock, date });
+  assert.equal(r.devis.total_ht, 79 + 92);
+  assert.match(r.contrat_applique, /hors contrat/);
+});
+
+test("un équipement rattaché à un autre contrat n'est pas couvert", () => {
+  const base = clients.find((c) => c.contrat?.formule === "Confort")!;
+  const eq = { equipement_id: "EQ-X", type: "x", marque: "x", date_mise_en_service: "2020-01-01", contrat_id: "CT-AUTRE" };
+  const client = { ...base, equipements: [eq] };
+  const r = traiter({ feedback: terminee, client, region: "IDF", catalogue, stock, date, equipementId: "EQ-X" });
+  assert.equal(r.devis.total_ht, 79 + 92);
+});
+
+test("visite de retour : seulement si on l'indique, jamais déduite du statut", () => {
+  const client = clients.find((c) => !c.contrat)!;
+  const sansIndication = traiter({ feedback: { ...terminee, statut: "a_revenir" }, client, region: "IDF", catalogue, stock, date });
+  assert.equal(sansIndication.devis.total_ht, 79 + 92);
+  const avecIndication = traiter({ feedback: terminee, client, region: "IDF", catalogue, stock, date, visiteDeRetour: true });
+  assert.equal(avecIndication.devis.total_ht, 92);
+});
+
+test("plus de six semaines après l'intervention : pas de facture", () => {
+  const client = clients.find((c) => !c.contrat)!;
+  const il = new Date(date.getTime() - 50 * 24 * 60 * 60 * 1000);
+  const r = traiter({ feedback: terminee, client, region: "IDF", catalogue, stock, date, dateIntervention: il });
+  assert.equal(r.facture, null);
+  assert.equal(r.hors_delai, true);
+});
+
+test("samedi ou astreinte : main-d'œuvre majorée de 50 %", () => {
+  const client = clients.find((c) => !c.contrat)!;
+  const r = traiter({ feedback: terminee, client, region: "IDF", catalogue, stock, date, samediOuAstreinte: true });
+  assert.equal(r.devis.total_ht, 79 + 138);
+});
+
+test("site fermé : aucun montant calculé", () => {
+  const client = clients.find((c) => !c.contrat)!;
+  const r = traiter({ feedback: { ...terminee, statut: "client_ferme" }, client, region: "IDF", catalogue, stock, date });
+  assert.equal(r.devis.total_ht, 0);
+  assert.equal(r.facture, null);
+});

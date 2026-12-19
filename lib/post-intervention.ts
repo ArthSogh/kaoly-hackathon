@@ -26,7 +26,7 @@ export type Client = {
   ville: string;
   adresse: string;
   contrat: { contrat_id: string; formule: Formule; statut: string } | null;
-  equipements: { equipement_id: string; type: string; marque: string; date_mise_en_service: string }[];
+  equipements: { equipement_id: string; type: string; marque: string; date_mise_en_service: string; contrat_id?: string | null }[];
 };
 
 // Valide ce que l'IA a renvoyé. Retourne une erreur lisible plutôt que de deviner.
@@ -123,15 +123,43 @@ export type ResultatPostIntervention = {
   suite: string;
 };
 
-export function traiter(args: {
-  feedback: Feedback;
-  client: Client;
-  region: Region;
-  catalogue: Catalogue;
-  stock: Stock;
-  date: Date;
-}): ResultatPostIntervention {
+export type OptionsFacturation = {
+  visiteDeRetour?: boolean; // revisite déjà planifiée, saisie par le planificateur
+  samediOuAstreinte?: boolean;
+  equipementId?: string; // équipement intervenu : le contrat ne le couvre pas forcément
+  dateIntervention?: Date; // défaut : date de l'envoi du compte rendu
+};
+
+// Le contrat ne s'applique que s'il est actif et couvre l'équipement intervenu.
+export function contratApplicable(client: Client, equipementId?: string): { formule: Formule | null; raison: string } {
+  const c = client.contrat;
+  if (!c) return { formule: null, raison: "Pas de contrat : tarif hors contrat." };
+  if (c.statut !== "actif") return { formule: null, raison: `Contrat ${c.statut} : tarif hors contrat.` };
+  if (equipementId) {
+    const eq = client.equipements.find((e) => e.equipement_id === equipementId);
+    if (eq && eq.contrat_id && eq.contrat_id !== c.contrat_id) {
+      return { formule: null, raison: `Équipement rattaché à un autre contrat (${eq.contrat_id}) : tarif hors contrat.` };
+    }
+  }
+  return { formule: c.formule, raison: `Contrat ${c.formule} actif (${c.contrat_id}).` };
+}
+
+const SIX_SEMAINES_MS = 42 * 24 * 60 * 60 * 1000;
+
+export function traiter(
+  args: {
+    feedback: Feedback;
+    client: Client;
+    region: Region;
+    catalogue: Catalogue;
+    stock: Stock;
+    date: Date;
+  } & OptionsFacturation,
+): ResultatPostIntervention & { contrat_applique: string; hors_delai: boolean } {
   const { feedback, client, region, catalogue, stock, date } = args;
+  const dateIntervention = args.dateIntervention ?? date;
+  const contrat = contratApplicable(client, args.equipementId);
+  const horsDelai = date.getTime() - dateIntervention.getTime() > SIX_SEMAINES_MS;
 
   const piecesFacturees: PieceUtilisee[] = feedback.pieces
     .map((p) => {
@@ -140,18 +168,20 @@ export function traiter(args: {
     })
     .filter((x): x is PieceUtilisee => x !== null);
 
-  const estRetour = feedback.statut === "a_revenir";
   const absent = feedback.statut === "client_absent";
   const d = devis({
     region,
-    formule: client.contrat?.formule ?? null,
+    formule: contrat.formule,
     minutesSurSite: feedback.duree_minutes,
     pieces: piecesFacturees,
-    visiteDeRetour: estRetour,
+    visiteDeRetour: args.visiteDeRetour === true,
     clientAbsent: absent,
+    samediOuAstreinte: args.samediOuAstreinte === true,
+    siteFerme: feedback.statut === "client_ferme",
   });
 
-  const facturable = feedback.statut === "terminee_facturable" || absent;
+  // Une intervention non facturée six semaines après l'appel ne se facture plus jamais (règle de Brévane).
+  const facturable = (feedback.statut === "terminee_facturable" || absent) && !horsDelai;
   const facture = facturable
     ? {
         numero: `BRV-BROUILLON-${date.toISOString().slice(0, 10)}-${client.client_ref}`,
@@ -165,13 +195,16 @@ export function traiter(args: {
 
   const { stockApres, changements } = consommer(stock, region, feedback.pieces);
 
-  const suite = {
+  let suite = {
     terminee_facturable: "Facture préparée. Aucune revisite.",
     a_revenir: "Revisite à planifier. Pas de facture avant la visite suivante.",
     client_absent: "Déplacement facturé uniquement si le client est hors contrat.",
-    client_ferme: "Site fermé : à vérifier avec le client avant de facturer.",
+    client_ferme: "Site fermé : à trancher avec le client avant de facturer.",
     autre: "Cas à traiter par un humain.",
   }[feedback.statut];
+  if (horsDelai && (feedback.statut === "terminee_facturable" || absent)) {
+    suite = "Plus de six semaines après l'intervention : non facturable selon les règles de Brévane.";
+  }
 
   return {
     feedback,
@@ -181,5 +214,7 @@ export function traiter(args: {
     listeCommande: listeCommande(changements, feedback, catalogue),
     garantie: reclamationGarantie(feedback, client, catalogue, date),
     suite,
+    contrat_applique: contrat.raison,
+    hors_delai: horsDelai,
   };
 }

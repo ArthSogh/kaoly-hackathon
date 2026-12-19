@@ -4,9 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import clientsJson from "@/demo-data/clients.json";
 import stockJson from "@/demo-data/stock.json";
 import type { ResultatPostIntervention, Stock } from "@/lib/post-intervention";
+import { renderFactureHtml, numeroFacture } from "@/lib/invoice-template";
 
 type Reponse = ResultatPostIntervention & {
-  client: { client_ref: string; raison_sociale: string; region: string; formule: string | null };
+  client: { client_ref: string; raison_sociale: string; adresse: string; region: string; formule: string | null; contrat_id: string | null };
   localisation: { latitude: number; longitude: number } | null;
 };
 
@@ -44,6 +45,8 @@ export default function Terrain() {
   const [chargement, setChargement] = useState(false);
   const [erreur, setErreur] = useState("");
   const [resultat, setResultat] = useState<Reponse | null>(null);
+  const [visiteRetour, setVisiteRetour] = useState(false);
+  const [samedi, setSamedi] = useState(false);
   const [stock, setStock] = useState<Stock>(stockJson as Stock);
   const reconnaissance = useRef<{ stop: () => void } | null>(null);
 
@@ -103,7 +106,14 @@ export default function Terrain() {
       const res = await fetch("/api/feedback", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ transcript: texte, client_ref: clientRef, stock, ...(loc ?? {}) }),
+        body: JSON.stringify({
+          transcript: texte,
+          client_ref: clientRef,
+          stock,
+          visite_de_retour: visiteRetour,
+          samedi_ou_astreinte: samedi,
+          ...(loc ?? {}),
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Erreur inconnue");
@@ -182,6 +192,17 @@ export default function Terrain() {
         <textarea value={texte} onChange={(e) => setTexte(e.target.value)} rows={5} style={{ display: "block", width: "100%", padding: 10, marginTop: 4 }} />
       </label>
 
+      <div style={{ display: "flex", gap: 20, marginTop: 12, flexWrap: "wrap" }}>
+        <label style={{ display: "flex", gap: 6, alignItems: "center" }}>
+          <input type="checkbox" checked={visiteRetour} onChange={(e) => setVisiteRetour(e.target.checked)} />
+          Visite de retour déjà planifiée
+        </label>
+        <label style={{ display: "flex", gap: 6, alignItems: "center" }}>
+          <input type="checkbox" checked={samedi} onChange={(e) => setSamedi(e.target.checked)} />
+          Samedi ou astreinte (+50 % sur la main-d&apos;œuvre)
+        </label>
+      </div>
+
       <button type="button" onClick={envoyer} disabled={chargement} style={{ marginTop: 12, padding: "12px 20px", fontSize: 16 }}>
         {chargement ? "Analyse en cours…" : "Envoyer le compte rendu"}
       </button>
@@ -198,6 +219,23 @@ export default function Terrain() {
       </details>
     </main>
   );
+}
+
+// Aperçu de la facture dans un nouvel onglet, prêt à imprimer en PDF. Rien n'est envoyé.
+function apercuFacture(r: Reponse) {
+  if (!r.facture) return;
+  const date = new Date();
+  const html = renderFactureHtml({
+    numero: numeroFacture(date, r.client.client_ref),
+    date,
+    client: { raison: r.client.raison_sociale, adresse: r.client.adresse, reference: r.client.client_ref },
+    contratId: r.client.contrat_id,
+    interventionId: null,
+    devis: r.devis,
+    brouillon: true,
+  });
+  const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+  window.open(url, "_blank");
 }
 
 function Resultats({ r }: { r: Reponse }) {
@@ -241,6 +279,9 @@ function Resultats({ r }: { r: Reponse }) {
             {r.facture.numero}, {r.facture.client}
           </div>
           <div style={{ fontSize: 13, color: "#555" }}>{r.facture.statut}</div>
+          <button type="button" onClick={() => apercuFacture(r)} style={{ marginTop: 8, padding: "6px 12px" }}>
+            Ouvrir l&apos;aperçu imprimable
+          </button>
         </div>
       ) : (
         <p style={{ color: "#555" }}>Pas de facture pour ce statut.</p>
