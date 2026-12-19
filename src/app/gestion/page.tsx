@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useState, type ReactElement } from "react";
-import { lireBoite, marquerEnvoye, modifierBrouillon, CLE_BOITE, type Intervention } from "@/lib/boite";
+import { avancerCycle, lireBoite, libelleCycle, marquerEnvoye, modifierBrouillon, CLE_BOITE, type Intervention } from "@/lib/boite";
 import { renderFactureHtml } from "@/lib/invoice-template";
 import { brouillonDepuis, champsModifies, montantLigne, totaux, versDevis, type Brouillon, type LigneEditable } from "@/lib/facture-edition";
 
@@ -12,7 +12,7 @@ const A4_H = 1123;
 const EUR = (n: number) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
 const DATE = (iso: string) =>
   new Date(iso).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
-const couleur = (s: number) => (s >= 90 ? "#15803d" : s >= 70 ? "#b45309" : "#b91c1c");
+const couleur = (s: number) => (s >= 90 ? "#2f855a" : s >= 70 ? "#b7791f" : "#b91c1c");
 const STATUT_LIBELLE: Record<string, string> = {
   terminee_facturable: "Terminée",
   a_revenir: "À revenir",
@@ -118,6 +118,18 @@ export default function Gestion() {
     setMessage(`Envoi simulé de la facture ${b.numero} à ${b.client.destinataire}. Aucun mail n'est parti : le branchement sur un service d'envoi reste à faire.`);
   }
 
+  function relancer(it: Intervention) {
+    avancerCycle(it.id, "relance");
+    setItems(lireBoite());
+    setMessage(`Relance envoyée (simulée) pour ${it.client.raison_sociale}. Aucun mail n'est parti.`);
+  }
+
+  function paiementRecu(it: Intervention) {
+    avancerCycle(it.id, "paye");
+    setItems(lireBoite());
+    setMessage(`Paiement enregistré pour ${it.client.raison_sociale}.`);
+  }
+
   function majLigne(i: number, patch: Partial<LigneEditable>) {
     if (!saisi) return;
     setSaisi({ ...saisi, lignes: saisi.lignes.map((l, k) => (k === i ? { ...l, ...patch } : l)) });
@@ -147,8 +159,8 @@ export default function Gestion() {
   if (itMail && brouillonDe(itMail)) {
     const b = brouillonDe(itMail)!;
     droite = (
-      <div style={{ width: "100%", maxWidth: 560, border: "1px solid #cbd5e1", borderRadius: 10, padding: 16, background: "#fff" }}>
-        <div style={{ fontSize: 12, color: "#555" }}>Mail à {b.client.destinataire}</div>
+      <div style={{ width: "100%", maxWidth: 560, border: "1px solid #d6e3ec", borderRadius: 10, padding: 16, background: "#fff" }}>
+        <div style={{ fontSize: 12, color: "#5b7085" }}>Mail à {b.client.destinataire}</div>
         <div style={{ fontSize: 15, fontWeight: 600, marginTop: 4 }}>{b.mail.objet}</div>
         <pre style={{ whiteSpace: "pre-wrap", fontSize: 13, fontFamily: "inherit", marginTop: 10 }}>{b.mail.corps}</pre>
       </div>
@@ -170,27 +182,27 @@ export default function Gestion() {
 
   return (
     <main style={{ display: "flex", height: "100vh", overflow: "hidden", margin: 0 }}>
-      <section style={{ width: "55%", height: "100vh", overflowY: "auto", overflowX: "hidden", padding: "16px 14px", boxSizing: "border-box" }}>
+      <section style={{ width: "60%", height: "100vh", overflowY: "auto", overflowX: "hidden", padding: "16px 14px", boxSizing: "border-box" }}>
         <h1 style={{ fontSize: 20, fontWeight: 500, marginTop: 0 }}>Gestion des factures</h1>
-        <p style={{ color: "#555", fontSize: 13, marginTop: 4 }}>
+        <p style={{ color: "#5b7085", fontSize: 13, marginTop: 4 }}>
           Une ligne = une intervention. Survolez une ligne pour voir sa facture, survolez le nom du site pour voir le mail, cliquez pour modifier tous les champs.
         </p>
-        {message && <p style={{ color: "#15803d", fontSize: 13, marginTop: 6 }}>{message}</p>}
+        {message && <p style={{ color: "#2f855a", fontSize: 13, marginTop: 6 }}>{message}</p>}
 
         {items.length === 0 ? (
-          <p style={{ marginTop: 24, color: "#555" }}>Aucun compte rendu reçu pour l&apos;instant. Envoyez-en un depuis l&apos;interface technicien.</p>
+          <p style={{ marginTop: 24, color: "#5b7085" }}>Aucun compte rendu reçu pour l&apos;instant. Envoyez-en un depuis l&apos;interface technicien.</p>
         ) : (
           <table style={{ width: "100%", tableLayout: "fixed", borderCollapse: "collapse", fontSize: 12, marginTop: 12 }}>
             <colgroup>
-              {["11%", "24%", "15%", "16%", "12%", "9%", "13%"].map((w, k) => (
+              {["10%", "22%", "15%", "14%", "11%", "8%", "20%"].map((w, k) => (
                 <col key={k} style={{ width: w }} />
               ))}
             </colgroup>
             <thead>
-              <tr style={{ textAlign: "left", borderBottom: "1px solid #ccc" }}>
+              <tr style={{ textAlign: "left", borderBottom: "1px solid #d6e3ec" }}>
                 <th style={{ padding: 5 }}>Reçu le</th>
                 <th style={{ padding: 5 }}>Site</th>
-                <th style={{ padding: 5 }}>Scénario</th>
+                <th style={{ padding: 5 }}>Statut</th>
                 <th style={{ padding: 5 }}>Facture</th>
                 <th style={{ padding: 5 }}>TTC</th>
                 <th style={{ padding: 5 }}>Sûreté</th>
@@ -208,11 +220,11 @@ export default function Gestion() {
                       onMouseEnter={() => setSurvolLigne(it.id)}
                       onMouseLeave={() => setSurvolLigne(null)}
                       onClick={() => (estOuvert ? fermer() : ouvrir(it))}
-                      style={{ borderBottom: estOuvert ? "none" : "1px solid #eee", background: estOuvert ? "#eef2ff" : "transparent", cursor: "pointer", verticalAlign: "top" }}
+                      style={{ borderBottom: estOuvert ? "none" : "1px solid #d6e3ec", background: estOuvert ? "#eaf3f9" : "transparent", cursor: "pointer", verticalAlign: "top" }}
                     >
                       <td style={{ padding: 5 }}>{new Date(it.date).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</td>
                       <td
-                        style={{ padding: 5, textDecoration: "underline dotted #94a3b8" }}
+                        style={{ padding: 5, textDecoration: "underline dotted #8aa0b3" }}
                         onMouseEnter={(e) => {
                           e.stopPropagation();
                           setSurvolMail(it.id);
@@ -222,21 +234,36 @@ export default function Gestion() {
                       >
                         {it.client.raison_sociale}
                       </td>
-                      <td style={{ padding: 5 }}>{STATUT_LIBELLE[it.statut] ?? it.statut}</td>
-                      <td style={{ padding: 5 }}>{b ? b.numero : <span style={{ color: "#555" }}>Pas de facture</span>}</td>
+                      <td style={{ padding: 5 }}>
+                        {libelleCycle(it)}
+                        {it.cycle && <div style={{ fontSize: 11, color: "#5b7085" }}>{DATE(it.cycle.maj)}</div>}
+                      </td>
+                      <td style={{ padding: 5 }}>{b ? b.numero : <span style={{ color: "#5b7085" }}>Pas de facture</span>}</td>
                       <td style={{ padding: 5 }}>{b ? EUR(totaux(b).ttc) : "-"}</td>
                       <td style={{ padding: 5, color: couleur(it.surete.score), fontWeight: 600, whiteSpace: "nowrap" }}>{it.surete.score} %</td>
-                      <td style={{ padding: 5, whiteSpace: "nowrap" }} onClick={(e) => e.stopPropagation()}>
-                        {b && !it.envoi && (
-                          <button type="button" onClick={() => envoyer(it, b)} style={{ padding: "4px 6px", background: "#15803d", color: "#fff", border: "none", borderRadius: 6, fontSize: 11 }}>
-                            Envoyer
-                          </button>
-                        )}
+                      <td style={{ padding: 5 }} onClick={(e) => e.stopPropagation()}>
+                        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4 }}>
+                          {b && !it.envoi && (
+                            <button type="button" onClick={() => envoyer(it, b)} style={{ padding: "4px 8px", background: "#2f855a", color: "#fff", border: "none", borderRadius: 10, fontSize: 11, whiteSpace: "nowrap" }}>
+                              Envoyer
+                            </button>
+                          )}
+                          {b && it.envoi && it.cycle?.etat !== "payee" && (
+                            <>
+                              <button type="button" onClick={() => relancer(it)} style={{ padding: "4px 8px", background: "#b7791f", color: "#fff", border: "none", borderRadius: 10, fontSize: 11, whiteSpace: "nowrap" }}>
+                                Relancer
+                              </button>
+                              <button type="button" onClick={() => paiementRecu(it)} style={{ padding: "4px 8px", background: "#2a7fba", color: "#fff", border: "none", borderRadius: 10, fontSize: 11, whiteSpace: "nowrap" }}>
+                                Paiement reçu
+                              </button>
+                            </>
+                          )}
+                        </div>
                       </td>
                     </tr>
                     {estOuvert && saisi && original && (
-                      <tr key={it.id + "-edition"} style={{ borderBottom: "1px solid #eee" }}>
-                        <td colSpan={8} style={{ padding: "4px 6px 12px", background: "#f8faff" }}>
+                      <tr key={it.id + "-edition"} style={{ borderBottom: "1px solid #d6e3ec" }}>
+                        <td colSpan={8} style={{ padding: "4px 6px 12px", background: "#f3f8fb" }}>
                           <Editeur
                             it={it}
                             saisi={saisi}
@@ -261,7 +288,7 @@ export default function Gestion() {
         )}
       </section>
 
-      <section style={{ width: "45%", height: "100vh", overflow: "hidden", borderLeft: "1px solid #e5e7eb", background: "#fafafa", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: 12, boxSizing: "border-box" }}>
+      <section style={{ width: "40%", height: "100vh", overflow: "hidden", borderLeft: "1px solid #d6e3ec", background: "#f3f8fb", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: 12, boxSizing: "border-box" }}>
         {droite}
       </section>
     </main>
@@ -287,7 +314,7 @@ function Editeur(p: {
   const champ = (label: string, valeur: string | number, onChange: (v: string) => void, type = "text", cle?: string) => (
     <label style={{ display: "block", fontSize: 11, marginTop: 5 }}>
       {label}
-      {cle && p.modifies.includes(cle) && <span style={{ color: "#b45309", marginLeft: 6 }}>(modifié)</span>}
+      {cle && p.modifies.includes(cle) && <span style={{ color: "#b7791f", marginLeft: 6 }}>(modifié)</span>}
       <input
         type={type}
         step={type === "number" ? "0.01" : undefined}
@@ -297,15 +324,12 @@ function Editeur(p: {
       />
     </label>
   );
-  const titre = (t: string) => <div style={{ fontSize: 12, fontWeight: 600, marginTop: 10, borderTop: "1px solid #e5e7eb", paddingTop: 6 }}>{t}</div>;
+  const titre = (t: string) => <div style={{ fontSize: 12, fontWeight: 600, marginTop: 10, borderTop: "1px solid #d6e3ec", paddingTop: 6 }}>{t}</div>;
   return (
     <div onClick={(e) => e.stopPropagation()}>
       <div style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
         <Jauge titre="Compréhension" valeur={p.it.comprehension} />
         <Jauge titre="Sûreté" valeur={p.it.surete.score} />
-        <div style={{ marginLeft: "auto" }}>
-          <button type="button" onClick={p.fermer} style={{ fontSize: 11, padding: "2px 8px" }}>Replier</button>
-        </div>
       </div>
 
       {titre("Facture")}
@@ -367,12 +391,12 @@ function Editeur(p: {
         <button type="button" onClick={p.enregistrer} style={{ padding: "6px 10px", fontSize: 12 }}>Enregistrer</button>
         <button type="button" onClick={p.reinitialiser} style={{ padding: "6px 10px", fontSize: 12 }}>Revenir à la pré-saisie</button>
         {!p.it.envoi && (
-          <button type="button" onClick={p.envoyer} style={{ padding: "6px 10px", fontSize: 12, background: "#15803d", color: "#fff", border: "none", borderRadius: 6 }}>
+          <button type="button" onClick={p.envoyer} style={{ padding: "6px 10px", fontSize: 12, background: "#2f855a", color: "#fff", border: "none", borderRadius: 10 }}>
             Envoyer le mail et la facture
           </button>
         )}
       </div>
-      {p.modifies.length > 0 && <div style={{ marginTop: 6, fontSize: 11, color: "#b45309" }}>Modifié à la main : {p.modifies.join(", ")}</div>}
+      {p.modifies.length > 0 && <div style={{ marginTop: 6, fontSize: 11, color: "#b7791f" }}>Modifié à la main : {p.modifies.join(", ")}</div>}
     </div>
   );
 }
@@ -380,10 +404,10 @@ function Editeur(p: {
 function Jauge({ titre, valeur }: { titre: string; valeur: number | null }) {
   return (
     <div style={{ width: 130 }}>
-      <div style={{ fontSize: 11, color: "#555" }}>{titre}</div>
-      <div style={{ fontSize: 15, fontWeight: 600, color: valeur === null ? "#555" : couleur(valeur) }}>{valeur === null ? "Non mesurée" : `${valeur} %`}</div>
-      <div style={{ height: 6, background: "#e5e7eb", borderRadius: 3, marginTop: 3 }}>
-        {valeur !== null && <div style={{ width: `${valeur}%`, height: 6, background: couleur(valeur), borderRadius: 3 }} />}
+      <div style={{ fontSize: 11, color: "#5b7085" }}>{titre}</div>
+      <div style={{ fontSize: 15, fontWeight: 600, color: valeur === null ? "#5b7085" : couleur(valeur) }}>{valeur === null ? "Non mesurée" : `${valeur} %`}</div>
+      <div style={{ height: 6, background: "#d6e3ec", borderRadius: 10, marginTop: 3 }}>
+        {valeur !== null && <div style={{ width: `${valeur}%`, height: 6, background: couleur(valeur), borderRadius: 10 }} />}
       </div>
     </div>
   );

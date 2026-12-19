@@ -284,7 +284,7 @@ export default function Terrain() {
   return (
     <main style={{ maxWidth: 760 }}>
       <h1 style={{ fontSize: 22, fontWeight: 500, marginTop: 0 }}>Compte rendu après intervention</h1>
-      <p style={{ color: "#555", marginTop: 4 }}>
+      <p style={{ color: "#5b7085", marginTop: 4 }}>
         Dictez ce qui s&apos;est passé. La transcription se fait dans votre navigateur (Whisper, open source) : l&apos;audio ne quitte pas votre appareil.
       </p>
 
@@ -302,7 +302,7 @@ export default function Terrain() {
             type="button"
             onClick={() => demarrerVocal(false)}
             disabled={!micDispo || busy}
-            style={{ padding: "14px 22px", fontSize: 16, background: "#1d4ed8", color: "#fff", border: "none", borderRadius: 8 }}
+            style={{ padding: "14px 22px", fontSize: 16, background: "#2a7fba", color: "#fff", border: "none", borderRadius: 14 }}
           >
             {compte ? "Redicter" : "Dicter le compte rendu"}
           </button>
@@ -310,18 +310,18 @@ export default function Terrain() {
           <button
             type="button"
             onClick={arreterVocal}
-            style={{ padding: "14px 22px", fontSize: 16, background: "#b91c1c", color: "#fff", border: "none", borderRadius: 8 }}
+            style={{ padding: "14px 22px", fontSize: 16, background: "#b91c1c", color: "#fff", border: "none", borderRadius: 14 }}
           >
             Arrêter l&apos;enregistrement
           </button>
         )}
-        {!micDispo && <span style={{ color: "#555" }}>Micro non disponible dans ce navigateur : utilisez la saisie.</span>}
+        {!micDispo && <span style={{ color: "#5b7085" }}>Micro non disponible dans ce navigateur : utilisez la saisie.</span>}
         {transcription && (
-          <span style={{ color: "#555" }}>
+          <span style={{ color: "#5b7085" }}>
             {progression !== null && progression < 100 ? `Téléchargement du modèle de reconnaissance (première fois) : ${progression} %` : "Transcription en cours…"}
           </span>
         )}
-        {extraction && <span style={{ color: "#555" }}>Lecture de la dictée…</span>}
+        {extraction && <span style={{ color: "#5b7085" }}>Lecture de la dictée…</span>}
       </div>
 
       <label style={{ display: "block", marginTop: 16 }}>
@@ -339,10 +339,10 @@ export default function Terrain() {
       </label>
 
       {erreur && <p style={{ color: "crimson", marginTop: 12 }}>{erreur}</p>}
-      {confirmation && <p style={{ color: "#15803d", marginTop: 12 }}>{confirmation}</p>}
+      {confirmation && <p style={{ color: "#2f855a", marginTop: 12 }}>{confirmation}</p>}
 
       {compte && (
-        <section style={{ marginTop: 20, borderTop: "1px solid #ddd", paddingTop: 16 }}>
+        <section style={{ marginTop: 20, borderTop: "1px solid #d6e3ec", paddingTop: 16 }}>
           <h2 style={{ fontSize: 17, fontWeight: 500, marginTop: 0 }}>Champs du compte rendu</h2>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
             <tbody>
@@ -373,7 +373,7 @@ export default function Terrain() {
           </table>
 
           {manquants.length > 0 && !saisie && (
-            <div style={{ marginTop: 14, border: "1px dashed #b91c1c", borderRadius: 8, padding: 12 }}>
+            <div style={{ marginTop: 14, border: "1px dashed #b91c1c", borderRadius: 14, padding: 12 }}>
               <div style={{ color: "#b91c1c", fontSize: 14 }}>
                 Il manque une information obligatoire. Choisissez une action :
               </div>
@@ -392,7 +392,7 @@ export default function Terrain() {
           )}
 
           {saisie && (
-            <div style={{ marginTop: 14, border: "1px solid #ddd", borderRadius: 8, padding: 12, fontSize: 14 }}>
+            <div style={{ marginTop: 14, border: "1px solid #d6e3ec", borderRadius: 14, padding: 12, fontSize: 14 }}>
               <label style={{ display: "block" }}>
                 Lieu d&apos;intervention
                 <select
@@ -465,7 +465,7 @@ export default function Terrain() {
                 />
               </label>
               <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-                <button type="button" onClick={appliquerSaisie} style={{ padding: "8px 12px", background: "#1d4ed8", color: "#fff", border: "none", borderRadius: 6 }}>
+                <button type="button" onClick={appliquerSaisie} style={{ padding: "8px 12px", background: "#2a7fba", color: "#fff", border: "none", borderRadius: 10 }}>
                   Appliquer
                 </button>
                 <button type="button" onClick={() => setSaisie(false)} style={{ padding: "8px 12px" }}>
@@ -491,7 +491,7 @@ export default function Terrain() {
                 type="button"
                 onClick={envoyerCompteRendu}
                 disabled={envoi || busy}
-                style={{ marginTop: 12, padding: "12px 20px", fontSize: 16, background: "#15803d", color: "#fff", border: "none", borderRadius: 8 }}
+                style={{ marginTop: 12, padding: "12px 20px", fontSize: 16, background: "#2f855a", color: "#fff", border: "none", borderRadius: 14 }}
               >
                 {envoi ? "Envoi en cours…" : "Envoyer le compte rendu"}
               </button>
@@ -500,7 +500,7 @@ export default function Terrain() {
         </section>
       )}
 
-      <details style={{ marginTop: 32, color: "#555" }}>
+      <details style={{ marginTop: 32, color: "#5b7085" }}>
         <summary>Stock du prototype</summary>
         <p>Le stock est gardé dans ce navigateur. Il part de l&apos;export de l&apos;entreprise.</p>
         <button
@@ -522,9 +522,9 @@ export default function Terrain() {
 function Ligne({ champ, manquants, valeur }: { champ: Champ; manquants: Champ[]; valeur: string | null }) {
   const manque = manquants.includes(champ);
   return (
-    <tr style={{ borderBottom: "1px solid #eee", verticalAlign: "top" }}>
-      <td style={{ padding: "6px 0", width: "38%", color: "#555" }}>{LIBELLE_CHAMP[champ]}</td>
-      <td style={{ padding: "6px 0", color: manque ? "#b91c1c" : "#111", fontWeight: manque ? 500 : 400 }}>
+    <tr style={{ borderBottom: "1px solid #d6e3ec", verticalAlign: "top" }}>
+      <td style={{ padding: "6px 0", width: "38%", color: "#5b7085" }}>{LIBELLE_CHAMP[champ]}</td>
+      <td style={{ padding: "6px 0", color: manque ? "#b91c1c" : "#13293d", fontWeight: manque ? 500 : 400 }}>
         {valeur ?? "À renseigner"}
       </td>
     </tr>

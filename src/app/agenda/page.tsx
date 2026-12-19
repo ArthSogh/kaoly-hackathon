@@ -29,12 +29,12 @@ const STATUT_LIBELLE: Record<string, string> = {
 
 // Couleurs par état : fond et texte.
 const COULEUR: Record<EtatIntervention | "planifiee" | "realisee" | "annulee", { fond: string; texte: string; libelle: string }> = {
-  validee: { fond: "#dcfce7", texte: "#166534", libelle: "Validée" },
-  a_repasser: { fond: "#ffedd5", texte: "#9a3412", libelle: "À repasser" },
-  annulee: { fond: "#e5e7eb", texte: "#374151", libelle: "Annulée" },
-  a_traiter: { fond: "#dbeafe", texte: "#1e40af", libelle: "À traiter" },
-  planifiee: { fond: "#eff6ff", texte: "#1e40af", libelle: "Revisite planifiée" },
-  realisee: { fond: "#dcfce7", texte: "#166534", libelle: "Revisite faite" },
+  validee: { fond: "#e3f4ea", texte: "#256b48", libelle: "Validée" },
+  a_repasser: { fond: "#fdf3dc", texte: "#8a5a14", libelle: "À repasser" },
+  annulee: { fond: "#d6e3ec", texte: "#3a5068", libelle: "Annulée" },
+  a_traiter: { fond: "#e1eef8", texte: "#1f5f8f", libelle: "À traiter" },
+  planifiee: { fond: "#eaf3f9", texte: "#1f5f8f", libelle: "Revisite planifiée" },
+  realisee: { fond: "#e3f4ea", texte: "#256b48", libelle: "Revisite faite" },
 };
 
 const JOUR_COURT = (jour: string) => {
@@ -107,14 +107,14 @@ export default function Agenda() {
   return (
     <main style={{ margin: "0 auto" }}>
       <h1 style={{ fontSize: 22, fontWeight: 500, marginTop: 0 }}>Agenda des interventions</h1>
-      <p style={{ color: "#555", fontSize: 14, marginTop: 4 }}>
+      <p style={{ color: "#5b7085", fontSize: 14, marginTop: 4 }}>
         Deux semaines à partir d&apos;aujourd&apos;hui. Une revisite est créée à J+{DELAI_REVISITE_JOURS} quand un technicien dit « à revenir », ou au délai qu&apos;il
         dicte. Vous pouvez la déplacer, la marquer faite ou l&apos;annuler.
       </p>
 
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", fontSize: 12, marginTop: 8 }}>
         {(["validee", "a_repasser", "annulee", "a_traiter", "planifiee", "realisee"] as const).map((e) => (
-          <span key={e} style={{ background: COULEUR[e].fond, color: COULEUR[e].texte, padding: "2px 8px", borderRadius: 4 }}>
+          <span key={e} style={{ background: COULEUR[e].fond, color: COULEUR[e].texte, padding: "2px 8px", borderRadius: 10 }}>
             {COULEUR[e].libelle}
           </span>
         ))}
@@ -127,14 +127,14 @@ export default function Agenda() {
           return (
             <div
               key={jour}
-              style={{ border: "1px solid #d1d5db", borderRadius: 8, padding: 6, minHeight: 130, background: aujourdhui ? "#f8fafc" : "#fff" }}
+              style={{ border: "1px solid #d6e3ec", borderRadius: 14, padding: 6, minHeight: 130, background: aujourdhui ? "#f3f8fb" : "#fff" }}
             >
               <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4 }}>{JOUR_COURT(jour)}</div>
 
               {ints.map((it) => {
                 const e = etatIntervention(it.statut);
                 return (
-                  <div key={it.id} style={{ background: COULEUR[e].fond, color: COULEUR[e].texte, borderRadius: 4, padding: "3px 5px", fontSize: 11, marginBottom: 4 }}>
+                  <div key={it.id} style={{ background: COULEUR[e].fond, color: COULEUR[e].texte, borderRadius: 10, padding: "3px 5px", fontSize: 11, marginBottom: 4 }}>
                     <strong>{COULEUR[e].libelle}</strong> : {it.client.raison_sociale.replace("Pausa Café ", "")}
                     <div>{STATUT_LIBELLE[it.statut] ?? it.statut}</div>
                   </div>
@@ -146,7 +146,7 @@ export default function Agenda() {
                 return (
                   <div
                     key={r.id}
-                    style={{ background: COULEUR[e].fond, color: COULEUR[e].texte, borderRadius: 4, padding: "3px 5px", fontSize: 11, marginBottom: 4, border: "1px dashed #93c5fd" }}
+                    style={{ background: COULEUR[e].fond, color: COULEUR[e].texte, borderRadius: 10, padding: "3px 5px", fontSize: 11, marginBottom: 4, border: "1px dashed #7cb4d9" }}
                   >
                     <strong>{COULEUR[e].libelle}</strong>
                     <div>{r.raison_sociale.replace("Pausa Café ", "")}</div>
@@ -174,11 +174,11 @@ export default function Agenda() {
         })}
       </div>
 
-      <section style={{ marginTop: 20, borderTop: "1px solid #e5e7eb", paddingTop: 14, display: "flex", gap: 24, flexWrap: "wrap" }}>
+      <section style={{ marginTop: 20, borderTop: "1px solid #d6e3ec", paddingTop: 14, display: "flex", gap: 24, flexWrap: "wrap" }}>
         <div style={{ flex: "1 1 320px" }}>
           <h2 style={{ fontSize: 16, fontWeight: 500, marginTop: 0 }}>À replanifier</h2>
           {aReplanifier.length === 0 ? (
-            <p style={{ color: "#555", fontSize: 13 }}>Aucune intervention à repasser sans revisite.</p>
+            <p style={{ color: "#5b7085", fontSize: 13 }}>Aucune intervention à repasser sans revisite.</p>
           ) : (
             <ul style={{ fontSize: 13, paddingLeft: 18 }}>
               {aReplanifier.map((it) => (
