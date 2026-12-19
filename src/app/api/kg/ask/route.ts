@@ -1,7 +1,7 @@
 // Conversational agent over the knowledge graph.
 // The model (Gemini or Mistral, key in GEMINI_API_KEY or MISTRAL_API_KEY) never sees the whole graph: it calls the five
 // graph tools below, reads the few records they return, then answers in plain French.
-import { getNode, neighbors, plannedVisits, resolve, searchMessages, timeline, type KgNode } from "@/lib/kg";
+import { context, getNode, invoices, neighbors, plannedVisits, resolve, searchMessages, timeline, type KgNode } from "@/lib/kg";
 
 export const maxDuration = 60;
 
@@ -13,7 +13,7 @@ const PROVIDERS = [
     name: "gemini",
     key: process.env.GEMINI_API_KEY ?? process.env.GOOGLE_API_KEY ?? process.env.GOOGLE_GENERATIVE_AI_API_KEY,
     url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-    models: list(process.env.GEMINI_MODEL, "gemini-flash-latest", "gemini-flash-lite-latest", "gemini-3.8-flash", "gemini-3.8-flash-lite"),
+    models: list(process.env.GEMINI_MODEL, "gemini-3.8-flash", "gemini-flash-latest", "gemini-flash-lite-latest"),
   },
   {
     name: "mistral",
@@ -35,6 +35,9 @@ Règles :
 - Ne réponds qu'à partir des fiches renvoyées par les outils. N'invente jamais un nom, une date, un montant ou un numéro.
 - Pour toute question sur le planning (qui passe où, quelles visites sont prévues, lesquelles attendent une pièce), utilise "planning".
 - Lis bien le champ "lien" de chaque fiche liée : il dit ce que la fiche est par rapport à la fiche centrale. Avoir une pièce dans son camion ne veut pas dire être chargé de la visite : le technicien d'une visite prévue est celui du lien "technicien chargé de cette visite".
+- Pour les factures d'un client (impayés, montants), utilise "invoices" : il donne les totaux exacts. Ne conclus jamais "tout est réglé" à partir d'une liste partielle.
+- Le champ "avec" d'une intervention ou d'une visite donne son client, sa machine et son technicien : cite ces noms-là, jamais d'autres.
+- Un même client peut exister dans les deux agences (lien "même client dans l'autre agence") : regarde les deux fiches.
 - Commence par "resolve" pour trouver la fiche dont on parle (personne, client, machine, pièce, facture), puis "neighbors" ou "timeline" pour voir ce qui y est lié.
 - Les prénoms et les noms sont dans les libellés : "Arnaud" peut être un nom de famille.
 - Un lien avec une confiance inférieure à 1 est incertain : dis-le clairement ("à confirmer").
@@ -115,6 +118,12 @@ const TOOLS = [
     [],
   ),
   tool(
+    "invoices",
+    "All invoices of one client with exact totals: count, total amount, unpaid count and unpaid amount, then the invoices newest first.",
+    { client: text("Client id"), unpaid_only: { type: "boolean", description: "List only unpaid invoices" } },
+    ["client"],
+  ),
+  tool(
     "search",
     "Full-text search in e-mails and Teams messages. All words must match.",
     { text: text("Words to look for"), entity: text("Optional record id: only messages linked to it") },
@@ -137,6 +146,18 @@ function slim(n: KgNode, seen: Seen) {
   return { id: n.id, type: n.type, label: n.label, site: n.site, date: n.date, ...props };
 }
 
+const WITH_CONTEXT = new Set(["visit", "planned_visit", "invoice", "quote", "warranty_claim"]);
+/** Client, machine, technician and part of a visit or a document, so the model never has to guess them. */
+function withContext(id: string, type: string, seen: Seen) {
+  if (!id || !WITH_CONTEXT.has(type)) return {};
+  return {
+    avec: context(id).map((l) => {
+      seen.set(l.id, { id: l.id, type: l.type, label: l.label });
+      return { lien: meaning(l.rel), confiance: l.conf, id: l.id, label: l.label };
+    }),
+  };
+}
+
 function runTool(name: string, a: Record<string, unknown>, seen: Seen): unknown {
   const s = (k: string) => (typeof a[k] === "string" ? (a[k] as string) : "");
   switch (name) {
@@ -144,7 +165,7 @@ function runTool(name: string, a: Record<string, unknown>, seen: Seen): unknown 
       return resolve(s("text"), s("type") || undefined).map((n) => slim(n, seen));
     case "get": {
       const n = getNode(s("id"));
-      return n ? slim(n, seen) : { error: "no record with this id" };
+      return n ? { ...slim(n, seen), ...withContext(n.id, n.type, seen) } : { error: "no record with this id" };
     }
     case "neighbors": {
       const w = neighbors(s("id"), Math.min(15, Number(a.per_type) || 6));
@@ -154,7 +175,7 @@ function runTool(name: string, a: Record<string, unknown>, seen: Seen): unknown 
         linked: Object.fromEntries(
           Object.entries(w.groups).map(([type, g]) => [
             type,
-            { total: g.total, shown: g.links.map((l) => ({ lien: meaning(l.rel, l.dir), confiance: l.conf, note: l.note ?? undefined, ...slim(l.node, seen) })) },
+            { total: g.total, shown: g.links.map((l) => ({ lien: meaning(l.rel, l.dir), confiance: l.conf, note: l.note ?? undefined, ...slim(l.node, seen), ...withContext(l.node.id, l.node.type, seen) })) },
           ]),
         ),
       };
@@ -162,7 +183,7 @@ function runTool(name: string, a: Record<string, unknown>, seen: Seen): unknown 
     case "timeline":
       return timeline(s("id"), s("from"), s("to") ? `${s("to")}~` : "9999", 30).map((e) => {
         if (e.id) seen.set(e.id, { id: e.id, type: e.kind, label: e.label });
-        return { date: e.date, type: e.kind, id: e.id || undefined, label: e.label, lien: meaning(e.rel, "in") };
+        return { date: e.date, type: e.kind, id: e.id || undefined, label: e.label, lien: meaning(e.rel, "in"), ...withContext(e.id, e.kind, seen) };
       });
     case "planning": {
       const p = plannedVisits({ status: s("status") || undefined, employee: s("employee") || undefined, client: s("client") || undefined, date: s("date") || undefined });
@@ -176,6 +197,10 @@ function runTool(name: string, a: Record<string, unknown>, seen: Seen): unknown 
           }),
         })),
       };
+    }
+    case "invoices": {
+      const r = invoices(s("client"), a.unpaid_only === true);
+      return { ...r, invoices: r.invoices.map((n) => slim(n, seen)) };
     }
     case "search":
       return searchMessages(s("text"), s("entity") || undefined, 8).map((n) => slim(n, seen));
@@ -195,7 +220,7 @@ async function callModel(messages: Message[], p: Provider, trace: string[]): Pro
       try {
         r = await fetch(p.url, {
           method: "POST",
-          signal: AbortSignal.timeout(12000),
+          signal: AbortSignal.timeout(18000),
           headers: { "content-type": "application/json", authorization: `Bearer ${p.key}` },
           body: JSON.stringify({ model: p.models[at], messages, tools: TOOLS, tool_choice: "auto", temperature: 0.1, max_tokens: 1200 }),
         });
@@ -250,7 +275,7 @@ export async function POST(request: Request) {
   const seen: Seen = new Map();
   const steps: { tool: string; args: Record<string, unknown> }[] = [];
   const trace: string[] = [];
-  const deadline = Date.now() + 45000;
+  const deadline = Date.now() + 40000;
 
   try {
     for (let round = 0; round <= MAX_ROUNDS; round++) {
@@ -273,7 +298,7 @@ export async function POST(request: Request) {
           result = { error: String(e) };
         }
         steps.push({ tool: call.function.name, args });
-        messages.push({ role: "tool", ...(provider.name === "mistral" ? { name: call.function.name } : {}), tool_call_id: call.id, content: JSON.stringify(result).slice(0, 24000) });
+        messages.push({ role: "tool", ...(provider.name === "mistral" ? { name: call.function.name } : {}), tool_call_id: call.id, content: JSON.stringify(result).slice(0, 40000) });
       }
     }
     return Response.json({ error: "Pas de réponse." }, { status: 500 });

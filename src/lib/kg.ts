@@ -245,3 +245,25 @@ export function plannedVisits(filter: { status?: string; employee?: string; date
     visits: rows.slice(0, limit).map((v) => ({ visit: v, links: linked.all(v.id).map((l) => ({ rel: String(l.rel), conf: Number(l.conf), id: String(l.id), label: String(l.label), type: String(l.type) })) })),
   };
 }
+
+/** The main records one record points to (client, machine, technician, part), with their labels. */
+export function context(id: string) {
+  return db()
+    .prepare(
+      `SELECT DISTINCT e.rel, e.conf, m.id, m.label, m.type FROM edges e JOIN nodes m ON m.id = e.dst
+       WHERE e.src = ? AND e.rel IN ('assigned_to','done_by','for_client','billed_to','on_equipment','waits_for','used_part','for_visit')`,
+    )
+    .all(id)
+    .map((l) => ({ rel: String(l.rel), conf: Number(l.conf), id: String(l.id), label: String(l.label), type: String(l.type) }));
+}
+
+/** All invoices of one client with exact totals, newest first. */
+export function invoices(client: string, unpaidOnly = false, limit = 25) {
+  const rows = db()
+    .prepare("SELECT n.* FROM edges e JOIN nodes n ON n.id = e.src WHERE e.rel = 'billed_to' AND e.dst = ? AND n.type = 'invoice' ORDER BY n.date DESC")
+    .all(client)
+    .map(toNode);
+  const unpaid = rows.filter((n) => n.props?.paid === "non");
+  const sum = (list: KgNode[]) => Math.round(list.reduce((t, n) => t + (Number(n.props?.amount_ttc) || 0), 0) * 100) / 100;
+  return { total: rows.length, total_ttc: sum(rows), unpaid_count: unpaid.length, unpaid_ttc: sum(unpaid), invoices: (unpaidOnly ? unpaid : rows).slice(0, limit) };
+}
