@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import GestionFactures, { type ActionFacture } from "@/components/GestionFactures";
 import { compteRendu } from "@/demo-data/comptes-rendus";
+import { AGENDA_CEDRIC } from "@/demo-data/agenda-cedric";
 import { ajouterJours, jourLocal } from "@/lib/agenda";
 import { envolerFiche } from "@/lib/vol";
 import type { Brouillon } from "@/lib/facture-edition";
@@ -24,15 +25,7 @@ const BOUTON_NAV = { padding: "4px 12px", borderRadius: 999, border: "1px solid 
 const FICTIFS: { nom: string; blocs: [number, string, string, number][] }[] = [
   {
     nom: "Cédric",
-    blocs: [
-      [0, "11:30", "Dépannage chambre froide", 70],
-      [0, "15:00", "Préventive : boulangerie", 90],
-      [1, "09:00", "Préventive : supérette", 135],
-      [2, "10:00", "Machine à glaçons", 70],
-      [3, "08:30", "Contrôle étanchéité", 90],
-      [4, "13:30", "Revisite : machine à glaçons", 70],
-      [5, "12:00", "Astreinte : chambre froide", 360],
-    ],
+    blocs: AGENDA_CEDRIC,
   },
   {
     nom: "Enzo",
@@ -156,6 +149,7 @@ const JOUR_COURT = (jour: string) => {
   const [a, m, j] = jour.split("-").map(Number);
   return new Date(a, m - 1, j).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "numeric" });
 };
+const duree = (minutes: number) => (minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}`);
 const minutesDepuisDebut = (creneau: string) => {
   const [h, m] = creneau.split(":").map(Number);
   return h * 60 + m - HEURE_DEBUT * 60;
@@ -393,10 +387,13 @@ export default function BackOffice() {
     cliquer: () => setClique(cle),
   });
 
+  const remplace = (jour: string, heure: string) => suivies.some((i) => i.id === `agenda-${jour}-${heure}`);
+
   function contenuJour(index: number, jour: string) {
     const chevauche = (a: string, da: number, b: string, db: number) => minutesDepuisDebut(a) < minutesDepuisDebut(b) + db && minutesDepuisDebut(b) < minutesDepuisDebut(a) + da;
     const duJour = suivies.filter((i: Intervention) => i.jour === jour);
-    const fixesDuJour = (fictif?.blocs ?? []).filter(([idx]) => idx === index);
+    // Un créneau prévu qui a reçu son compte rendu est remplacé par l'intervention suivie.
+    const fixesDuJour = (fictif?.blocs ?? []).filter(([idx, h]) => idx === index && !remplace(jour, h));
     // Rendez-vous suivis par l'agent (tâches, clôture) : affichés dans l'agenda de leur technicien.
     const reels = suivies
       .filter((i: Intervention) => i.jour === jour)
@@ -408,22 +405,21 @@ export default function BackOffice() {
             i.creneau,
             i.duree_minutes,
             i.titre,
-            fait ? "Terminée, à valider" : `${faites}/${i.taches.length} tâches`,
-          statutDe(i.jour, i.creneau, i.duree_minutes, ECHECS.has(i.id), i.id.startsWith("revisite-"), fait),
+            i.retard_minutes ? `Retard : ${duree(i.retard_minutes)}` : fait ? "Compte rendu reçu" : `${faites}/${i.taches.length} tâches`,
+          statutDe(i.jour, i.creneau, i.duree_minutes, i.echec === true || ECHECS.has(i.id), i.id.startsWith("revisite-"), fait),
           nouveaux.has(i.id),
           selection(i.id),
           fixesDuJour.some(([, h, , d]) => chevauche(i.creneau, i.duree_minutes, h, d)) ? "droite" : undefined,
         );
       });
-    const fixes = (fictif?.blocs ?? [])
-      .filter(([idx]) => idx === index)
+    const fixes = fixesDuJour
       .map(([, heure, titre, duree]) => bloc(`${agenda}-${heure}-${titre}`, heure, duree, titre, "", statutDe(jour, heure, duree, !reel && ECHECS.has(`${agenda}|${index}|${heure}`), titre.startsWith("Revisite")), false, selection(`${agenda}-${index}-${heure}`), duJour.some((i) => chevauche(i.creneau, i.duree_minutes, heure, duree)) ? "gauche" : undefined));
     return [...fixes, ...reels];
   }
 
   // Comptes rendus de la semaine affichée, pour les rendez-vous de l'agenda choisi.
   const crs: CR[] = [
-    ...(fictif?.blocs ?? []).map(([idx, heure, titre]) => ({ id: `${agenda}-${idx}-${heure}`, cle: `${agenda}-${idx}-${heure}`, jour: jours[idx], heure, titre, auteur: agenda, texte: reel ? (reel.notes[`${idx}|${heure}`] ?? "") : compteRendu(`${agenda}|${idx}|${heure}`) })),
+    ...(fictif?.blocs ?? []).filter(([idx, heure]) => !remplace(jours[idx], heure)).map(([idx, heure, titre]) => ({ id: `${agenda}-${idx}-${heure}`, cle: `${agenda}-${idx}-${heure}`, jour: jours[idx], heure, titre, auteur: agenda, texte: reel ? (reel.notes[`${idx}|${heure}`] ?? "") : compteRendu(`${agenda}|${idx}|${heure}`) })),
     ...suivies.flatMap((i) => i.compte_rendu.map((texte, k) => ({ id: `${i.id}-${k}`, cle: i.id, jour: i.jour, heure: i.creneau, titre: i.titre, auteur: i.technicien, texte }))),
     // Intervention à venir : pas encore de compte rendu, mais ce qu'on en attend.
     ...suivies

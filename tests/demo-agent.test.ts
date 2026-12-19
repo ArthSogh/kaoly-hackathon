@@ -78,3 +78,22 @@ test("le modèle ne voit rien à faire : « J’ai terminé » déclenche quand 
   const { resultat } = appliquer(etatInitial(), "J’ai terminé.", vide, "ia");
   assert.ok(resultat.question?.texte.includes("nom du client"));
 });
+
+const sansIA = { message: "", question: null, creer_revisite: false, revisite_jours: 2, revisite_creneau: "09:00", piece_ref: null, taches: [], cloturer_revisite: false, facture: false };
+const PANTIN = "Chez Pausa Café à Pantin, j'ai contrôlé la chambre froide, aucune pièce posée, 30 minutes sur place, il faut repasser dimanche à 14h.";
+
+test("samedi à 16 h : le compte rendu clôt l'astreinte en cours et crée le retour dimanche à 14 h", () => {
+  const { etat } = appliquer(etatInitial(), PANTIN, sansIA, "ia", undefined, new Date("2026-12-19T15:00:00Z"));
+  const close = etat.interventions.find((i) => i.id === "agenda-2026-12-19-12:00");
+  assert.equal(close?.statut, "terminee");
+  assert.equal(close?.retard_minutes, 0);
+  const retour = etat.interventions.find((i) => i.id.startsWith("revisite-"));
+  assert.equal(retour?.jour, "2026-12-20");
+  assert.equal(retour?.creneau, "14:00");
+  assert.equal(etat.recu?.nouvelle, retour?.id);
+});
+
+test("envoi après la fin prévue : le retard est compté depuis 18 h", () => {
+  const { etat } = appliquer(etatInitial(), PANTIN, sansIA, "ia", undefined, new Date("2026-12-19T18:20:00Z"));
+  assert.equal(etat.interventions.find((i) => i.id === "agenda-2026-12-19-12:00")?.retard_minutes, 80);
+});

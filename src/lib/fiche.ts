@@ -38,7 +38,25 @@ export function trouverClient(nom: string, lieu: string): Client | null {
 export function finDite(texte: string): boolean {
   const t = norm(texte);
   if (/ne (fonctionne|marche)|pas (repare|termine|fini|pu)|pas en stock|manqu|a commander/.test(t)) return false;
-  return /\b(termine|terminee|fini|finie|changee?|remplacee?|reparee?|fonctionne|refait des glacons|c est bon)\b/.test(t);
+  if (/\b(termine|terminee|fini|finie|changee?|remplacee?|reparee?|fonctionne|refait des glacons|c est bon)\b/.test(t)) return true;
+  // Un travail décrit, suivi d'une durée ou d'une consigne de retour, annonce aussi la fin de l'intervention.
+  return /\b(controlee?|nettoyee?|verifiee?|posee?|entretenue?|depannee?|installee?|reglee?|debouchee?|detartree?)\b/.test(t) && /repasser|sur place|\bminutes?\b|\bheures?\b/.test(t);
+}
+
+const JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+
+// Jour et heure de retour dictés (« dimanche à 14h », « demain à 9 heures »). Vide si non dits.
+export function dateDite(texte: string, aujourdhui: string): { jour: string | null; creneau: string | null } {
+  const t = norm(texte);
+  const [a, m, j] = aujourdhui.split("-").map(Number);
+  const dans = (n: number) => new Date(Date.UTC(a, m - 1, j + n)).toISOString().slice(0, 10);
+  const nom = JOURS.findIndex((x) => new RegExp(`\\b${x}\\b`).test(t));
+  const ecart = nom >= 0 ? (nom - new Date(Date.UTC(a, m - 1, j)).getUTCDay() + 7) % 7 || 7 : /apres demain/.test(t) ? 2 : /\bdemain\b/.test(t) ? 1 : null;
+  const h = t.match(/\ba (\d{1,2}) ?(?:heures?|h|:) ?(\d{2})?/);
+  return {
+    jour: ecart === null ? null : dans(ecart),
+    creneau: h && Number(h[1]) < 24 ? `${h[1].padStart(2, "0")}:${h[2] ?? "00"}` : null,
+  };
 }
 
 // Lecture par règles (sans modèle) de ce que le technicien a dit.
@@ -50,7 +68,9 @@ export function ficheParRegles(texte: string): Fiche {
   });
   const ville = CLIENTS.find((c) => t.includes(norm(c.ville).split(" ")[0]))?.ville ?? "";
   const travail = texte.split(/[.!\n]/).find((p) => /(remplac|chang|nettoy|repar|controle|entret|pose|detartr|debouch|regl)/.test(norm(p)));
-  const heures = t.match(/(\d+)\s*(?:h|heures?)\b\s*(\d{1,2})?/);
+  // « à 14h » est un horaire, pas une durée.
+  const sansHoraire = t.replace(/\ba \d{1,2} ?(?:heures?|h|:) ?(\d{2})?/g, "");
+  const heures = sansHoraire.match(/(\d+)\s*(?:h|heures?)\b\s*(\d{1,2})?/);
   const minutes = t.match(/(\d+)\s*(?:minutes?|min)\b/);
   const duree = heures ? Number(heures[1]) * 60 + Number(heures[2] ?? 0) : minutes ? Number(minutes[1]) : /une heure/.test(t) ? 60 : /deux heures/.test(t) ? 120 : /trois heures/.test(t) ? 180 : /demi heure/.test(t) ? 30 : 0;
   const pieces = /aucune piece|pas de piece/.test(t) ? "aucune" : (texte.match(/POMPE-[A-Z]+-\d+/gi)?.join(", ") ?? (t.match(/pompe|filtre|sonde|condensateur|joint|ventilateur|compresseur|resistance|thermostat/)?.[0] ?? ""));

@@ -15,8 +15,9 @@ import type { Intervention as Dossier } from "./boite";
 import type { LigneFacture } from "./pricing";
 import { COMPTE_VIDE } from "./compte-rendu";
 import { brouillonDepuis, type Brouillon } from "./facture-edition";
+import { AGENDA_CEDRIC } from "@/demo-data/agenda-cedric";
 import { emailFacture } from "./email-facture";
-import { ficheParRegles, finDite, manquants, resumeFiche, trouverClient, type Fiche } from "./fiche";
+import { dateDite, ficheParRegles, finDite, manquants, resumeFiche, trouverClient, type Fiche } from "./fiche";
 
 export const TECHNICIENS = ["Enzo", "Cédric", "Nadia"] as const;
 export type Technicien = (typeof TECHNICIENS)[number];
@@ -38,6 +39,8 @@ export type Intervention = {
   piece_ref: string | null;
   taches: Tache[];
   compte_rendu: string[];
+  echec?: boolean; // passage sans résultat : retour nécessaire
+  retard_minutes?: number; // compte rendu envoyé après la fin prévue
   attendu?: string[]; // intervention à venir : ce qu'on attend du technicien
 };
 
@@ -304,12 +307,59 @@ export function tachesRevisite(ref: string): string[] {
 
 const euros = (n: number) => `${n.toFixed(2).replace(".", ",")} €`;
 
+// Jour et heure à Paris (le serveur est à l'heure universelle).
+function aParis(d: Date): { jour: string; minutes: number } {
+  const [jour, heureDite] = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris", dateStyle: "short", timeStyle: "short" }).format(d).split(" ");
+  const [h, m] = heureDite.split(":").map(Number);
+  return { jour, minutes: h * 60 + m };
+}
+const enMinutes = (creneau: string) => Number(creneau.slice(0, 2)) * 60 + Number(creneau.slice(3));
+const enHeure = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+export const duree = (minutes: number) => (minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}`);
+const frDate = (jour: string) => jour.split("-").reverse().join("/");
+
+// L'intervention de Cédric à laquelle rattacher un compte rendu : la revisite dont il cite la pompe, sinon celle
+// en cours, sinon la dernière terminée du jour (avec le retard depuis sa fin prévue).
+function rattacher(etat: Etat, texte: string, maintenant: Date): { intervention: Intervention; retard: number } | null {
+  const { jour, minutes } = aParis(maintenant);
+  const aFaire = etat.interventions.filter((i) => i.technicien === "Cédric" && i.statut === "a_faire");
+  const revisite = /pompe/i.test(texte) ? aFaire.find((i) => i.piece_ref) : undefined;
+  const rangJour = (new Date(`${jour}T12:00:00Z`).getUTCDay() + 6) % 7;
+  const prevues: Intervention[] = AGENDA_CEDRIC.filter(([rang]) => rang === rangJour)
+    .map(([, creneau, titre, dureeMin]): Intervention => ({
+      id: `agenda-${jour}-${creneau}`,
+      titre,
+      technicien: "Cédric",
+      jour,
+      creneau,
+      duree_minutes: dureeMin,
+      statut: "a_faire",
+      urgent: false,
+      piece_ref: null,
+      taches: [],
+      compte_rendu: [],
+    }))
+    .filter((p) => !etat.interventions.some((i) => i.id === p.id));
+  const duJour = [...aFaire.filter((i) => i.jour === jour), ...prevues];
+  const fin = (i: Intervention) => enMinutes(i.creneau) + i.duree_minutes;
+  const choisie =
+    revisite ??
+    duJour.find((i) => enMinutes(i.creneau) <= minutes && minutes < fin(i)) ??
+    duJour.filter((i) => fin(i) <= minutes).sort((a, b) => fin(b) - fin(a))[0];
+  if (!choisie) return null;
+  const retard = choisie.jour === jour ? Math.max(0, minutes - fin(choisie)) : 0;
+  return { intervention: choisie, retard };
+}
+
+const remplacer = (liste: Intervention[], i: Intervention) => (liste.some((x) => x.id === i.id) ? liste.map((x) => (x.id === i.id ? i : x)) : [...liste, i]);
+
 // Applique une décision à l'état partagé. Retourne le nouvel état et ce qui doit apparaître à l'écran.
-export function appliquer(etat: Etat, texte: string, decision: Decision, source: "ia" | "regles", reponse?: string): { etat: Etat; resultat: Resultat } {
+export function appliquer(etat: Etat, texte: string, decision: Decision, source: "ia" | "regles", reponse?: string, maintenant: Date = new Date()): { etat: Etat; resultat: Resultat } {
   const aucun: Resultat = { message: decision.message, changements: [], question: null, source };
 
   // Question : on la pose et on attend la réponse du technicien.
-  if (decision.question && !(reponse !== undefined && etat.attente)) {
+  // Les questions à choix portent sur les pompes : ignorées si le compte rendu n'en parle pas.
+  if (decision.question && /pompe/i.test(texte) && !(reponse !== undefined && etat.attente)) {
     const apres = ajouterEntree({ ...etat, attente: { question: decision.question, texte } }, "Agent : précision demandée au technicien.");
     return { etat: apres, resultat: { ...aucun, question: decision.question } };
   }
@@ -330,18 +380,17 @@ export function appliquer(etat: Etat, texte: string, decision: Decision, source:
       const apresQuestion = ajouterEntree({ ...etat, attente: { question, texte } }, "Agent : fiche incomplète, précisions demandées au technicien.");
       return { etat: apresQuestion, resultat: { ...aucun, message: "Fiche incomplète.", question } };
     }
-    // La revisite ouverte d'abord, sinon l'intervention du jour, sinon une intervention créée pour ce compte rendu.
-    const aFaire = etat.interventions.filter((i) => i.technicien === "Cédric" && i.statut === "a_faire");
-    const trouvee = aFaire.find((i) => i.piece_ref) ?? aFaire.find((i) => i.jour === jourLocal(new Date()));
-    const heureParis = new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
+    const trouvee = rattacher(etat, texte, maintenant);
+    const retard = trouvee?.retard ?? 0;
     const n = etat.compteur + 1;
-    const ouverte: Intervention = trouvee ?? {
+    const { jour: aujourdhui, minutes } = aParis(maintenant);
+    const ouverte: Intervention = trouvee?.intervention ?? {
       id: `fin-${n}`,
-      titre: "Intervention : Pausa Café Issy",
+      titre: "Intervention",
       technicien: "Cédric",
-      jour: jourLocal(new Date()),
-      creneau: heureParis < "08:00" ? "08:00" : heureParis > "17:00" ? "17:00" : heureParis,
-      duree_minutes: 60,
+      jour: aujourdhui,
+      creneau: enHeure(Math.min(Math.max(minutes - fiche.duree_minutes, 8 * 60), 17 * 60)),
+      duree_minutes: fiche.duree_minutes,
       statut: "a_faire",
       urgent: false,
       piece_ref: null,
@@ -349,14 +398,35 @@ export function appliquer(etat: Etat, texte: string, decision: Decision, source:
       compte_rendu: [],
     };
     const ref = ouverte.piece_ref ?? decision.piece_ref;
-    const synthese = resumeFiche(fiche);
-    const titre = trouvee ? ouverte.titre : `Intervention : ${trouverClient(fiche.client, fiche.lieu)?.raison_sociale ?? fiche.client}`;
-    const cloturee: Intervention = { ...ouverte, titre, duree_minutes: fiche.duree_minutes, statut: "terminee", taches: ouverte.taches.map((x) => ({ ...x, fait: true })), compte_rendu: [...ouverte.compte_rendu, synthese] };
+    const synthese = [resumeFiche(fiche), ...(retard > 0 ? [`Retard d'envoi : ${duree(retard)}`] : [])].join("\n");
+    const nomClient = trouverClient(fiche.client, fiche.lieu)?.raison_sociale ?? fiche.client;
+    const titre = trouvee ? ouverte.titre : `Intervention : ${nomClient}`;
+    const cloturee: Intervention = { ...ouverte, titre, statut: "terminee", retard_minutes: retard, taches: ouverte.taches.map((x) => ({ ...x, fait: true })), compte_rendu: [...ouverte.compte_rendu, synthese] };
     const stock = ref ? { ...etat.stock, [ref]: Math.max(0, (etat.stock[ref] ?? 0) - 1) } : etat.stock;
-    const interventions = trouvee ? etat.interventions.map((i) => (i.id === ouverte.id ? cloturee : i)) : [...etat.interventions, cloturee];
+    let interventions = remplacer(etat.interventions, cloturee);
+
+    // « Il faut repasser » : le retour est créé au jour et à l'heure dictés, J+2 à 9 h sinon.
+    let retour: Intervention | null = null;
+    if (fiche.repasser === "oui") {
+      const dite = dateDite(texte, aujourdhui);
+      retour = {
+        id: `revisite-${n}`,
+        titre: `Revisite : ${nomClient}`,
+        technicien: "Cédric",
+        jour: dite.jour ?? ajouterJours(aujourdhui, 2),
+        creneau: dite.creneau ?? "09:00",
+        duree_minutes: 60,
+        statut: "a_faire",
+        urgent: false,
+        piece_ref: null,
+        taches: [{ id: `r${n}-0`, texte: "Terminer l'intervention", fait: false }],
+        compte_rendu: [],
+        attendu: [`Client : ${nomClient}`, `Suite de : ${fiche.travaux}`, "Terminer l'intervention et envoyer le compte rendu", `Signalé par le technicien : « ${texte.trim().replace(/\n/g, " ")} »`],
+      };
+      interventions = [...interventions, retour];
+    }
 
     const client = trouverClient(fiche.client, fiche.lieu) ?? CLIENTS.find((c) => c.client_ref === CLIENT_DEMO);
-    const maintenant = new Date();
     const r = client
       ? traiter({
           feedback: { statut: fiche.repasser === "oui" ? "a_revenir" : "terminee_facturable", duree_minutes: fiche.duree_minutes, pieces: ref ? [{ ref, quantite: 1 }] : [], pieces_manquantes: [], notes: texte.trim() },
@@ -397,15 +467,32 @@ export function appliquer(etat: Etat, texte: string, decision: Decision, source:
       apres = ajouterEntree(apres, `Cédric : ${objet}. Intervention close, pas de facture (règles du gestionnaire).`);
       changements.push("Pas de facture pour cette intervention (règles du gestionnaire)");
     }
-    const recu = { n: apres.compteur, lignes: synthese.split("\n"), clos: cloturee.id, nouvelle: null };
+    if (retard > 0) changements.push(`Retard d'envoi : ${duree(retard)}`);
+    if (retour) changements.push(`Retour créé le ${frDate(retour.jour)} à ${retour.creneau}`);
+    const recu = { n: apres.compteur, lignes: synthese.split("\n"), clos: cloturee.id, nouvelle: retour?.id ?? null };
     return { etat: { ...apres, boite, recu }, resultat: { ...aucun, changements } };
   }
 
   // Revisite : créée à J+N pour Cédric, avec les tâches.
   if (decision.creer_revisite && decision.piece_ref) {
     const n = etat.compteur + 1;
-    const jour = ajouterJours(jourLocal(new Date()), Math.min(Math.max(decision.revisite_jours, 1), 14));
-    const creneau = /^([01]\d|2[0-3]):[0-5]\d$/.test(decision.revisite_creneau) ? decision.revisite_creneau : "09:00";
+    const { jour: aujourdhui } = aParis(maintenant);
+    const dite = dateDite(texte, aujourdhui);
+    const jour = dite.jour ?? ajouterJours(aujourdhui, Math.min(Math.max(decision.revisite_jours, 1), 14));
+    const creneau = dite.creneau ?? (/^([01]\d|2[0-3]):[0-5]\d$/.test(decision.revisite_creneau) ? decision.revisite_creneau : "09:00");
+    // Le compte rendu s'attache à l'intervention en cours (ou à la précédente), qui n'a pas abouti.
+    const trouvee = rattacher(etat, "", maintenant);
+    const manquee: Intervention | null = trouvee && {
+      ...trouvee.intervention,
+      statut: "terminee",
+      echec: true,
+      retard_minutes: trouvee.retard,
+      compte_rendu: [
+        ...trouvee.intervention.compte_rendu,
+        [`Signalé : « ${texte.trim()} »`, `Échec : ${libellePompe(decision.piece_ref)} manquante`, ...(trouvee.retard > 0 ? [`Retard d'envoi : ${duree(trouvee.retard)}`] : [])].join("\n"),
+      ],
+    };
+    const avant = manquee ? remplacer(etat.interventions, manquee) : etat.interventions;
     const taches = (decision.taches.length > 0 ? decision.taches : tachesRevisite(decision.piece_ref)).slice(0, 6);
     const intervention: Intervention = {
       id: `revisite-${n}`,
@@ -427,10 +514,11 @@ export function appliquer(etat: Etat, texte: string, decision: Decision, source:
         ...(texte.trim() ? [`Signalé par le technicien : « ${texte.trim()} »`] : []),
       ],
     };
-    let apres: Etat = { ...etat, compteur: n, interventions: [...etat.interventions, intervention], attente: null };
+    let apres: Etat = { ...etat, compteur: n, interventions: [...avant, intervention], attente: null };
     apres = ajouterEntree(apres, `Enzo : ${libellePompe(decision.piece_ref)} manquante. Revisite créée pour Cédric le ${jour.split("-").reverse().join("/")} à ${creneau}.`);
     const changements = [`Revisite créée pour Cédric le ${jour.split("-").reverse().join("/")} à ${creneau} (J+${decision.revisite_jours})`, ...taches.map((x) => `Tâche : ${x}`)];
-    const recu = { n: apres.compteur, lignes: [`« ${texte.trim()} »`], clos: null, nouvelle: intervention.id };
+    if (manquee) changements.unshift(`Compte rendu rattaché à « ${manquee.titre} »`);
+    const recu = { n: apres.compteur, lignes: [`« ${texte.trim()} »`], clos: manquee?.id ?? null, nouvelle: intervention.id };
     return { etat: { ...apres, recu }, resultat: { message: decision.message || "Revisite planifiée.", changements, question: null, source } };
   }
 
