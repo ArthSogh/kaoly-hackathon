@@ -102,7 +102,7 @@ ${filigrane}
 
 // Numéro de facture au format des exports (FA + année + séquence), marqué brouillon tant qu'il n'est pas envoyé.
 export function numeroFacture(date: Date, clientRef: string): string {
-  const seq = String(Math.abs(hash(clientRef + date.toISOString().slice(0, 10))) % 1000000).padStart(6, "0");
+  const seq = String(Math.abs(hash(clientRef + date.toISOString())) % 1000000).padStart(6, "0"); // heure incluse : deux interventions le même jour ne donnent pas le même numéro
   return `FA${date.getFullYear()}-${seq}`;
 }
 
