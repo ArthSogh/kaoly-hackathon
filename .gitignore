@@ -8,3 +8,7 @@ dist/
 .DS_Store
 CLAUDE.local.md
 data/
+_kaoly/
+*.tsbuildinfo
+next-env.d.ts
+out/
