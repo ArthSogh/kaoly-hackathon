@@ -287,9 +287,9 @@ export default function Technicien() {
 
   function carte(it: Intervention) {
     const p = planningDe(it);
-    const couleur = p.annulee ? { fond: "#e5e7eb", bord: "#9ca3af" } : p.validee ? { fond: "#dcfce7", bord: "#16a34a" } : { fond: "#eff6ff", bord: "#2563eb" };
+    const couleur = p.annulee ? { fond: "#d6e3ec", bord: "#8aa0b3" } : p.validee ? { fond: "#e3f4ea", bord: "#2f855a" } : { fond: "#eaf3f9", bord: "#2a7fba" };
     return (
-      <div key={it.id} style={{ background: couleur.fond, borderLeft: `4px solid ${couleur.bord}`, padding: 8, marginBottom: 8, borderRadius: 4 }}>
+      <div key={it.id} style={{ background: couleur.fond, borderLeft: `4px solid ${couleur.bord}`, padding: 8, marginBottom: 8, borderRadius: 10 }}>
         <div style={{ fontWeight: 600, textDecoration: p.annulee ? "line-through" : "none" }}>
           {p.creneau ?? "Sans heure"} | {it.client.raison_sociale}
         </div>
@@ -297,7 +297,7 @@ export default function Technicien() {
           {LIBELLE_SCENARIO[it.statut]}
           {p.duree_prevue_minutes ? ` | ${p.duree_prevue_minutes} min` : ""}
         </div>
-        <div style={{ fontSize: 12, color: "#4b5563" }}>
+        <div style={{ fontSize: 12, color: "#3a5068" }}>
           {p.origine === "planning" ? "Créée au planning" : "Venue du terrain"}
           {p.validee ? " | Validée" : ""}
           {p.annulee ? " | Annulée" : ""}
@@ -342,7 +342,7 @@ export default function Technicien() {
   return (
     <main style={{ padding: 16, maxWidth: 1400, margin: "0 auto" }}>
       <h1>Calendrier des techniciens</h1>
-      <p style={{ color: "#6b7280" }}>
+      <p style={{ color: "#5b7085" }}>
         Données fictives : techniciens et interventions de démonstration (prototype, stockage dans le navigateur).
       </p>
       <p>
@@ -384,13 +384,13 @@ export default function Technicien() {
       </div>
 
       {message.texte && (
-        <p role="status" style={{ color: message.erreur ? "crimson" : "#166534" }}>
+        <p role="status" style={{ color: message.erreur ? "crimson" : "#256b48" }}>
           {message.texte}
         </p>
       )}
 
       {edition && editionId && (
-        <section style={{ border: "1px solid #2563eb", padding: 12, marginBottom: 16, borderRadius: 6 }}>
+        <section style={{ border: "1px solid #2a7fba", padding: 12, marginBottom: 16, borderRadius: 10 }}>
           <h2 style={{ marginTop: 0, fontSize: 18 }}>Modifier l&apos;intervention</h2>
           <FormulaireIntervention valeur={edition} onChange={setEdition} sites={optionsSites} />
           <div style={{ marginTop: 8, display: "flex", gap: 8 }}>
@@ -422,9 +422,9 @@ export default function Technicien() {
         {jours.map((jour) => {
           const du = liste.filter((it) => jourDe(it) === jour);
           return (
-            <div key={jour} style={{ border: "1px solid #e5e7eb", borderRadius: 6, padding: 8, minHeight: 120 }}>
+            <div key={jour} style={{ border: "1px solid #d6e3ec", borderRadius: 10, padding: 8, minHeight: 120 }}>
               <div style={{ fontWeight: 700, marginBottom: 8 }}>{mode === "semaine" ? JOUR_COURT(jour) : JOUR_LONG(jour)}</div>
-              {du.length === 0 && <p style={{ color: "#9ca3af", fontSize: 13 }}>Aucune intervention</p>}
+              {du.length === 0 && <p style={{ color: "#8aa0b3", fontSize: 13 }}>Aucune intervention</p>}
               {du.map((it) => carte(it))}
             </div>
           );
@@ -433,9 +433,9 @@ export default function Technicien() {
 
       <section style={{ marginTop: 24 }}>
         <h2 style={{ fontSize: 18 }}>Interventions non assignées ({sansTechnicien.length})</h2>
-        {sansTechnicien.length === 0 && <p style={{ color: "#6b7280" }}>Toutes les interventions ont un technicien.</p>}
+        {sansTechnicien.length === 0 && <p style={{ color: "#5b7085" }}>Toutes les interventions ont un technicien.</p>}
         {sansTechnicien.map((it) => (
-          <div key={it.id} style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", padding: "6px 0", borderBottom: "1px solid #e5e7eb" }}>
+          <div key={it.id} style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", padding: "6px 0", borderBottom: "1px solid #d6e3ec" }}>
             <span style={{ minWidth: 260 }}>
               {it.client.raison_sociale} | {JOUR_COURT(jourDe(it))} | {LIBELLE_SCENARIO[it.statut]}
             </span>
@@ -461,7 +461,7 @@ export default function Technicien() {
         ))}
       </section>
 
-      <section style={{ marginTop: 24, border: "1px solid #e5e7eb", padding: 12, borderRadius: 6 }}>
+      <section style={{ marginTop: 24, border: "1px solid #d6e3ec", padding: 12, borderRadius: 10 }}>
         <h2 style={{ marginTop: 0, fontSize: 18 }}>Ajouter une intervention</h2>
         {nouveau && (
           <>

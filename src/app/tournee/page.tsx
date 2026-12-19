@@ -57,9 +57,9 @@ function villeDuSite(ref: string): string {
 }
 
 const COULEUR_STATUT: Record<StatutPassage, string> = {
-  a_venir: "#94a3b8",
-  en_cours: "#1d4ed8",
-  terminee: "#16a34a",
+  a_venir: "#8aa0b3",
+  en_cours: "#2a7fba",
+  terminee: "#2f855a",
 };
 
 const LIBELLE_STATUT: Record<StatutPassage, string> = {
@@ -134,10 +134,10 @@ export default function TourneePage() {
   const technicien = TECHNICIENS.find((x) => x.id === techId);
 
   return (
-    <main style={{ maxWidth: 1100, margin: "0 auto", padding: "20px 16px", fontFamily: "system-ui, sans-serif", color: "#0f172a" }}>
+    <main style={{ maxWidth: 1100, margin: "0 auto", padding: "20px 16px", fontFamily: "system-ui, sans-serif", color: "#13293d" }}>
       <h1 style={{ fontSize: 22, margin: "0 0 6px" }}>Position estimée du technicien</h1>
       <div
-        style={{ background: "#fef9c3", border: "1px solid #fde047", borderRadius: 8, padding: "8px 12px", fontSize: 13, marginBottom: 14 }}
+        style={{ background: "#fdf3dc", border: "1px solid #fdf3dc", borderRadius: 14, padding: "8px 12px", fontSize: 13, marginBottom: 14 }}
       >
         Données de démonstration : techniciens fictifs. Positions estimées à partir des villes (coordonnées approximatives
         de communes, non des adresses exactes), trajets à vol d&apos;oiseau. Heures de Paris.
@@ -149,7 +149,7 @@ export default function TourneePage() {
           <select
             value={techId}
             onChange={(e) => setTechId(e.target.value)}
-            style={{ padding: "6px 8px", borderRadius: 6, border: "1px solid #cbd5e1", minWidth: 240 }}
+            style={{ padding: "6px 8px", borderRadius: 10, border: "1px solid #d6e3ec", minWidth: 240 }}
           >
             {TECHNICIENS.map((x) => (
               <option key={x.id} value={x.id}>
@@ -164,7 +164,7 @@ export default function TourneePage() {
             type="date"
             value={jour}
             onChange={(e) => e.target.value && setJour(e.target.value)}
-            style={{ padding: "6px 8px", borderRadius: 6, border: "1px solid #cbd5e1" }}
+            style={{ padding: "6px 8px", borderRadius: 10, border: "1px solid #d6e3ec" }}
           />
         </label>
         <label style={{ display: "grid", gap: 4, fontSize: 13, flex: "1 1 260px" }}>
@@ -181,7 +181,7 @@ export default function TourneePage() {
         <button
           type="button"
           onClick={maintenant}
-          style={{ padding: "7px 14px", borderRadius: 6, border: "1px solid #1d4ed8", background: "#1d4ed8", color: "#fff", cursor: "pointer" }}
+          style={{ padding: "7px 14px", borderRadius: 10, border: "1px solid #2a7fba", background: "#2a7fba", color: "#fff", cursor: "pointer" }}
         >
           Maintenant
         </button>
@@ -193,7 +193,7 @@ export default function TourneePage() {
             viewBox={`0 0 ${LARGEUR} ${HAUTEUR}`}
             role="img"
             aria-label={`Carte des interventions de ${technicien?.nom ?? "ce technicien"}`}
-            style={{ width: "100%", height: "auto", background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 10 }}
+            style={{ width: "100%", height: "auto", background: "#f3f8fb", border: "1px solid #d6e3ec", borderRadius: 10 }}
           >
             <defs>
               <clipPath id="cadre-carte">
@@ -202,8 +202,8 @@ export default function TourneePage() {
             </defs>
             <path
               d={cheminContour(CONTOUR_IDF_APPROX, projeter)}
-              fill="#eef2f7"
-              stroke="#cbd5e1"
+              fill="#f3f8fb"
+              stroke="#d6e3ec"
               strokeWidth={1}
               clipPath="url(#cadre-carte)"
             />
@@ -223,7 +223,7 @@ export default function TourneePage() {
                   y1={pa.y}
                   x2={pb.x}
                   y2={pb.y}
-                  stroke={actif ? "#dc2626" : "#64748b"}
+                  stroke={actif ? "#dc2626" : "#5b7085"}
                   strokeWidth={actif ? 3 : 1.5}
                   strokeDasharray={actif ? undefined : "6 5"}
                 />
@@ -240,7 +240,7 @@ export default function TourneePage() {
                   <text x={q.x} y={q.y} dy="0.35em" textAnchor="middle" fill="#fff" fontSize={12} fontWeight={700}>
                     {p.ordre}
                   </text>
-                  <text x={q.x + 15} y={q.y - 10} fill="#0f172a" fontSize={11}>
+                  <text x={q.x + 15} y={q.y - 10} fill="#13293d" fontSize={11}>
                     {villeDuSite(p.site_ref)}
                   </text>
                   {p.retard_min > 0 && (
@@ -254,12 +254,12 @@ export default function TourneePage() {
 
             {marqueur && (
               <g>
-                <circle cx={marqueur.x} cy={marqueur.y} r={17} fill="none" stroke="#f59e0b" strokeWidth={2} strokeDasharray="3 3" />
-                <circle cx={marqueur.x} cy={marqueur.y} r={8} fill="#f59e0b" stroke="#111827" strokeWidth={2} />
+                <circle cx={marqueur.x} cy={marqueur.y} r={17} fill="none" stroke="#b7791f" strokeWidth={2} strokeDasharray="3 3" />
+                <circle cx={marqueur.x} cy={marqueur.y} r={8} fill="#b7791f" stroke="#13293d" strokeWidth={2} />
               </g>
             )}
           </svg>
-          <div style={{ fontSize: 12, color: "#475569", marginTop: 6, lineHeight: 1.6 }}>
+          <div style={{ fontSize: 12, color: "#5b7085", marginTop: 6, lineHeight: 1.6 }}>
             Points numérotés : sites de la journée, dans l&apos;ordre. Couleur : gris (à venir), bleu (en cours), vert (terminée).
             Trait plein rouge : trajet en cours. Pointillés : trajets à venir. Anneau orange : position estimée.
             Contour d&apos;Île-de-France approximatif.
@@ -269,9 +269,9 @@ export default function TourneePage() {
         <section style={{ flex: "1 1 320px", minWidth: 300 }}>
           <div
             style={{
-              background: position.etat === "hors_journee" ? "#f1f5f9" : "#eff6ff",
-              border: "1px solid #cbd5e1",
-              borderRadius: 8,
+              background: position.etat === "hors_journee" ? "#f3f8fb" : "#eaf3f9",
+              border: "1px solid #d6e3ec",
+              borderRadius: 14,
               padding: 10,
               fontSize: 14,
               marginBottom: 12,
@@ -281,20 +281,20 @@ export default function TourneePage() {
           </div>
 
           {tournee.length === 0 ? (
-            <p style={{ fontSize: 14, color: "#475569" }}>Aucune intervention planifiée pour ce technicien ce jour-là.</p>
+            <p style={{ fontSize: 14, color: "#5b7085" }}>Aucune intervention planifiée pour ce technicien ce jour-là.</p>
           ) : (
             <ol style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 8 }}>
               {tournee.map((p) => {
                 const statut = statutPassage(p, t);
                 return (
-                  <li key={p.id} style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: 10, background: "#fff" }}>
+                  <li key={p.id} style={{ border: "1px solid #d6e3ec", borderRadius: 14, padding: 10, background: "#fff" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "baseline" }}>
                       <strong style={{ fontSize: 14 }}>
                         {p.ordre}. {nomDuSite(p.site_ref)}
                       </strong>
-                      <span style={{ fontSize: 12, color: "#334155", whiteSpace: "nowrap" }}>{LIBELLE_STATUT[statut]}</span>
+                      <span style={{ fontSize: 12, color: "#3a5068", whiteSpace: "nowrap" }}>{LIBELLE_STATUT[statut]}</span>
                     </div>
-                    <div style={{ fontSize: 12, color: "#475569" }}>{villeDuSite(p.site_ref)}</div>
+                    <div style={{ fontSize: 12, color: "#5b7085" }}>{villeDuSite(p.site_ref)}</div>
                     <div style={{ fontSize: 13, marginTop: 4 }}>
                       Prévu : {heureParis(p.debut_prevu)} à {heureParis(p.fin_prevue)}
                     </div>
@@ -311,7 +311,7 @@ export default function TourneePage() {
           )}
 
           {sansPlanning > 0 && (
-            <p style={{ fontSize: 12, color: "#475569", marginTop: 10 }}>
+            <p style={{ fontSize: 12, color: "#5b7085", marginTop: 10 }}>
               {sansPlanning} intervention(s) sans planning : non affichée(s) sur la carte.
             </p>
           )}

@@ -45,7 +45,7 @@ export default function Accueil() {
   return (
     <main style={{ maxWidth: 1000, margin: "0 auto", padding: "24px 16px" }}>
       <h1 style={{ fontSize: 24, fontWeight: 500, marginTop: 0 }}>Brévane : outil de pilotage</h1>
-      <p style={{ color: "#555", fontSize: 14, marginTop: 4 }}>
+      <p style={{ color: "#5b7085", fontSize: 14, marginTop: 4 }}>
         Prototype du hackathon. Choisissez l&apos;écran à ouvrir. Les données sont fictives et restent dans ce navigateur.
       </p>
 
@@ -55,16 +55,16 @@ export default function Accueil() {
             <a
               key={e.titre}
               href={e.href}
-              style={{ display: "block", border: "1px solid #cbd5e1", borderRadius: 10, padding: 16, textDecoration: "none", color: "#111", background: "#fff" }}
+              style={{ display: "block", border: "1px solid #d6e3ec", borderRadius: 10, padding: 16, textDecoration: "none", color: "#13293d", background: "#fff" }}
             >
-              <div style={{ fontSize: 11, color: "#1d4ed8", textTransform: "uppercase", letterSpacing: 0.4 }}>{e.qui}</div>
+              <div style={{ fontSize: 11, color: "#2a7fba", textTransform: "uppercase", letterSpacing: 0.4 }}>{e.qui}</div>
               <div style={{ fontSize: 17, fontWeight: 600, marginTop: 4 }}>{e.titre}</div>
-              <div style={{ fontSize: 13, color: "#555", marginTop: 6 }}>{e.description}</div>
+              <div style={{ fontSize: 13, color: "#5b7085", marginTop: 6 }}>{e.description}</div>
             </a>
           ) : (
             <div
               key={e.titre}
-              style={{ border: "1px dashed #cbd5e1", borderRadius: 10, padding: 16, color: "#6b7280", background: "#f9fafb" }}
+              style={{ border: "1px dashed #d6e3ec", borderRadius: 10, padding: 16, color: "#5b7085", background: "#f3f8fb" }}
             >
               <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: 0.4 }}>{e.qui}</div>
               <div style={{ fontSize: 17, fontWeight: 600, marginTop: 4 }}>{e.titre}</div>
