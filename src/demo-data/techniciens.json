@@ -1,5 +1,34 @@
 [
-  { "id": "TEC-01", "nom": "Technicien fictif 1", "region": "IDF", "fictif": true },
-  { "id": "TEC-02", "nom": "Technicien fictif 2", "region": "IDF", "fictif": true },
-  { "id": "TEC-03", "nom": "Technicien fictif 3", "region": "IDF", "fictif": true }
+  {
+    "id": "TEC-01",
+    "nom": "Technicien fictif 1",
+    "region": "IDF",
+    "fictif": true
+  },
+  {
+    "id": "TEC-02",
+    "nom": "Technicien fictif 2",
+    "region": "IDF",
+    "fictif": true
+  },
+  {
+    "id": "TEC-03",
+    "nom": "Technicien fictif 3",
+    "region": "IDF",
+    "fictif": true
+  },
+  {
+    "id": "TECH-DEMO-1",
+    "nom": "Technicien A (fictif)",
+    "libelle": "fictif",
+    "fictif": true,
+    "secteur": "Ouest et Nord"
+  },
+  {
+    "id": "TECH-DEMO-2",
+    "nom": "Technicien B (fictif)",
+    "libelle": "fictif",
+    "fictif": true,
+    "secteur": "Est, Sud et Ouest"
+  }
 ]
