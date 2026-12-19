@@ -71,6 +71,15 @@ export default function GestionFactures({
   const [original, setOriginal] = useState<Brouillon | null>(null);
   const [saisi, setSaisi] = useState<Brouillon | null>(null);
   const [message, setMessage] = useState("");
+  const [urlMail, setUrlMail] = useState(""); // script Google d'envoi (docs/envoi-mail.gs), gardé dans ce navigateur
+  const [envoiEnCours, setEnvoiEnCours] = useState(false);
+  useEffect(() => setUrlMail(localStorage.getItem("mail-webhook") ?? ""), []);
+  function configurerEnvoi() {
+    const saisie = window.prompt("URL du script Google d'envoi (finit par /exec). Laisser vide pour un envoi simulé.", urlMail);
+    if (saisie === null) return;
+    localStorage.setItem("mail-webhook", saisie.trim());
+    setUrlMail(saisie.trim());
+  }
   const [zoom, setZoom] = useState(0.6);
 
   // Zoom de la facture A4 : d'après la largeur réelle du panneau de droite (et non celle de la fenêtre).
@@ -113,14 +122,35 @@ export default function GestionFactures({
     setMessage(modifie.length ? `Enregistré. Champs modifiés à la main : ${modifie.join(", ")}.` : "Enregistré. Aucune modification par rapport à la pré-saisie.");
   }
 
-  function envoyer(it: Intervention, b: Brouillon) {
+  async function envoyer(it: Intervention, b: Brouillon) {
+    if (envoiEnCours) return;
     if (!b.client.destinataire.includes("@")) {
       setMessage("Adresse du destinataire invalide : impossible d'envoyer.");
       return;
     }
     if (ouvert === it.id && saisi) enregistrer();
-    onAction(it.id, "envoyer");
-    setMessage(`Envoi simulé de la facture ${b.numero} à ${b.client.destinataire}. Aucun mail n'est parti : le branchement sur un service d'envoi reste à faire.`);
+    setEnvoiEnCours(true);
+    setMessage("Envoi en cours…");
+    try {
+      const res = await fetch("/api/demo/envoyer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: urlMail, numero: b.numero, destinataire: b.client.destinataire, objet: b.mail.objet, corps: b.mail.corps, html: htmlFacture(b, it) }),
+      });
+      if (res.status === 501) {
+        onAction(it.id, "envoyer");
+        setMessage(`Envoi simulé de la facture ${b.numero} : aucun mail n'est parti. « Configurer l'envoi des mails » pour un envoi réel.`);
+      } else if (res.ok) {
+        onAction(it.id, "envoyer");
+        setMessage(`Mail parti dans votre boîte avec la facture ${b.numero} en PDF (destinataire prévu : ${b.client.destinataire}).`);
+      } else {
+        setMessage(((await res.json().catch(() => null)) as { error?: string } | null)?.error ?? "Le mail n'est pas parti.");
+      }
+    } catch {
+      setMessage("Le mail n'est pas parti : réseau indisponible.");
+    } finally {
+      setEnvoiEnCours(false);
+    }
   }
 
   function relancer(it: Intervention) {
@@ -199,6 +229,9 @@ export default function GestionFactures({
           </button>
           <button type="button" onClick={() => onAction("", "nettoyer_payees_relancees")} style={{ padding: "4px 10px", background: "#fff", color: "#4d5761", border: "1px solid #e5e8ed", borderRadius: 999, fontSize: 11, cursor: "pointer" }}>
             Nettoyer les payées et relancées
+          </button>
+          <button type="button" onClick={configurerEnvoi} style={{ padding: "4px 10px", background: "#fff", color: "#146aff", border: "1px solid #146aff", borderRadius: 999, fontSize: 11, cursor: "pointer" }}>
+            {urlMail ? "Envoi réel activé" : "Configurer l'envoi des mails"}
           </button>
           {annulable && (
             <button type="button" onClick={() => onAction("", "annuler")} style={{ padding: "4px 10px", background: "#146aff", color: "#fff", border: "none", borderRadius: 999, fontSize: 11, cursor: "pointer" }}>
