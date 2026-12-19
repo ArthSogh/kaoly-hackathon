@@ -110,6 +110,7 @@ function construireDossier(p: {
   pieces: string[];
   envoi: string | null;
   cycle: Dossier["cycle"];
+  notes?: string; // compte rendu du technicien
 }): Dossier {
   const mail = emailFacture({
     numero: p.numero,
@@ -136,7 +137,7 @@ function construireDossier(p: {
       contrat_id: p.client.contrat?.contrat_id ?? null,
       region: "IDF",
     },
-    compte: { ...COMPTE_VIDE, lieu_ref: p.client.client_ref },
+    compte: { ...COMPTE_VIDE, lieu_ref: p.client.client_ref, notes: p.notes ?? "" },
     statut: "terminee_facturable",
     comprehension: null,
     surete: { score: p.surete, controles: [] },
@@ -170,9 +171,21 @@ function dossiersDemo(): Dossier[] {
       pieces: [],
       envoi: f.envoi,
       cycle: f.cycle,
+      notes: CR_FICTIFS[f.numero],
     });
   });
 }
+
+// Comptes rendus fictifs, pour chaque intervention déjà saisie (agenda et factures).
+const CR_FICTIFS: Record<string, string> = {
+  "urgence-enzo": "Diagnostic sur place : pompe de vidange hors service. Pièce à commander, revisite nécessaire.",
+  "cedric-preventive": "Préventive : condenseur nettoyé, pression contrôlée, RAS. Durée prévue 2 h 15.",
+  "cedric-controle": "Contrôle d'étanchéité : aucune fuite détectée sur les raccords.",
+  "FA2026-079411": "Compresseur remplacé. Contrat Premium, rien à facturer.",
+  "FA2026-678619": "Ventilateur évaporateur EC remplacé. Hors contrat : déplacement et main-d'œuvre facturés.",
+  "FA2026-708209": "Condensateur de démarrage et sonde NTC remplacés. Tout fonctionne.",
+  "FA2026-706116": "Sonde NTC et condensateur remplacés (doublon de test).",
+};
 
 // État de départ : l'appel de Nadia a déjà créé la tâche urgente pour Enzo, l'agenda de Cédric est préparé,
 // et les quatre factures fictives déjà enregistrées sont là.
@@ -234,6 +247,7 @@ export function etatInitial(): Etat {
     attente: null,
     compteur: 0,
   };
+  etat.interventions = etat.interventions.map((i) => (CR_FICTIFS[i.id] ? { ...i, compte_rendu: [CR_FICTIFS[i.id]] } : i));
   return ajouterEntree(etat, "Appel de Nadia : « machine à glaçons en panne ». Tâche urgente créée et attribuée à Enzo.");
 }
 
@@ -336,6 +350,7 @@ export function appliquer(etat: Etat, texte: string, decision: Decision, source:
         pieces: [libellePompe(ref)],
         envoi: null, // à valider : l'envoi reste une action du gestionnaire
         cycle: null,
+        notes: texte.trim(),
       });
       boite = [...boite, dossier];
       apres = ajouterEntree(apres, `Cédric : ${libellePompe(ref)} changée. Intervention close, facture ${r.facture.numero} à valider (${euros(r.facture.total_ttc)} TTC).`);

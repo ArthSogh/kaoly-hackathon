@@ -171,7 +171,7 @@ export default function GestionFactures({
 
   return (
     <div style={{ display: "flex", height: hauteurPx, overflow: "hidden", margin: 0, border: "1px solid #d6e3ec", borderRadius: 14, background: "#fff" }}>
-      <section style={{ width: "60%", height: hauteurPx, overflowY: "auto", overflowX: "hidden", padding: "16px 14px", boxSizing: "border-box" }}>
+      <section style={{ width: "60%", height: hauteurPx, overflowY: "auto", overflowX: "auto", padding: "16px 14px", boxSizing: "border-box" }}>
         <h1 style={{ fontSize: 20, fontWeight: 500, marginTop: 0 }}>Gestion des factures</h1>
         <p style={{ color: "#5b7085", fontSize: 13, marginTop: 4 }}>
           Une ligne = une intervention. Survolez une ligne pour voir sa facture, survolez le nom du site pour voir le mail, cliquez pour modifier tous les champs.
@@ -223,8 +223,8 @@ export default function GestionFactures({
                         {it.client.raison_sociale}
                       </td>
                       <td style={{ padding: 5 }}>
-                        {libelleCycle(it)}
-                        {it.cycle && <div style={{ fontSize: 11, color: "#5b7085" }}>{DATE(it.cycle.maj)}</div>}
+                        <Pastille it={it} />
+                        {it.cycle && <div style={{ fontSize: 11, color: "#5b7085", marginTop: 3 }}>{DATE(it.cycle.maj)}</div>}
                       </td>
                       <td style={{ padding: 5 }}>{b ? b.numero : <span style={{ color: "#5b7085" }}>Pas de facture</span>}</td>
                       <td style={{ padding: 5 }}>{b ? EUR(totaux(b).ttc) : "-"}</td>
@@ -386,6 +386,24 @@ function Editeur(p: {
       </div>
       {p.modifies.length > 0 && <div style={{ marginTop: 6, fontSize: 11, color: "#b7791f" }}>Modifié à la main : {p.modifies.join(", ")}</div>}
     </div>
+  );
+}
+
+// Statut de la facture en pastille colorée : à valider, envoyée, relancée, payée.
+function Pastille({ it }: { it: Intervention }) {
+  const libelle = libelleCycle(it);
+  const style = libelle === "Payée"
+    ? { fond: "#e3f4ea", texte: "#256b48", point: "#2f855a" }
+    : libelle.startsWith("Relance")
+      ? { fond: "#fdf3dc", texte: "#8a5a14", point: "#b7791f" }
+      : libelle === "Envoyée"
+        ? { fond: "#eaf3f9", texte: "#1f5f8f", point: "#2a7fba" }
+        : { fond: "#eef2f5", texte: "#3a5068", point: "#8aa0b3" };
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "2px 10px", borderRadius: 999, background: style.fond, color: style.texte, fontSize: 11, fontWeight: 600, whiteSpace: "nowrap" }}>
+      <span style={{ width: 6, height: 6, borderRadius: 999, background: style.point }} />
+      {libelle}
+    </span>
   );
 }
 

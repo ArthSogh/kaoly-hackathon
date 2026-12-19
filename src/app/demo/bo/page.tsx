@@ -1,24 +1,24 @@
 "use client";
 
-// Back-office (PC, démo). Un sélecteur en haut choisit l'agenda affiché ; par défaut, celui de Cédric
-// (connecté au téléphone). Agenda à hauteur fixe : 7 h à 20 h, comme Google Agenda. En bas : la gestion
-// des factures, la même interface que /gestion. Données fictives.
+// Back-office (PC, démo). Agenda de la semaine (lundi à dimanche) à hauteur fixe, avec le CR de chaque
+// intervention à droite. Un sélecteur choisit l'agenda : par défaut celui de Cédric (connecté au téléphone).
+// En bas : la gestion des factures, la même interface que /gestion. Données fictives.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import GestionFactures, { type ActionFacture } from "@/components/GestionFactures";
 import { ajouterJours, jourLocal } from "@/lib/agenda";
 import type { Brouillon } from "@/lib/facture-edition";
 import type { Etat, Intervention } from "@/lib/demo-agent";
 
-const JOURS = 5;
 const CEDRIC = "Cédric";
 const HEURE_DEBUT = 7;
 const HEURE_FIN = 20;
-const PAS = 52; // hauteur d'une heure, en pixels : fixe, quel que soit l'agenda
+const PAS = 36; // hauteur d'une heure, en pixels : fixe, quel que soit l'agenda (agenda réduit de 30 %)
 const HAUTEUR_GRILLE = (HEURE_FIN - HEURE_DEBUT) * PAS;
 const HAUTEUR_GESTION = 720;
 const CARTE = { border: "1px solid #d6e3ec", borderRadius: 14, background: "#fff", padding: 14 };
+const BOUTON_NAV = { padding: "4px 12px", borderRadius: 999, border: "1px solid #d6e3ec", background: "#fff", cursor: "pointer", fontSize: 14 };
 
-// Agendas statiques : [index du jour, heure, titre, durée en minutes].
+// Agendas statiques : [index du jour (0 = lundi), heure, titre, durée en minutes].
 const FICTIFS: { nom: string; blocs: [number, string, string, number][] }[] = [
   { nom: "Enzo", blocs: [[0, "09:00", "Panne : machine à glaçons", 90], [0, "14:00", "Contrôle étanchéité", 45], [2, "08:30", "Préventive", 135], [4, "10:00", "Devis", 50]] },
   { nom: "Nadia", blocs: [[0, "08:00", "Dépannage frigo", 70], [1, "11:00", "Revisite", 50], [3, "09:30", "Préventive", 135]] },
@@ -38,6 +38,12 @@ const minutesDepuisDebut = (creneau: string) => {
   const [h, m] = creneau.split(":").map(Number);
   return h * 60 + m - HEURE_DEBUT * 60;
 };
+// Lundi de la semaine qui contient ce jour.
+const lundiDe = (jour: string) => {
+  const [a, m, j] = jour.split("-").map(Number);
+  const dow = (new Date(a, m - 1, j).getDay() + 6) % 7;
+  return ajouterJours(jour, -dow);
+};
 
 // Un bloc positionné selon son heure de début et sa durée, comme dans un agenda.
 function bloc(key: string, creneau: string, duree: number, titre: string, sous: string, couleur: string, fond: string, nouveau: boolean) {
@@ -49,23 +55,23 @@ function bloc(key: string, creneau: string, duree: number, titre: string, sous: 
       title={`${creneau} | ${titre}`}
       style={{
         position: "absolute",
-        left: 3,
-        right: 3,
+        left: 2,
+        right: 2,
         top: haut + 1,
         height: hauteur,
         overflow: "hidden",
         boxSizing: "border-box",
         border: "1px solid #d6e3ec",
-        borderLeft: `4px solid ${couleur}`,
-        borderRadius: 8,
-        padding: "3px 5px",
-        fontSize: 11,
-        lineHeight: 1.3,
+        borderLeft: `3px solid ${couleur}`,
+        borderRadius: 6,
+        padding: "2px 4px",
+        fontSize: 10,
+        lineHeight: 1.25,
         background: nouveau ? "#fdf3dc" : fond,
         transition: "background 0.6s",
       }}
     >
-      {nouveau && <div style={{ fontSize: 10, fontWeight: 700, color: "#b7791f" }}>NOUVEAU</div>}
+      {nouveau && <div style={{ fontSize: 9, fontWeight: 700, color: "#b7791f" }}>NOUVEAU</div>}
       <div style={{ fontWeight: 600 }}>
         {creneau} {titre}
       </div>
@@ -74,20 +80,20 @@ function bloc(key: string, creneau: string, duree: number, titre: string, sous: 
   );
 }
 
-// Grille horaire fixe : une colonne par jour, une ligne par heure.
+// Grille horaire fixe : une colonne par jour (lundi à dimanche), une ligne par heure.
 function Grille({ jours, contenu }: { jours: string[]; contenu: (index: number, jour: string) => ReactNode }) {
   const heures = Array.from({ length: HEURE_FIN - HEURE_DEBUT }, (_, i) => HEURE_DEBUT + i);
   return (
-    <div style={{ display: "grid", gridTemplateColumns: `44px repeat(${JOURS}, minmax(0, 1fr))`, gap: 0 }}>
+    <div style={{ display: "grid", gridTemplateColumns: `40px repeat(7, minmax(0, 1fr))`, gap: 0 }}>
       <div />
       {jours.map((jour) => (
-        <div key={jour} style={{ fontWeight: 600, fontSize: 13, textAlign: "center", padding: "4px 0", borderBottom: "1px solid #d6e3ec" }}>
+        <div key={jour} style={{ fontWeight: 600, fontSize: 12, textAlign: "center", padding: "4px 0", borderBottom: "1px solid #d6e3ec" }}>
           {JOUR_COURT(jour)}
         </div>
       ))}
       <div style={{ position: "relative", height: HAUTEUR_GRILLE }}>
         {heures.map((h) => (
-          <div key={h} style={{ position: "absolute", top: (h - HEURE_DEBUT) * PAS - 7, right: 6, fontSize: 11, color: "#5b7085" }}>
+          <div key={h} style={{ position: "absolute", top: (h - HEURE_DEBUT) * PAS - 6, right: 4, fontSize: 10, color: "#5b7085" }}>
             {String(h).padStart(2, "0")}:00
           </div>
         ))}
@@ -104,16 +110,22 @@ function Grille({ jours, contenu }: { jours: string[]; contenu: (index: number, 
   );
 }
 
+// Un compte rendu affiché à droite de l'agenda.
+type CR = { id: string; jour: string; heure: string; titre: string; auteur: string; texte: string };
+
 export default function BackOffice() {
   const [etat, setEtat] = useState<Etat | null>(null);
-  const [debut, setDebut] = useState<string | null>(null);
+  const [aujourdhui, setAujourdhui] = useState<string | null>(null);
+  const [semaine, setSemaine] = useState<string | null>(null); // un jour de la semaine affichée
   const [agenda, setAgenda] = useState<string>(CEDRIC);
   const [nouveaux, setNouveaux] = useState<Set<string>>(new Set());
   const [message, setMessage] = useState("");
   const connus = useRef<Set<string> | null>(null);
 
   useEffect(() => {
-    setDebut(jourLocal(new Date()));
+    const aujourdhuiLocal = jourLocal(new Date());
+    setAujourdhui(aujourdhuiLocal);
+    setSemaine(aujourdhuiLocal);
     let actif = true;
     const charger = async () => {
       const res = await fetch("/api/demo/etat", { cache: "no-store" });
@@ -138,11 +150,16 @@ export default function BackOffice() {
     };
   }, []);
 
+  // Réinitialise la démo : efface les données saisies (serveur et navigateur), ne garde que les données fictives.
   async function reinitialiser() {
+    Object.keys(localStorage)
+      .filter((k) => k.startsWith("brevane"))
+      .forEach((k) => localStorage.removeItem(k));
     const res = await fetch("/api/demo/evenement", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reset: true }) });
     const data = await res.json();
     connus.current = null;
     setEtat(data.etat as Etat);
+    setMessage("Démo réinitialisée : seules les données fictives sont conservées.");
   }
 
   async function action(id: string, type: ActionFacture, brouillon?: Brouillon) {
@@ -160,9 +177,11 @@ export default function BackOffice() {
     setEtat(data.etat as Etat);
   }
 
-  if (!etat || debut === null) return null;
+  if (!etat || aujourdhui === null || semaine === null) return null;
 
-  const jours = Array.from({ length: JOURS }, (_, i) => ajouterJours(debut, i));
+  const debut = lundiDe(semaine);
+  const jours = Array.from({ length: 7 }, (_, i) => ajouterJours(debut, i));
+  const fin = jours[6];
   const vivants = etat.interventions.filter((i) => i.technicien === CEDRIC);
   const fictif = FICTIFS.find((f) => f.nom === agenda);
 
@@ -178,7 +197,7 @@ export default function BackOffice() {
             i.creneau,
             i.duree_minutes,
             i.titre,
-            fait ? "Terminée, facture à valider" : `${faites}/${i.taches.length} tâches`,
+            fait ? "Terminée, à valider" : `${faites}/${i.taches.length} tâches`,
             fait ? "#2f855a" : i.urgent ? "#b91c1c" : "#2a7fba",
             fait ? "#e3f4ea" : "#fff",
             nouveaux.has(i.id),
@@ -190,11 +209,27 @@ export default function BackOffice() {
       .map(([, heure, titre, duree]) => bloc(`${agenda}-${heure}-${titre}`, heure, duree, titre, "", "#2a7fba", "#fff", false));
   }
 
+  // Comptes rendus de la semaine : ceux des rendez-vous de l'agenda, et ceux des factures.
+  const crs: CR[] = [
+    ...etat.interventions.flatMap((i) => i.compte_rendu.map((t, k) => ({ id: `${i.id}-${k}`, jour: i.jour, heure: i.creneau, titre: i.titre, auteur: i.technicien, texte: t }))),
+    ...etat.boite
+      .filter((d) => d.compte.notes)
+      .map((d) => ({
+        id: d.id,
+        jour: jourLocal(new Date(d.date)),
+        heure: new Date(d.date).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }),
+        titre: d.client.raison_sociale,
+        auteur: "Technicien",
+        texte: d.compte.notes,
+      })),
+  ]
+    .filter((c) => c.jour >= debut && c.jour <= fin)
+    .sort((a, b) => (a.jour + a.heure < b.jour + b.heure ? -1 : 1));
+
   return (
-    <main style={{ padding: 16, maxWidth: 1280, margin: "0 auto", color: "#13293d" }}>
+    <main style={{ padding: 16, maxWidth: 1500, margin: "0 auto", color: "#13293d" }}>
       <header style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
         <h1 style={{ fontSize: 22, margin: "0 8px 0 0" }}>Back-office : agenda et agent</h1>
-        <span style={{ color: "#5b7085", fontSize: 13 }}>Mise à jour automatique.</span>
         <button type="button" onClick={reinitialiser} style={{ marginLeft: "auto", padding: "6px 12px", borderRadius: 999, border: "1px solid #d6e3ec", background: "#fff", cursor: "pointer" }}>
           Réinitialiser la démo
         </button>
@@ -217,12 +252,41 @@ export default function BackOffice() {
         })}
       </nav>
 
-      <section style={{ ...CARTE, marginTop: 14 }}>
-        <h2 style={{ fontSize: 16, marginTop: 0 }}>Agenda de {agenda}</h2>
-        <Grille jours={jours} contenu={contenuJour} />
-      </section>
+      <div style={{ display: "flex", gap: 14, marginTop: 14, alignItems: "stretch" }}>
+        <section style={{ ...CARTE, flex: "1 1 0", minWidth: 0 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+            <h2 style={{ fontSize: 16, margin: 0, marginRight: "auto" }}>
+              Agenda de {agenda} : semaine du {JOUR_COURT(debut)} au {JOUR_COURT(fin)}
+            </h2>
+            <button type="button" aria-label="Semaine précédente" onClick={() => setSemaine(ajouterJours(debut, -7))} style={BOUTON_NAV}>
+              ←
+            </button>
+            <button type="button" aria-label="Semaine en cours" title="Semaine en cours" onClick={() => setSemaine(aujourdhui)} style={BOUTON_NAV}>
+              📅
+            </button>
+            <button type="button" aria-label="Semaine suivante" onClick={() => setSemaine(ajouterJours(debut, 7))} style={BOUTON_NAV}>
+              →
+            </button>
+          </div>
+          <Grille jours={jours} contenu={contenuJour} />
+        </section>
 
-      {message && <p role="alert" style={{ color: "crimson", fontSize: 13, margin: "8px 0 0" }}>{message}</p>}
+        <section style={{ ...CARTE, flex: "0 0 300px", height: HAUTEUR_GRILLE + 60, overflowY: "auto" }}>
+          <h2 style={{ fontSize: 16, marginTop: 0 }}>Comptes rendus</h2>
+          {crs.length === 0 && <p style={{ color: "#5b7085", fontSize: 13 }}>Aucun compte rendu cette semaine.</p>}
+          {crs.map((c) => (
+            <div key={c.id + c.texte} style={{ borderTop: "1px solid #eef3f7", padding: "8px 0", fontSize: 12 }}>
+              <div style={{ fontWeight: 600 }}>
+                {JOUR_COURT(c.jour)} {c.heure} | {c.titre}
+              </div>
+              <div style={{ color: "#5b7085", fontSize: 11 }}>{c.auteur}</div>
+              <div style={{ marginTop: 3, lineHeight: 1.4 }}>{c.texte}</div>
+            </div>
+          ))}
+        </section>
+      </div>
+
+      {message && <p role="alert" style={{ color: "#2f855a", fontSize: 13, margin: "8px 0 0" }}>{message}</p>}
 
       <div style={{ marginTop: 22 }}>
         <GestionFactures items={etat.boite} hauteurPx={HAUTEUR_GESTION} onAction={action} />
