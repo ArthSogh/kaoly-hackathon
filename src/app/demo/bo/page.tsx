@@ -5,76 +5,77 @@
 // En bas : la gestion des factures, la même interface que /gestion. Données fictives.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import GestionFactures, { type ActionFacture } from "@/components/GestionFactures";
+import { compteRendu } from "@/demo-data/comptes-rendus";
 import { ajouterJours, jourLocal } from "@/lib/agenda";
 import type { Brouillon } from "@/lib/facture-edition";
 import type { Etat, Intervention } from "@/lib/demo-agent";
 
 const CEDRIC = "Cédric";
-const HEURE_DEBUT = 7;
-const HEURE_FIN = 20;
+const HEURE_DEBUT = 8;
+const HEURE_FIN = 18;
 const PAS = 36; // hauteur d'une heure, en pixels : fixe, quel que soit l'agenda (agenda réduit de 30 %)
 const HAUTEUR_GRILLE = (HEURE_FIN - HEURE_DEBUT) * PAS;
 const HAUTEUR_GESTION = 720;
 const CARTE = { border: "1px solid #e5e8ed", borderRadius: 14, background: "#fff", padding: 14 };
 const BOUTON_NAV = { padding: "4px 12px", borderRadius: 999, border: "1px solid #e5e8ed", background: "#fff", cursor: "pointer", fontSize: 14 };
 
-// Agendas statiques : [index du jour (0 = lundi), heure, titre, durée en minutes, compte rendu].
-const FICTIFS: { nom: string; blocs: [number, string, string, number, string][] }[] = [
+// Agendas statiques : [index du jour (0 = lundi), heure, titre, durée en minutes].
+const FICTIFS: { nom: string; blocs: [number, string, string, number][] }[] = [
   {
     nom: "Enzo",
     blocs: [
-      [0, "09:00", "Panne : vitrine réfrigérée", 90, "Vitrine à 9 °C : ventilateur évaporateur bloqué par le givre. Dégivrage et remise en route, température revenue à 3 °C."],
-      [0, "14:00", "Contrôle étanchéité", 45, "Contrôle des raccords au détecteur électronique : aucune fuite. Registre des fluides complété."],
-      [2, "08:30", "Préventive", 135, "Condenseurs nettoyés, pressions dans les tolérances, joints de porte vérifiés. Un joint à surveiller au prochain passage."],
-      [4, "10:00", "Devis", 50, "Relevé du local et des puissances pour le remplacement d'un groupe froid. Devis à transmettre au client."],
+      [0, "09:00", "Panne : vitrine réfrigérée", 90],
+      [0, "14:00", "Contrôle étanchéité", 45],
+      [2, "08:30", "Préventive", 135],
+      [4, "10:00", "Devis", 50],
     ],
   },
   {
     nom: "Nadia",
     blocs: [
-      [0, "08:00", "Dépannage frigo", 70, "Armoire positive en défaut : sonde NTC hors service, remplacée. Régulation vérifiée."],
-      [1, "11:00", "Revisite", 50, "Retour après réparation : température stable sur 24 h, client satisfait."],
-      [3, "09:30", "Préventive", 135, "Entretien complet du groupe : filtre changé, condenseur soufflé, intensités relevées conformes."],
+      [0, "08:00", "Dépannage frigo", 70],
+      [1, "11:00", "Revisite", 50],
+      [3, "09:30", "Préventive", 135],
     ],
   },
   {
     nom: "Lucie",
     blocs: [
-      [1, "08:30", "Entretien vitrine", 70, "Nettoyage de l'évaporateur et de l'écoulement des condensats. Éclairage contrôlé, rien à signaler."],
-      [2, "13:00", "Détartrage", 70, "Machine à glaçons détartrée et désinfectée. Cycle complet testé, production normale."],
-      [4, "09:00", "Contrôle", 45, "Relevé des températures des chambres froides : conformes. Aucune anomalie."],
+      [1, "08:30", "Entretien vitrine", 70],
+      [2, "13:00", "Détartrage", 70],
+      [4, "09:00", "Contrôle", 45],
     ],
   },
   {
     nom: "Théo",
     blocs: [
-      [0, "10:00", "Installation", 120, "Pose d'une nouvelle armoire négative : raccordement, mise à niveau et essai à -18 °C validés avec le client."],
-      [2, "14:30", "Dépannage", 70, "Compresseur ne démarrant pas : condensateur de démarrage remplacé. Redémarrage correct."],
-      [3, "08:00", "Devis", 50, "Visite pour extension d'une chambre froide : cotes prises, devis à préparer."],
+      [0, "10:00", "Installation", 120],
+      [2, "14:30", "Dépannage", 70],
+      [3, "08:00", "Devis", 50],
     ],
   },
   {
     nom: "Léa",
     blocs: [
-      [1, "09:00", "Préventive", 135, "Préventive annuelle : condenseur nettoyé, charge en fluide contrôlée, dégivrage fonctionnel."],
-      [1, "15:00", "Dépannage", 70, "Fuite d'eau sous la chambre froide : écoulement bouché, débouché et testé."],
-      [4, "11:00", "Revisite", 50, "Pièce posée lors de la revisite, essai concluant. Intervention soldée."],
+      [1, "09:00", "Préventive", 135],
+      [1, "15:00", "Dépannage", 70],
+      [4, "11:00", "Revisite", 50],
     ],
   },
   {
     nom: "Hugo",
     blocs: [
-      [0, "13:00", "Panne compresseur", 70, "Compresseur en sécurité thermique : relais de protection remplacé, intensité revenue à la normale."],
-      [2, "09:00", "Contrôle étanchéité", 45, "Recherche de fuite sur l'installation : aucune fuite détectée, registre mis à jour."],
-      [3, "15:00", "Préventive", 135, "Entretien des deux groupes : nettoyage, resserrage électrique, relevés conformes."],
+      [0, "13:00", "Panne compresseur", 70],
+      [2, "09:00", "Contrôle étanchéité", 45],
+      [3, "15:00", "Préventive", 135],
     ],
   },
   {
     nom: "Manon",
     blocs: [
-      [1, "10:30", "Devis", 50, "Besoin client relevé pour une vitrine réfrigérée neuve. Devis à envoyer."],
-      [3, "09:00", "Dépannage", 70, "Thermostat défaillant remplacé. Consigne réglée à 4 °C et vérifiée."],
-      [4, "14:00", "Entretien vitrine", 70, "Vitrine nettoyée, ventilateurs contrôlés, joints en bon état."],
+      [1, "10:30", "Devis", 50],
+      [3, "09:00", "Dépannage", 70],
+      [4, "14:00", "Entretien vitrine", 70],
     ],
   },
 ];
@@ -263,7 +264,7 @@ export default function BackOffice() {
 
   // Comptes rendus de la semaine affichée, pour les rendez-vous de l'agenda choisi.
   const crs: CR[] = [
-    ...(fictif?.blocs ?? []).map(([idx, heure, titre, , texte]) => ({ id: `${agenda}-${idx}-${heure}`, jour: jours[idx], heure, titre, auteur: agenda, texte })),
+    ...(fictif?.blocs ?? []).map(([idx, heure, titre]) => ({ id: `${agenda}-${idx}-${heure}`, jour: jours[idx], heure, titre, auteur: agenda, texte: compteRendu(`${agenda}|${idx}|${heure}`) })),
     ...suivies.flatMap((i) => i.compte_rendu.map((texte, k) => ({ id: `${i.id}-${k}`, jour: i.jour, heure: i.creneau, titre: i.titre, auteur: i.technicien, texte }))),
   ]
     .filter((c) => c.jour >= debut && c.jour <= fin)
@@ -314,7 +315,7 @@ export default function BackOffice() {
           <Grille jours={jours} contenu={contenuJour} />
         </section>
 
-        <section style={{ ...CARTE, flex: "0 0 300px", height: HAUTEUR_GRILLE + 60, overflowY: "auto" }}>
+        <section style={{ ...CARTE, flex: "0 0 38%", height: HAUTEUR_GRILLE + 60, overflowY: "auto" }}>
           <h2 style={{ fontSize: 16, marginTop: 0 }}>Comptes rendus</h2>
           {crs.length === 0 && <p style={{ color: "#6b7280", fontSize: 13 }}>Aucun compte rendu cette semaine.</p>}
           {crs.map((c) => (
@@ -323,7 +324,11 @@ export default function BackOffice() {
                 {JOUR_COURT(c.jour)} {c.heure} | {c.titre}
               </div>
               <div style={{ color: "#6b7280", fontSize: 11 }}>{c.auteur}</div>
-              <div style={{ marginTop: 3, lineHeight: 1.4 }}>{c.texte}</div>
+              <ul style={{ margin: "4px 0 0", paddingLeft: 16, listStyle: "disc", lineHeight: 1.45 }}>
+                {c.texte.split("\n").map((ligne, i) => (
+                  <li key={i}>{ligne}</li>
+                ))}
+              </ul>
             </div>
           ))}
         </section>
