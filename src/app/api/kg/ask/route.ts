@@ -13,7 +13,7 @@ const PROVIDERS = [
     name: "gemini",
     key: process.env.GEMINI_API_KEY ?? process.env.GOOGLE_API_KEY ?? process.env.GOOGLE_GENERATIVE_AI_API_KEY,
     url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-    models: list(process.env.GEMINI_MODEL, "gemini-flash-latest", "gemini-2.5-flash", "gemini-2.0-flash"),
+    models: list(process.env.GEMINI_MODEL, "gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"),
   },
   {
     name: "mistral",
@@ -125,28 +125,43 @@ function runTool(name: string, a: Record<string, unknown>, seen: Seen): unknown 
   }
 }
 
-async function callModel(messages: Message[], p: Provider, trace: string[], attempt = 0): Promise<Message> {
-  const at = cursor[p.name] ?? 0;
-  const started = Date.now();
-  const r = await fetch(p.url, {
-    signal: AbortSignal.timeout(25000),
-    method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${p.key}` },
-    body: JSON.stringify({ model: p.models[at], messages, tools: TOOLS, tool_choice: "auto", temperature: 0.1, max_tokens: 1200 }),
-  });
-  trace.push(`${p.models[at]} ${r.status} ${Date.now() - started}ms`);
-  // Free plans allow few requests per second: wait and try again.
-  if (r.status === 429 && attempt < 3) {
-    await new Promise((done) => setTimeout(done, 1500 * (attempt + 1)));
-    return callModel(messages, p, trace, attempt + 1);
+async function callModel(messages: Message[], p: Provider, trace: string[]): Promise<Message> {
+  let last = "no model answered";
+  // Start at the first model this key may use; on overload or timeout, try the next one for this call only.
+  for (let at = cursor[p.name] ?? 0; at < p.models.length; at++) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const started = Date.now();
+      let r: Response;
+      try {
+        r = await fetch(p.url, {
+          method: "POST",
+          signal: AbortSignal.timeout(20000),
+          headers: { "content-type": "application/json", authorization: `Bearer ${p.key}` },
+          body: JSON.stringify({ model: p.models[at], messages, tools: TOOLS, tool_choice: "auto", temperature: 0.1, max_tokens: 1200 }),
+        });
+      } catch {
+        trace.push(`${p.models[at]} no answer after ${Date.now() - started}ms`);
+        last = `${p.name}: pas de réponse du modèle`;
+        break;
+      }
+      trace.push(`${p.models[at]} ${r.status} ${Date.now() - started}ms`);
+      if (r.ok) return (await r.json()).choices[0].message as Message;
+      last = `${p.name} ${r.status}: ${(await r.text()).slice(0, 200)}`;
+      // Not in this plan, or unknown name: never try this model again.
+      if (r.status === 403 || r.status === 404) {
+        if ((cursor[p.name] ?? 0) === at) cursor[p.name] = at + 1;
+        break;
+      }
+      // Too many requests: free plans allow few per second. Wait once, then move on.
+      if (r.status === 429 && attempt === 0) {
+        await new Promise((done) => setTimeout(done, 2000));
+        continue;
+      }
+      if (r.status === 429 || r.status >= 500) break;
+      throw new Error(last); // a request error will not improve with another model
+    }
   }
-  if ((r.status === 403 || r.status === 404) && at < p.models.length - 1) {
-    cursor[p.name] = at + 1;
-    return callModel(messages, p, trace, attempt);
-  }
-  if (!r.ok) throw new Error(`${p.name} ${r.status}: ${(await r.text()).slice(0, 200)}`);
-  const data = await r.json();
-  return data.choices[0].message as Message;
+  throw new Error(last);
 }
 
 /** Which providers have a key on this server. Names only, never the values. */
@@ -181,7 +196,7 @@ export async function POST(request: Request) {
         const answer = (typeof reply.content === "string" ? reply.content : "").trim() || "Je n'ai pas trouvé de réponse dans les fiches.";
         // Records the answer names, so the page can show them on the map.
         const cited = [...seen.values()].filter((n) => answer.includes(n.id) || (n.label.length > 5 && answer.includes(n.label))).slice(0, 8);
-        return Response.json({ answer, cited, steps, model: provider.models[cursor[provider.name] ?? 0], trace });
+        return Response.json({ answer, cited, steps, trace });
       }
       messages.push({ role: "assistant", content: reply.content ?? "", tool_calls: calls });
       for (const call of calls) {
