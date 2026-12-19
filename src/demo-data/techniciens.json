@@ -1,0 +1,5 @@
+[
+  { "id": "TEC-01", "nom": "Technicien fictif 1", "region": "IDF", "fictif": true },
+  { "id": "TEC-02", "nom": "Technicien fictif 2", "region": "IDF", "fictif": true },
+  { "id": "TEC-03", "nom": "Technicien fictif 3", "region": "IDF", "fictif": true }
+]

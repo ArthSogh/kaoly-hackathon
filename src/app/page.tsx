@@ -39,6 +39,7 @@ export default function Home() {
         <a href="/gestion">Gestion des factures (back office)</a> | <a href="/agenda">Agenda des interventions</a>
       </p>
 
+      <p><a href="/technicien">Calendrier des techniciens (données fictives)</a></p>
       <form onSubmit={ask}>
         <label htmlFor="q">Pose une question à l&apos;agent</label>
         <br />
