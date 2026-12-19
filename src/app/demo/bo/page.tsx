@@ -167,7 +167,7 @@ const lundiDe = (jour: string) => {
 // Un bloc positionné selon son heure de début et sa durée, comme dans un agenda.
 type Selection = { choisi: boolean; survoler: (dessus: boolean) => void; cliquer: () => void };
 
-function bloc(key: string, creneau: string, duree: number, titre: string, sous: string, statut: Statut, nouveau: boolean, sel: Selection) {
+function bloc(key: string, creneau: string, duree: number, titre: string, sous: string, statut: Statut, nouveau: boolean, sel: Selection, moitie?: "gauche" | "droite") {
   const { nom, trait, fond } = STATUTS[statut];
   const haut = Math.max(0, minutesDepuisDebut(creneau)) * (PAS / 60);
   const hauteur = Math.max(duree, 30) * (PAS / 60) - 3;
@@ -188,8 +188,9 @@ function bloc(key: string, creneau: string, duree: number, titre: string, sous: 
       }}
       style={{
         position: "absolute",
-        left: 2,
-        right: 2,
+        // Deux rendez-vous aux mêmes heures : chacun prend la moitié de la colonne.
+        left: moitie === "droite" ? "50%" : 2,
+        right: moitie === "gauche" ? "50%" : 2,
         top: haut + 1,
         height: hauteur,
         overflow: "hidden",
@@ -331,6 +332,9 @@ export default function BackOffice() {
   });
 
   function contenuJour(index: number, jour: string) {
+    const chevauche = (a: string, da: number, b: string, db: number) => minutesDepuisDebut(a) < minutesDepuisDebut(b) + db && minutesDepuisDebut(b) < minutesDepuisDebut(a) + da;
+    const duJour = suivies.filter((i: Intervention) => i.jour === jour);
+    const fixesDuJour = (fictif?.blocs ?? []).filter(([idx]) => idx === index);
     // Rendez-vous suivis par l'agent (tâches, clôture) : affichés dans l'agenda de leur technicien.
     const reels = suivies
       .filter((i: Intervention) => i.jour === jour)
@@ -346,11 +350,12 @@ export default function BackOffice() {
           statutDe(i.jour, i.creneau, i.duree_minutes, ECHECS.has(i.id), i.id.startsWith("revisite-"), fait),
           nouveaux.has(i.id),
           selection(i.id),
+          fixesDuJour.some(([, h, , d]) => chevauche(i.creneau, i.duree_minutes, h, d)) ? "droite" : undefined,
         );
       });
     const fixes = (fictif?.blocs ?? [])
       .filter(([idx]) => idx === index)
-      .map(([, heure, titre, duree]) => bloc(`${agenda}-${heure}-${titre}`, heure, duree, titre, "", statutDe(jour, heure, duree, ECHECS.has(`${agenda}|${index}|${heure}`), titre.startsWith("Revisite")), false, selection(`${agenda}-${index}-${heure}`)));
+      .map(([, heure, titre, duree]) => bloc(`${agenda}-${heure}-${titre}`, heure, duree, titre, "", statutDe(jour, heure, duree, ECHECS.has(`${agenda}|${index}|${heure}`), titre.startsWith("Revisite")), false, selection(`${agenda}-${index}-${heure}`), duJour.some((i) => chevauche(i.creneau, i.duree_minutes, heure, duree)) ? "gauche" : undefined));
     return [...fixes, ...reels];
   }
 
