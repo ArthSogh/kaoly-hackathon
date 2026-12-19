@@ -43,7 +43,14 @@ export default function Telephone() {
       setErreur("Micro indisponible : écrivez le compte rendu.");
       return;
     }
-    const flux = await navigator.mediaDevices.getUserMedia({ audio: true });
+    let flux: MediaStream;
+    try {
+      flux = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      setErreur("Micro refusé : écrivez le compte rendu.");
+      return;
+    }
+    setErreur("");
     morceaux.current = [];
     const r = new MediaRecorder(flux);
     r.ondataavailable = (e) => morceaux.current.push(e.data);
@@ -52,8 +59,8 @@ export default function Telephone() {
       const blob = new Blob(morceaux.current, { type: r.mimeType });
       setEnCours(true);
       try {
-        const { transcrire } = await import("@/lib/dictee");
-        const t = await transcrire(blob);
+        const { transcrireEnLigne } = await import("@/lib/dictee");
+        const t = await transcrireEnLigne(blob);
         setTexte((avant) => (avant ? `${avant} ${t}` : t));
       } catch {
         setErreur("Transcription impossible : écrivez le compte rendu.");
@@ -63,6 +70,13 @@ export default function Telephone() {
     };
     recorder.current = r;
     r.start();
+    // Deux minutes au plus : au-delà, le fichier dépasse la limite d'envoi.
+    setTimeout(() => {
+      if (r.state === "recording") {
+        r.stop();
+        setEnregistrement(false);
+      }
+    }, 120000);
     setEnregistrement(true);
   }
 

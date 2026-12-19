@@ -179,6 +179,7 @@ export default function BackOffice() {
     let actif = true;
     const charger = async () => {
       const res = await fetch("/api/demo/etat", { cache: "no-store" });
+      if (!res.ok) return;
       const data = (await res.json()) as Etat;
       if (!actif) return;
       const ids = new Set(data.interventions.map((i) => i.id));

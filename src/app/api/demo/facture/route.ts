@@ -1,5 +1,6 @@
 import { connection, NextResponse } from "next/server";
-import { actionDossier, ecrireEtat, lireEtat, type ActionDossier } from "@/lib/demo-agent";
+import { actionDossier, type ActionDossier } from "@/lib/demo-agent";
+import { charger, enregistrer } from "@/lib/demo-store";
 import type { Brouillon } from "@/lib/facture-edition";
 
 const GLOBALES = ["nettoyer_tout", "nettoyer_payees", "nettoyer_payees_relancees", "annuler"];
@@ -13,8 +14,8 @@ export async function POST(req: Request) {
   const action = typeof corps?.action === "string" ? corps.action : "";
   const valide = (GLOBALES.includes(action) && !id) || (PAR_DOSSIER.includes(action) && id !== "");
   if (!valide) return NextResponse.json({ error: "Requête incorrecte." }, { status: 400 });
-  const { etat, erreur } = actionDossier(lireEtat(), id, action as ActionDossier, corps?.brouillon as Brouillon | undefined);
+  const { etat, erreur } = actionDossier((await charger()).etat, id, action as ActionDossier, corps?.brouillon as Brouillon | undefined);
   if (!etat) return NextResponse.json({ error: erreur }, { status: 409 });
-  ecrireEtat(etat);
+  await enregistrer(etat);
   return NextResponse.json({ etat });
 }
