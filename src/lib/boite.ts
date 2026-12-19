@@ -23,6 +23,8 @@ export type Intervention = {
   localisation: { latitude: number; longitude: number } | null;
   envoi: { date: string } | null; // mail et facture envoyés par le gestionnaire (simulé)
   brouillon?: Brouillon | null; // facture pré-saisie, modifiable à la main par le gestionnaire
+  technicien_id?: string; // technicien qui a réalisé l'intervention (carte de tournée)
+  prevu?: { debut: string; duree_minutes: number } | null; // planning : heure prévue de début (ISO) et durée prévue, distincte de la durée réelle
 };
 
 export function lireBoite(): Intervention[] {

@@ -1,0 +1,4 @@
+[
+  { "id": "TECH-DEMO-1", "nom": "Technicien A (fictif)", "libelle": "fictif", "fictif": true, "secteur": "Ouest et Nord" },
+  { "id": "TECH-DEMO-2", "nom": "Technicien B (fictif)", "libelle": "fictif", "fictif": true, "secteur": "Est, Sud et Ouest" }
+]
