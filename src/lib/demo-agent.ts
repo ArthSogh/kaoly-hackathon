@@ -16,6 +16,7 @@ import type { LigneFacture } from "./pricing";
 import { COMPTE_VIDE } from "./compte-rendu";
 import { brouillonDepuis, type Brouillon } from "./facture-edition";
 import { emailFacture } from "./email-facture";
+import { ficheParRegles, manquants, resumeFiche, trouverClient, type Fiche } from "./fiche";
 
 export const TECHNICIENS = ["Enzo", "Cédric", "Nadia"] as const;
 export type Technicien = (typeof TECHNICIENS)[number];
@@ -65,6 +66,7 @@ export type Decision = {
   taches: string[];
   cloturer_revisite: boolean; // la réparation est faite : cocher les tâches, clore, retirer la pièce du stock
   facture: boolean;
+  fiche?: Fiche; // fin d'intervention : informations dites par le technicien
 };
 export type Resultat = { message: string; changements: string[]; question: Question | null; source: "ia" | "regles" };
 
@@ -313,7 +315,20 @@ export function appliquer(etat: Etat, texte: string, decision: Decision, source:
 
   // Fin d'intervention : l'intervention passe en terminée, les tâches sont cochées, la pièce posée sort du
   // stock, et le dossier de facture est créé, prêt à envoyer (lignes calculées par les règles du gestionnaire).
-  if (decision.cloturer_revisite || (decision.facture && !decision.creer_revisite)) {
+  const complement = etat.attente !== null && etat.attente.question.choix.length === 0; // réponse à une demande de précisions
+  if (decision.cloturer_revisite || ((decision.facture || complement) && !decision.creer_revisite)) {
+    // Rien n'est clos tant que la fiche n'est pas complète : on demande tout ce qui manque en une fois.
+    const fiche = decision.fiche ?? ficheParRegles(texte);
+    const reste = manquants(fiche);
+    const erreur = complement ? "" : fiche.incoherence;
+    if (reste.length > 0 || erreur) {
+      const question: Question = {
+        texte: [reste.length > 0 ? `Avant de clore, il me faut : ${reste.join(", ")}.` : "", erreur ? `À vérifier : ${erreur}` : ""].filter(Boolean).join(" "),
+        choix: [], // réponse libre, dictée ou écrite
+      };
+      const apresQuestion = ajouterEntree({ ...etat, attente: { question, texte } }, "Agent : fiche incomplète, précisions demandées au technicien.");
+      return { etat: apresQuestion, resultat: { ...aucun, message: "Fiche incomplète.", question } };
+    }
     // La revisite ouverte d'abord, sinon l'intervention du jour, sinon une intervention créée pour ce compte rendu.
     const aFaire = etat.interventions.filter((i) => i.technicien === "Cédric" && i.statut === "a_faire");
     const trouvee = aFaire.find((i) => i.piece_ref) ?? aFaire.find((i) => i.jour === jourLocal(new Date()));
@@ -333,15 +348,17 @@ export function appliquer(etat: Etat, texte: string, decision: Decision, source:
       compte_rendu: [],
     };
     const ref = ouverte.piece_ref ?? decision.piece_ref;
-    const cloturee: Intervention = { ...ouverte, statut: "terminee", taches: ouverte.taches.map((x) => ({ ...x, fait: true })), compte_rendu: [...ouverte.compte_rendu, texte.trim()] };
+    const synthese = resumeFiche(fiche);
+    const titre = trouvee ? ouverte.titre : `Intervention : ${trouverClient(fiche.client, fiche.lieu)?.raison_sociale ?? fiche.client}`;
+    const cloturee: Intervention = { ...ouverte, titre, duree_minutes: fiche.duree_minutes, statut: "terminee", taches: ouverte.taches.map((x) => ({ ...x, fait: true })), compte_rendu: [...ouverte.compte_rendu, synthese] };
     const stock = ref ? { ...etat.stock, [ref]: Math.max(0, (etat.stock[ref] ?? 0) - 1) } : etat.stock;
     const interventions = trouvee ? etat.interventions.map((i) => (i.id === ouverte.id ? cloturee : i)) : [...etat.interventions, cloturee];
 
-    const client = CLIENTS.find((c) => c.client_ref === CLIENT_DEMO);
+    const client = trouverClient(fiche.client, fiche.lieu) ?? CLIENTS.find((c) => c.client_ref === CLIENT_DEMO);
     const maintenant = new Date();
     const r = client
       ? traiter({
-          feedback: { statut: "terminee_facturable", duree_minutes: ouverte.duree_minutes, pieces: ref ? [{ ref, quantite: 1 }] : [], pieces_manquantes: [], notes: texte.trim() },
+          feedback: { statut: fiche.repasser === "oui" ? "a_revenir" : "terminee_facturable", duree_minutes: fiche.duree_minutes, pieces: ref ? [{ ref, quantite: 1 }] : [], pieces_manquantes: [], notes: texte.trim() },
           client,
           region: "IDF",
           catalogue: CATALOGUE,
@@ -370,7 +387,7 @@ export function appliquer(etat: Etat, texte: string, decision: Decision, source:
         pieces: ref ? [libellePompe(ref)] : [],
         envoi: null, // à valider : l'envoi reste une action du gestionnaire
         cycle: null,
-        notes: texte.trim(),
+        notes: synthese,
       });
       boite = [dossier, ...boite]; // en tête de liste : le gestionnaire la voit tout de suite
       apres = ajouterEntree(apres, `Cédric : ${objet}. Intervention close, facture ${r.facture.numero} prête (${euros(r.facture.total_ttc)} TTC).`);

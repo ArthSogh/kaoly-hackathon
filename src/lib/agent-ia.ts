@@ -2,6 +2,7 @@
 // Le modèle répond par un appel d'outil structuré. Le code vérifie chaque valeur avant de l'appliquer.
 import { POMPES, libellePompe, tachesRevisite, type Decision, type Etat } from "./demo-agent";
 import { appelerOutil } from "./llm";
+import type { Fiche } from "./fiche";
 
 const refsValides = new Set(POMPES.map((p) => p.ref));
 
@@ -28,6 +29,13 @@ const OUTIL = {
         taches: { type: "array", description: "Tâches de la revisite, courtes, à l'infinitif.", items: { type: "string" } },
         cloturer_revisite: { type: "boolean", description: "true si le technicien dit que la pièce est changée et la réparation faite." },
         facture: { type: "boolean", description: "true si l'intervention est close et doit être facturée." },
+      client_nom: { type: "string", description: "Nom du client dit par le technicien. Chaîne vide s'il ne l'a pas dit." },
+      lieu: { type: "string", description: "Ville ou adresse dite par le technicien. Chaîne vide si non dite." },
+      travaux: { type: "string", description: "Ce qui a été fait, résumé en une phrase. Chaîne vide si non dit (« j'ai terminé » seul ne dit rien)." },
+      pieces_posees: { type: "string", description: "Pièces posées, ou « aucune » s'il le dit. Chaîne vide si non dit." },
+      duree_minutes: { type: "integer", description: "Durée passée sur place en minutes. 0 si non dite." },
+      repasser: { type: "string", description: "« oui » ou « non » : faut-il repasser. Chaîne vide si non dit." },
+      incoherence: { type: "string", description: "Contradiction ou erreur manifeste du compte rendu à faire préciser, sinon chaîne vide." },
       },
       required: [
         "message",
@@ -40,6 +48,13 @@ const OUTIL = {
         "taches",
         "cloturer_revisite",
         "facture",
+        "client_nom",
+        "lieu",
+        "travaux",
+        "pieces_posees",
+        "duree_minutes",
+        "repasser",
+        "incoherence",
       ],
     },
   },
@@ -58,6 +73,7 @@ Règles :
 - Pompe manquante sans référence exacte : poser une question (question_texte) avec 2 à 3 références de pompes proposées (question_choix). Ne crée rien tant que la référence n'est pas connue.
 - Fin d'intervention (travail terminé, réparation ou entretien fait, pièce changée) : cloturer_revisite = true et facture = true, qu'une revisite soit ouverte ou non. piece_ref = la pompe posée si le technicien la cite.
 - Rien d'actionnable : tout à false, message court.
+- N'invente aucune information de la fiche (client, lieu, travaux, pièces, durée, repasser) : laisse vide ce que le technicien n'a pas dit.
 - N'invente jamais une référence : piece_ref doit venir exactement de cette liste : ${POMPES.map((p) => `${p.ref} (${p.libelle})`).join(", ")}.
 
 Interventions ouvertes :
@@ -82,6 +98,23 @@ export async function decideAvecIA(texte: string, etat: Etat, reponse?: string):
       taches: string[];
       cloturer_revisite: boolean;
       facture: boolean;
+      client_nom?: string;
+      lieu?: string;
+      travaux?: string;
+      pieces_posees?: string;
+      duree_minutes?: number;
+      repasser?: string;
+      incoherence?: string;
+    };
+    const t = (v: unknown) => String(v ?? "").trim().slice(0, 200);
+    const fiche: Fiche = {
+      client: t(e.client_nom),
+      lieu: t(e.lieu),
+      travaux: t(e.travaux),
+      pieces: t(e.pieces_posees),
+      duree_minutes: Number(e.duree_minutes) > 0 ? Math.min(Math.round(Number(e.duree_minutes)), 720) : 0,
+      repasser: /^oui/i.test(t(e.repasser)) ? "oui" : /^non/i.test(t(e.repasser)) ? "non" : "",
+      incoherence: t(e.incoherence),
     };
     // Vérification du code : références du catalogue uniquement, bornes respectées.
     const piece = refsValides.has(e.piece_ref) ? e.piece_ref : null;
@@ -98,6 +131,7 @@ export async function decideAvecIA(texte: string, etat: Etat, reponse?: string):
       taches: creer ? (e.taches?.length ? e.taches.map((x) => String(x).slice(0, 120)) : tachesRevisite(piece as string)) : [],
       cloturer_revisite: e.cloturer_revisite,
       facture: e.facture,
+      fiche,
     };
   } catch {
     // Réponse inexploitable : la démo continue avec les règles de secours.

@@ -30,7 +30,8 @@ export default function Telephone() {
       if (!res.ok) throw new Error(data.error ?? "Envoi impossible");
       setResultat(data.resultat as Resultat);
       setQuestion((data.resultat as Resultat).question);
-      if ((data.resultat as Resultat).question === null) setTexte("");
+      const suite = (data.resultat as Resultat).question;
+      if (suite === null || suite.choix.length === 0) setTexte("");
     } catch (e) {
       setErreur(e instanceof Error ? e.message : "Erreur");
     } finally {
@@ -90,20 +91,39 @@ export default function Telephone() {
       <h1 style={{ fontSize: 22, marginBottom: 4 }}>Bonjour Cédric</h1>
       <p style={{ color: "#6b7280", fontSize: 13, marginTop: 0 }}>Données fictives. Dictez ce qui s&apos;est passé, l&apos;agent s&apos;occupe du reste.</p>
 
-      {!question && (
+      {question && question.choix.length === 0 && (
+        <section style={{ border: "1px solid #b7791f", background: "#fdf3dc", borderRadius: 14, padding: 14, margin: "8px 0 12px" }}>
+          <strong>L&apos;agent demande :</strong>
+          <p style={{ fontSize: 16, margin: "6px 0 8px" }}>{question.texte}</p>
+          <button
+            type="button"
+            onClick={async () => {
+              await fetch("/api/demo/evenement", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ abandon: true }) });
+              setQuestion(null);
+              setResultat(null);
+              setTexte("");
+            }}
+            style={{ background: "none", border: "none", padding: 0, color: "#6b7280", textDecoration: "underline", cursor: "pointer", fontSize: 13 }}
+          >
+            Abandonner ce compte rendu
+          </button>
+        </section>
+      )}
+
+      {(!question || question.choix.length === 0) && (
         <>
           <button
             type="button"
             onClick={enregistrement ? arreter : demarrer}
             style={{ ...BOUTON, background: enregistrement ? "#e40014" : "#146aff", color: "#fff", marginBottom: 10 }}
           >
-            {enregistrement ? "Arrêter l'enregistrement" : "Dicter le compte rendu"}
+            {enregistrement ? "Arrêter l'enregistrement" : question ? "Dicter les précisions" : "Dicter le compte rendu"}
           </button>
           <textarea
             value={texte}
             onChange={(e) => setTexte(e.target.value)}
             rows={5}
-            placeholder="Ou écrivez le compte rendu ici"
+            placeholder={question ? "Ou écrivez les précisions ici" : "Ou écrivez le compte rendu ici"}
             style={{ width: "100%", padding: 10, borderRadius: 10, border: "1px solid #e5e8ed", boxSizing: "border-box", fontSize: 15 }}
           />
           <button
@@ -112,12 +132,12 @@ export default function Telephone() {
             onClick={() => envoyer({ texte })}
             style={{ ...BOUTON, background: "#1e2939", color: "#fff", marginTop: 10, opacity: enCours || texte.trim() === "" ? 0.5 : 1 }}
           >
-            {enCours ? "L'agent travaille…" : "Envoyer le compte rendu"}
+            {enCours ? "L'agent travaille…" : question ? "Envoyer les précisions" : "Envoyer le compte rendu"}
           </button>
         </>
       )}
 
-      {question && (
+      {question && question.choix.length > 0 && (
         <section style={{ border: "1px solid #b7791f", background: "#fdf3dc", borderRadius: 14, padding: 14, marginTop: 8 }}>
           <strong>L&apos;agent demande :</strong>
           <p style={{ fontSize: 16, margin: "6px 0 12px" }}>{question.texte}</p>

@@ -27,7 +27,7 @@ test("pompe citée avec sa référence : revisite directe", () => {
 test("réparation : tâches cochées, intervention close, stock baissé, facture envoyée", () => {
   let { etat } = interpreter("Pompe POMPE-POL-100 manquante.", etatInitial());
   const stockAvant = etat.stock["POMPE-POL-100"];
-  const r = interpreter("Pièce changée, la machine refait des glaçons.", etat);
+  const r = interpreter("Chez Pausa Café à Issy, pompe changée, aucune autre pièce, 1 heure sur place, pas besoin de repasser.", etat);
   etat = r.etat;
   const revisite = etat.interventions.find((i) => i.id.startsWith("revisite-"))!;
   assert.equal(revisite.statut, "terminee");
@@ -48,7 +48,7 @@ test("compte rendu sans action : rien ne bouge", () => {
 
 test("fin d'intervention sans revisite : une facture est prête, en tête de la gestion", () => {
   const avant = etatInitial();
-  const { etat } = interpreter("J'ai fini, le condenseur est nettoyé et tout fonctionne.", avant);
+  const { etat } = interpreter("J'ai fini chez Pausa Café à Issy : condenseur nettoyé, aucune pièce, 45 minutes, pas besoin de repasser.", avant);
   assert.equal(etat.boite.length, avant.boite.length + 1);
   assert.equal(etat.boite[0].envoi, null);
   assert.ok(etat.boite[0].facture);
@@ -59,4 +59,16 @@ test("panne non résolue : ni clôture ni facture", () => {
   const avant = etatInitial();
   const { etat } = interpreter("La machine ne fonctionne toujours pas.", avant);
   assert.equal(etat.boite.length, avant.boite.length);
+});
+
+test("« j'ai terminé » seul : l'agent demande toutes les informations, puis clôt à la réponse", () => {
+  const avant = etatInitial();
+  const premier = interpreter("J'ai terminé.", avant);
+  const question = premier.resultat.question;
+  assert.ok(question && question.choix.length === 0);
+  for (const attendu of ["nom du client", "localisation", "intervention", "pièces", "durée", "repasser"]) assert.ok(question.texte.includes(attendu), attendu);
+  assert.equal(premier.etat.boite.length, avant.boite.length);
+  const second = interpreter("J'ai terminé.\nClient Pausa Café à Issy, condenseur nettoyé, aucune pièce, 45 minutes, pas besoin de repasser.", premier.etat);
+  assert.equal(second.resultat.question, null);
+  assert.equal(second.etat.boite.length, avant.boite.length + 1);
 });
