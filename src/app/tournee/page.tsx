@@ -22,7 +22,7 @@ import {
   type Position,
   type StatutPassage,
 } from "@/lib/tournee";
-import { CONTOUR_IDF_APPROX, COORDS_VILLES, cheminContour, creerProjection } from "@/lib/tournee-geo";
+import { CONTOUR_IDF_APPROX, COORDS_VILLES, cheminContour, creerVue } from "@/lib/tournee-geo";
 
 type Client = { client_ref: string; raison_sociale: string; ville: string };
 type Technicien = { id: string; nom: string; libelle: string; secteur: string };
@@ -93,6 +93,7 @@ export default function TourneePage() {
   const [techId, setTechId] = useState(TECHNICIENS[0]?.id ?? "");
   const [jour, setJour] = useState(JOUR_DEMO);
   const [minutes, setMinutes] = useState(HEURE_INITIALE);
+  const [fondReel, setFondReel] = useState(true); // filtre : fond de carte OpenStreetMap derrière les tracés
   const [boite, setBoite] = useState<Passage[]>([]);
 
   // Interventions de la boîte (navigateur) : seulement celles qui portent un technicien.
@@ -118,11 +119,12 @@ export default function TourneePage() {
   const t = instantDuJour(jour, minutes);
   const position = positionALinstant(tournee, coordDuSite, t);
 
-  const projeter = creerProjection(
+  const vue = creerVue(
     tournee.map((p) => coordDuSite(p.site_ref)).filter((c): c is Coord => c !== null),
     LARGEUR,
     HAUTEUR,
   );
+  const projeter = vue.projeter;
   const marqueur = position.etat === "sur_site" || position.etat === "en_route" ? projeter(position.coord) : null;
 
   const maintenant = () => {
@@ -185,6 +187,10 @@ export default function TourneePage() {
         >
           Maintenant
         </button>
+        <label style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 13, paddingBottom: 6 }}>
+          <input type="checkbox" checked={fondReel} onChange={(e) => setFondReel(e.target.checked)} />
+          Fond de carte réel
+        </label>
       </div>
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: 20, alignItems: "flex-start" }}>
@@ -200,10 +206,14 @@ export default function TourneePage() {
                 <rect x={0} y={0} width={LARGEUR} height={HAUTEUR} />
               </clipPath>
             </defs>
+            {fondReel &&
+              vue.tuiles.map((t) => (
+                <image key={t.url} href={t.url} x={t.x} y={t.y} width={t.taille} height={t.taille} preserveAspectRatio="none" clipPath="url(#cadre-carte)" />
+              ))}
             <path
               d={cheminContour(CONTOUR_IDF_APPROX, projeter)}
-              fill="#f3f8fb"
-              stroke="#d6e3ec"
+              fill={fondReel ? "none" : "#f3f8fb"}
+              stroke={fondReel ? "#5b7085" : "#d6e3ec"}
               strokeWidth={1}
               clipPath="url(#cadre-carte)"
             />
@@ -259,6 +269,7 @@ export default function TourneePage() {
               </g>
             )}
           </svg>
+          {fondReel && <div style={{ fontSize: 11, color: "#5b7085", marginTop: 4 }}>Fond de carte : &copy; OpenStreetMap contributors</div>}
           <div style={{ fontSize: 12, color: "#5b7085", marginTop: 6, lineHeight: 1.6 }}>
             Points numérotés : sites de la journée, dans l&apos;ordre. Couleur : gris (à venir), bleu (en cours), vert (terminée).
             Trait plein rouge : trajet en cours. Pointillés : trajets à venir. Anneau orange : position estimée.

@@ -33,42 +33,80 @@ export const CONTOUR_IDF_APPROX: Coord[] = [
   { lat: 48.95, lon: 1.65 },
 ];
 
-// Cadrage par défaut (Île-de-France entière) si aucun point à afficher.
+// Vue de la carte : projection Web Mercator (celle des tuiles OpenStreetMap), cadrée sur les points.
+// Toutes les coordonnées passent par projeter(), donc le tracé, les tuiles et les marqueurs restent alignés.
+export type Tuile = { url: string; x: number; y: number; taille: number };
+export type Vue = { projeter: (c: Coord) => { x: number; y: number }; tuiles: Tuile[] };
+
+// Coordonnée Mercator normalisée : x et y entre 0 et 1 sur le monde entier (y vers le sud).
+function mercator(c: Coord): { x: number; y: number } {
+  const phi = (c.lat * Math.PI) / 180;
+  return {
+    x: (c.lon + 180) / 360,
+    y: (1 - Math.log(Math.tan(phi) + 1 / Math.cos(phi)) / Math.PI) / 2,
+  };
+}
+
+// Cadrage de référence (Île-de-France) si aucun point à afficher.
 const CADRE_DEFAUT = { latMin: 48.2, latMax: 49.17, lonMin: 1.55, lonMax: 3.05 };
 
-// Projection simple (équirectangulaire, mise à l'échelle cos(latitude)) qui cadre les points donnés.
-// Renvoie une fonction coordonnée vers pixels SVG (y vers le bas).
-export function creerProjection(
-  points: Coord[],
-  largeur: number,
-  hauteur: number,
-): (c: Coord) => { x: number; y: number } {
-  let { latMin, latMax, lonMin, lonMax } = CADRE_DEFAUT;
-  if (points.length > 0) {
-    const lats = points.map((p) => p.lat);
-    const lons = points.map((p) => p.lon);
-    latMin = Math.min(...lats) - 0.02;
-    latMax = Math.max(...lats) + 0.02;
-    lonMin = Math.min(...lons) - 0.02;
-    lonMax = Math.max(...lons) + 0.02;
-    // Étendue minimale pour ne pas zoomer à l'excès quand tous les points sont proches.
-    const milieuLat = (latMin + latMax) / 2;
-    const milieuLon = (lonMin + lonMax) / 2;
-    latMin = Math.min(latMin, milieuLat - 0.06);
-    latMax = Math.max(latMax, milieuLat + 0.06);
-    lonMin = Math.min(lonMin, milieuLon - 0.09);
-    lonMax = Math.max(lonMax, milieuLon + 0.09);
+export function creerVue(points: Coord[], largeur: number, hauteur: number): Vue {
+  let bornes = {
+    xmin: 0,
+    xmax: 0,
+    ymin: 0,
+    ymax: 0,
+  };
+  const coins: Coord[] = points.length > 0 ? points : [
+    { lat: CADRE_DEFAUT.latMin, lon: CADRE_DEFAUT.lonMin },
+    { lat: CADRE_DEFAUT.latMax, lon: CADRE_DEFAUT.lonMax },
+  ];
+  const ps = coins.map(mercator);
+  bornes = {
+    xmin: Math.min(...ps.map((p) => p.x)),
+    xmax: Math.max(...ps.map((p) => p.x)),
+    ymin: Math.min(...ps.map((p) => p.y)),
+    ymax: Math.max(...ps.map((p) => p.y)),
+  };
+  // Marge, puis étendue minimale pour ne pas zoomer à l'excès quand les points sont proches.
+  const marge = 0.15;
+  const cx = (bornes.xmin + bornes.xmax) / 2;
+  const cy = (bornes.ymin + bornes.ymax) / 2;
+  // Étendue minimale : environ 0,1 degré de longitude (fractions du monde, 0,0003 = 0,1 degré).
+  const demiX = Math.max((bornes.xmax - bornes.xmin) / 2 * (1 + marge), 0.0003);
+  const demiY = Math.max((bornes.ymax - bornes.ymin) / 2 * (1 + marge), (0.0003 * hauteur) / largeur);
+  const xmin = cx - demiX;
+  const ymin = cy - demiY;
+  const echelle = Math.min(largeur / (2 * demiX), hauteur / (2 * demiY)); // pixels SVG par unité Mercator
+  const decalX = (largeur - 2 * demiX * echelle) / 2;
+  const decalY = (hauteur - 2 * demiY * echelle) / 2;
+
+  const projeter = (c: Coord) => {
+    const m = mercator(c);
+    return { x: decalX + (m.x - xmin) * echelle, y: decalY + (m.y - ymin) * echelle };
+  };
+
+  // Niveau de zoom : une tuile (256 px) occupe environ 256 pixels SVG.
+  const z = Math.min(Math.max(Math.round(Math.log2(echelle / 256)), 4), 14);
+  const n = 2 ** z;
+  const tuiles: Tuile[] = [];
+  // Tuiles couvrant tout le cadre SVG (pas seulement l'emprise des points).
+  const gauche = xmin - decalX / echelle;
+  const droite = xmin + largeur / echelle;
+  const haut = ymin - decalY / echelle;
+  const bas = ymin + hauteur / echelle;
+  for (let tx = Math.floor(gauche * n); tx <= Math.floor(droite * n); tx++) {
+    for (let ty = Math.floor(haut * n); ty <= Math.floor(bas * n); ty++) {
+      if (tx < 0 || ty < 0 || tx >= n || ty >= n) continue;
+      tuiles.push({
+        url: `https://tile.openstreetmap.org/${z}/${tx}/${ty}.png`,
+        x: decalX + (tx / n - xmin) * echelle,
+        y: decalY + (ty / n - ymin) * echelle,
+        taille: echelle / n,
+      });
+    }
   }
-  const kx = Math.cos((((latMin + latMax) / 2) * Math.PI) / 180);
-  const etendueX = (lonMax - lonMin) * kx;
-  const etendueY = latMax - latMin;
-  const echelle = Math.min(largeur / etendueX, hauteur / etendueY);
-  const decalX = (largeur - etendueX * echelle) / 2;
-  const decalY = (hauteur - etendueY * echelle) / 2;
-  return (c) => ({
-    x: decalX + (c.lon - lonMin) * kx * echelle,
-    y: decalY + (latMax - c.lat) * echelle,
-  });
+  return { projeter, tuiles };
 }
 
 export function cheminContour(contour: Coord[], projeter: (c: Coord) => { x: number; y: number }): string {
