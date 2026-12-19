@@ -150,7 +150,7 @@ export default function KnowledgeMapPage() {
   const check = "h-4 w-4 shrink-0 rounded border-slate-300 accent-blue-600";
 
   return (
-    <main className="mx-auto flex min-h-full max-w-[1500px] flex-col gap-4 p-5 text-slate-900">
+    <main className="mx-auto flex min-h-full max-w-[1500px] flex-col gap-4 p-5 pt-14 text-slate-900">
       <header className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <h1 className="text-xl font-semibold tracking-tight">La mémoire de Brévane</h1>
