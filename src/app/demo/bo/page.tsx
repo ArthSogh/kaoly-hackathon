@@ -18,15 +18,65 @@ const HAUTEUR_GESTION = 720;
 const CARTE = { border: "1px solid #d6e3ec", borderRadius: 14, background: "#fff", padding: 14 };
 const BOUTON_NAV = { padding: "4px 12px", borderRadius: 999, border: "1px solid #d6e3ec", background: "#fff", cursor: "pointer", fontSize: 14 };
 
-// Agendas statiques : [index du jour (0 = lundi), heure, titre, durée en minutes].
-const FICTIFS: { nom: string; blocs: [number, string, string, number][] }[] = [
-  { nom: "Enzo", blocs: [[0, "09:00", "Panne : machine à glaçons", 90], [0, "14:00", "Contrôle étanchéité", 45], [2, "08:30", "Préventive", 135], [4, "10:00", "Devis", 50]] },
-  { nom: "Nadia", blocs: [[0, "08:00", "Dépannage frigo", 70], [1, "11:00", "Revisite", 50], [3, "09:30", "Préventive", 135]] },
-  { nom: "Lucie", blocs: [[1, "08:30", "Entretien vitrine", 70], [2, "13:00", "Détartrage", 70], [4, "09:00", "Contrôle", 45]] },
-  { nom: "Théo", blocs: [[0, "10:00", "Installation", 120], [2, "14:30", "Dépannage", 70], [3, "08:00", "Devis", 50]] },
-  { nom: "Léa", blocs: [[1, "09:00", "Préventive", 135], [1, "15:00", "Dépannage", 70], [4, "11:00", "Revisite", 50]] },
-  { nom: "Hugo", blocs: [[0, "13:00", "Panne compresseur", 70], [2, "09:00", "Contrôle étanchéité", 45], [3, "15:00", "Préventive", 135]] },
-  { nom: "Manon", blocs: [[1, "10:30", "Devis", 50], [3, "09:00", "Dépannage", 70], [4, "14:00", "Entretien vitrine", 70]] },
+// Agendas statiques : [index du jour (0 = lundi), heure, titre, durée en minutes, compte rendu].
+const FICTIFS: { nom: string; blocs: [number, string, string, number, string][] }[] = [
+  {
+    nom: "Enzo",
+    blocs: [
+      [0, "09:00", "Panne : vitrine réfrigérée", 90, "Vitrine à 9 °C : ventilateur évaporateur bloqué par le givre. Dégivrage et remise en route, température revenue à 3 °C."],
+      [0, "14:00", "Contrôle étanchéité", 45, "Contrôle des raccords au détecteur électronique : aucune fuite. Registre des fluides complété."],
+      [2, "08:30", "Préventive", 135, "Condenseurs nettoyés, pressions dans les tolérances, joints de porte vérifiés. Un joint à surveiller au prochain passage."],
+      [4, "10:00", "Devis", 50, "Relevé du local et des puissances pour le remplacement d'un groupe froid. Devis à transmettre au client."],
+    ],
+  },
+  {
+    nom: "Nadia",
+    blocs: [
+      [0, "08:00", "Dépannage frigo", 70, "Armoire positive en défaut : sonde NTC hors service, remplacée. Régulation vérifiée."],
+      [1, "11:00", "Revisite", 50, "Retour après réparation : température stable sur 24 h, client satisfait."],
+      [3, "09:30", "Préventive", 135, "Entretien complet du groupe : filtre changé, condenseur soufflé, intensités relevées conformes."],
+    ],
+  },
+  {
+    nom: "Lucie",
+    blocs: [
+      [1, "08:30", "Entretien vitrine", 70, "Nettoyage de l'évaporateur et de l'écoulement des condensats. Éclairage contrôlé, rien à signaler."],
+      [2, "13:00", "Détartrage", 70, "Machine à glaçons détartrée et désinfectée. Cycle complet testé, production normale."],
+      [4, "09:00", "Contrôle", 45, "Relevé des températures des chambres froides : conformes. Aucune anomalie."],
+    ],
+  },
+  {
+    nom: "Théo",
+    blocs: [
+      [0, "10:00", "Installation", 120, "Pose d'une nouvelle armoire négative : raccordement, mise à niveau et essai à -18 °C validés avec le client."],
+      [2, "14:30", "Dépannage", 70, "Compresseur ne démarrant pas : condensateur de démarrage remplacé. Redémarrage correct."],
+      [3, "08:00", "Devis", 50, "Visite pour extension d'une chambre froide : cotes prises, devis à préparer."],
+    ],
+  },
+  {
+    nom: "Léa",
+    blocs: [
+      [1, "09:00", "Préventive", 135, "Préventive annuelle : condenseur nettoyé, charge en fluide contrôlée, dégivrage fonctionnel."],
+      [1, "15:00", "Dépannage", 70, "Fuite d'eau sous la chambre froide : écoulement bouché, débouché et testé."],
+      [4, "11:00", "Revisite", 50, "Pièce posée lors de la revisite, essai concluant. Intervention soldée."],
+    ],
+  },
+  {
+    nom: "Hugo",
+    blocs: [
+      [0, "13:00", "Panne compresseur", 70, "Compresseur en sécurité thermique : relais de protection remplacé, intensité revenue à la normale."],
+      [2, "09:00", "Contrôle étanchéité", 45, "Recherche de fuite sur l'installation : aucune fuite détectée, registre mis à jour."],
+      [3, "15:00", "Préventive", 135, "Entretien des deux groupes : nettoyage, resserrage électrique, relevés conformes."],
+    ],
+  },
+  {
+    nom: "Manon",
+    blocs: [
+      [1, "10:30", "Devis", 50, "Besoin client relevé pour une vitrine réfrigérée neuve. Devis à envoyer."],
+      [3, "09:00", "Dépannage", 70, "Thermostat défaillant remplacé. Consigne réglée à 4 °C et vérifiée."],
+      [4, "14:00", "Entretien vitrine", 70, "Vitrine nettoyée, ventilateurs contrôlés, joints en bon état."],
+    ],
+  },
 ];
 const NOMS = [CEDRIC, ...FICTIFS.map((f) => f.nom)];
 
@@ -182,14 +232,15 @@ export default function BackOffice() {
   const debut = lundiDe(semaine);
   const jours = Array.from({ length: 7 }, (_, i) => ajouterJours(debut, i));
   const fin = jours[6];
-  const vivants = etat.interventions.filter((i) => i.technicien === CEDRIC);
   const fictif = FICTIFS.find((f) => f.nom === agenda);
 
+  const suivies = etat.interventions.filter((i) => i.technicien === agenda);
+
   function contenuJour(index: number, jour: string) {
-    if (agenda === CEDRIC) {
-      return vivants
-        .filter((i: Intervention) => i.jour === jour)
-        .map((i) => {
+    // Rendez-vous suivis par l'agent (tâches, clôture) : affichés dans l'agenda de leur technicien.
+    const reels = suivies
+      .filter((i: Intervention) => i.jour === jour)
+      .map((i) => {
           const faites = i.taches.filter((t) => t.fait).length;
           const fait = i.statut === "terminee";
           return bloc(
@@ -200,28 +251,19 @@ export default function BackOffice() {
             fait ? "Terminée, à valider" : `${faites}/${i.taches.length} tâches`,
             fait ? "#2f855a" : i.urgent ? "#b91c1c" : "#2a7fba",
             fait ? "#e3f4ea" : "#fff",
-            nouveaux.has(i.id),
-          );
-        });
-    }
-    return (fictif?.blocs ?? [])
+          nouveaux.has(i.id),
+        );
+      });
+    const fixes = (fictif?.blocs ?? [])
       .filter(([idx]) => idx === index)
       .map(([, heure, titre, duree]) => bloc(`${agenda}-${heure}-${titre}`, heure, duree, titre, "", "#2a7fba", "#fff", false));
+    return [...fixes, ...reels];
   }
 
-  // Comptes rendus de la semaine : ceux des rendez-vous de l'agenda, et ceux des factures.
+  // Comptes rendus de la semaine affichée, pour les rendez-vous de l'agenda choisi.
   const crs: CR[] = [
-    ...etat.interventions.flatMap((i) => i.compte_rendu.map((t, k) => ({ id: `${i.id}-${k}`, jour: i.jour, heure: i.creneau, titre: i.titre, auteur: i.technicien, texte: t }))),
-    ...etat.boite
-      .filter((d) => d.compte.notes)
-      .map((d) => ({
-        id: d.id,
-        jour: jourLocal(new Date(d.date)),
-        heure: new Date(d.date).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }),
-        titre: d.client.raison_sociale,
-        auteur: "Technicien",
-        texte: d.compte.notes,
-      })),
+    ...(fictif?.blocs ?? []).map(([idx, heure, titre, , texte]) => ({ id: `${agenda}-${idx}-${heure}`, jour: jours[idx], heure, titre, auteur: agenda, texte })),
+    ...suivies.flatMap((i) => i.compte_rendu.map((texte, k) => ({ id: `${i.id}-${k}`, jour: i.jour, heure: i.creneau, titre: i.titre, auteur: i.technicien, texte }))),
   ]
     .filter((c) => c.jour >= debut && c.jour <= fin)
     .sort((a, b) => (a.jour + a.heure < b.jour + b.heure ? -1 : 1));
