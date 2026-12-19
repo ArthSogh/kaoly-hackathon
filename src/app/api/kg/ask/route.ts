@@ -1,15 +1,29 @@
 // Conversational agent over the knowledge graph.
-// The model (Mistral, key in MISTRAL_API_KEY) never sees the whole graph: it calls the five
+// The model (Gemini or Mistral, key in GEMINI_API_KEY or MISTRAL_API_KEY) never sees the whole graph: it calls the five
 // graph tools below, reads the few records they return, then answers in plain French.
 import { getNode, neighbors, resolve, searchMessages, timeline, type KgNode } from "@/lib/kg";
 
 export const maxDuration = 60;
 
-// Tried in order: a plan may not include the larger models (HTTP 403 "tier_not_allowed").
-const MODELS = [process.env.MISTRAL_MODEL, "mistral-large-latest", "mistral-medium-latest", "mistral-small-latest", "open-mistral-nemo"].filter(
-  (m): m is string => Boolean(m),
-);
-let model = 0; // index of the first model this key is allowed to use, kept while the server stays warm
+// Two providers speak the same chat format. Gemini is used when its key is set, else Mistral.
+// Models are tried in order: a free plan may not include the larger ones.
+const list = (...m: (string | undefined)[]) => m.filter((x): x is string => Boolean(x));
+const PROVIDERS = [
+  {
+    name: "gemini",
+    key: process.env.GEMINI_API_KEY,
+    url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+    models: list(process.env.GEMINI_MODEL, "gemini-flash-latest", "gemini-2.5-flash", "gemini-2.0-flash"),
+  },
+  {
+    name: "mistral",
+    key: process.env.MISTRAL_API_KEY,
+    url: "https://api.mistral.ai/v1/chat/completions",
+    models: list(process.env.MISTRAL_MODEL, "mistral-large-latest", "mistral-medium-latest", "mistral-small-latest", "open-mistral-nemo"),
+  },
+];
+type Provider = (typeof PROVIDERS)[number] & { key: string };
+const cursor: Record<string, number> = {}; // first model each key may use, kept while the server stays warm
 const MAX_ROUNDS = 6;
 
 const SYSTEM = `Tu es la mémoire de Brévane Froid & Cuisine, une entreprise de dépannage de froid et de cuisines professionnelles (agences de Paris et de Lyon).
@@ -111,29 +125,30 @@ function runTool(name: string, a: Record<string, unknown>, seen: Seen): unknown 
   }
 }
 
-async function callModel(messages: Message[], key: string, attempt = 0): Promise<Message> {
-  const r = await fetch("https://api.mistral.ai/v1/chat/completions", {
+async function callModel(messages: Message[], p: Provider, attempt = 0): Promise<Message> {
+  const at = cursor[p.name] ?? 0;
+  const r = await fetch(p.url, {
     method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
-    body: JSON.stringify({ model: MODELS[model], messages, tools: TOOLS, tool_choice: "auto", temperature: 0.1, max_tokens: 900 }),
+    headers: { "content-type": "application/json", authorization: `Bearer ${p.key}` },
+    body: JSON.stringify({ model: p.models[at], messages, tools: TOOLS, tool_choice: "auto", temperature: 0.1, max_tokens: 1200 }),
   });
-  // The free plan allows few requests per second: wait and try again.
+  // Free plans allow few requests per second: wait and try again.
   if (r.status === 429 && attempt < 3) {
     await new Promise((done) => setTimeout(done, 1500 * (attempt + 1)));
-    return callModel(messages, key, attempt + 1);
+    return callModel(messages, p, attempt + 1);
   }
-  if ((r.status === 403 || r.status === 404) && model < MODELS.length - 1) {
-    model++;
-    return callModel(messages, key, attempt);
+  if ((r.status === 403 || r.status === 404) && at < p.models.length - 1) {
+    cursor[p.name] = at + 1;
+    return callModel(messages, p, attempt);
   }
-  if (!r.ok) throw new Error(`Mistral ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  if (!r.ok) throw new Error(`${p.name} ${r.status}: ${(await r.text()).slice(0, 200)}`);
   const data = await r.json();
   return data.choices[0].message as Message;
 }
 
 export async function POST(request: Request) {
-  const key = process.env.MISTRAL_API_KEY;
-  if (!key) return Response.json({ error: "MISTRAL_API_KEY n'est pas configurée sur le serveur." }, { status: 503 });
+  const provider = PROVIDERS.find((p): p is Provider => Boolean(p.key));
+  if (!provider) return Response.json({ error: "Aucune clé (GEMINI_API_KEY ou MISTRAL_API_KEY) n'est configurée sur le serveur." }, { status: 503 });
 
   const body = (await request.json().catch(() => ({}))) as { question?: unknown; history?: unknown };
   const question = typeof body.question === "string" ? body.question.trim() : "";
@@ -149,13 +164,13 @@ export async function POST(request: Request) {
 
   try {
     for (let round = 0; round <= MAX_ROUNDS; round++) {
-      const reply = await callModel(messages, key);
+      const reply = await callModel(messages, provider);
       const calls = reply.tool_calls ?? [];
       if (!calls.length || round === MAX_ROUNDS) {
         const answer = (typeof reply.content === "string" ? reply.content : "").trim() || "Je n'ai pas trouvé de réponse dans les fiches.";
         // Records the answer names, so the page can show them on the map.
         const cited = [...seen.values()].filter((n) => answer.includes(n.id) || (n.label.length > 5 && answer.includes(n.label))).slice(0, 8);
-        return Response.json({ answer, cited, steps, model: MODELS[model] });
+        return Response.json({ answer, cited, steps, model: provider.models[cursor[provider.name] ?? 0] });
       }
       messages.push({ role: "assistant", content: reply.content ?? "", tool_calls: calls });
       for (const call of calls) {
@@ -168,7 +183,7 @@ export async function POST(request: Request) {
           result = { error: String(e) };
         }
         steps.push({ tool: call.function.name, args });
-        messages.push({ role: "tool", name: call.function.name, tool_call_id: call.id, content: JSON.stringify(result).slice(0, 12000) });
+        messages.push({ role: "tool", ...(provider.name === "mistral" ? { name: call.function.name } : {}), tool_call_id: call.id, content: JSON.stringify(result).slice(0, 12000) });
       }
     }
     return Response.json({ error: "Pas de réponse." }, { status: 500 });
