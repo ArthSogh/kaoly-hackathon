@@ -24,8 +24,8 @@ const ECRANS: Ecran[] = [
   {
     titre: "Carte des techniciens",
     description: "Position estimée de chaque technicien, retards et trajets entre les sites.",
-    href: null,
-    qui: "Carte (en cours)",
+    href: "/tournee",
+    qui: "Carte",
   },
   {
     titre: "Agenda et revisites",
