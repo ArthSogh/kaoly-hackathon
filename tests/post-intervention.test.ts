@@ -105,10 +105,18 @@ test("site fermé : aucun montant calculé", () => {
 test("sûreté : une pièce non reconnue fait baisser le taux et le contrôle est signalé", () => {
   const client = clients.find((c) => !c.contrat)!;
   const bon = { statut: "terminee_facturable" as const, duree_minutes: 75, pieces: [{ ref: "VEVAP-POL-100", quantite: 1 }], pieces_manquantes: [], notes: "" };
-  const mauvais = { ...bon, pieces_manquantes: ["moteur de ventilateur EC"] };
+  const mauvais = { ...bon, pieces_manquantes: ["Référence inconnue : XYZ-999"] };
   const sBon = traiter({ feedback: bon, client, region: "IDF", catalogue, stock, date, equipementId: "EQ-100040" }).surete;
   const sMauvais = traiter({ feedback: mauvais, client, region: "IDF", catalogue, stock, date, equipementId: "EQ-100040" }).surete;
   assert.equal(sBon.score, 100);
   assert.ok(sMauvais.score < 100);
   assert.equal(sMauvais.controles.find((c) => c.libelle.startsWith("Toutes les pièces"))?.ok, false);
+});
+
+test("sûreté : une pièce à commander ou une absence de 10 min ne font pas baisser le taux", () => {
+  const client = clients.find((c) => !c.contrat)!;
+  const reprise = { statut: "a_revenir" as const, duree_minutes: 40, pieces: [], pieces_manquantes: ["moteur de ventilateur EC"], notes: "" };
+  const absence = { statut: "client_absent" as const, duree_minutes: 10, pieces: [], pieces_manquantes: [], notes: "" };
+  assert.equal(traiter({ feedback: reprise, client, region: "IDF", catalogue, stock, date }).surete.score, 100);
+  assert.equal(traiter({ feedback: absence, client, region: "IDF", catalogue, stock, date }).surete.score, 100);
 });

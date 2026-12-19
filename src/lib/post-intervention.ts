@@ -119,22 +119,30 @@ export type Surete = { score: number; controles: ControleSurete[] };
 
 // Taux de sûreté : part des contrôles déterministes passés. Aide le relecteur, ne remplace pas sa décision.
 export function sureteFacture(feedback: Feedback, contratRaison: string, horsDelai: boolean): Surete {
+  // Seules les références inconnues du catalogue sont une erreur. Une pièce à commander est un cas normal.
+  const inconnues = feedback.pieces_manquantes.filter((x) => x.startsWith("Référence inconnue"));
+  // La durée ne sert à facturer qu'un travail effectué ou une reprise : pas de contrôle pour une absence ou un site fermé.
+  const dureeFacturable = feedback.statut === "terminee_facturable" || feedback.statut === "a_revenir";
   const controles: ControleSurete[] = [
     {
       libelle: "Toutes les pièces reconnues au catalogue",
-      ok: feedback.pieces_manquantes.length === 0,
-      detail: feedback.pieces_manquantes.length ? `Non reconnues : ${feedback.pieces_manquantes.join(", ")}` : "Toutes les références trouvées.",
+      ok: inconnues.length === 0,
+      detail: inconnues.length ? `Non reconnues : ${inconnues.join(", ")}` : "Toutes les références trouvées.",
     },
     {
       libelle: "Quantités plausibles",
       ok: feedback.pieces.every((p) => p.quantite >= 1 && p.quantite <= 5),
       detail: "Entre 1 et 5 unités par pièce.",
     },
-    {
-      libelle: "Durée plausible",
-      ok: feedback.duree_minutes >= 15 && feedback.duree_minutes <= 480,
-      detail: `${feedback.duree_minutes} min sur site (entre 15 min et 8 h).`,
-    },
+    ...(dureeFacturable
+      ? [
+          {
+            libelle: "Durée plausible",
+            ok: feedback.duree_minutes >= 15 && feedback.duree_minutes <= 480,
+            detail: `${feedback.duree_minutes} min sur site (entre 15 min et 8 h).`,
+          },
+        ]
+      : []),
     {
       libelle: "Contrat sans ambiguïté",
       ok: !contratRaison.includes("autre contrat"),
