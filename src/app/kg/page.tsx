@@ -1,267 +1,297 @@
 "use client";
 
-// Explorer for the company knowledge graph: search an entity, see its world, click to travel.
-import { useCallback, useEffect, useState } from "react";
+// Map of the company knowledge graph: filters and search on the left, the graph in the middle,
+// the profile of the clicked node on the right, ready-made views at the bottom.
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { MapEngine, type MapEdge, type MapNode } from "./map-engine";
 
-type KgNode = { id: string; type: string; label: string; site: string | null; date: string | null; props: Record<string, string | number> };
+type KgNode = MapNode & { props: Record<string, string | number> };
 type KgLink = { node: KgNode; rel: string; dir: "out" | "in"; conf: number; note: string | null };
 type World = { center: KgNode; groups: Record<string, { total: number; links: KgLink[] }> };
-type TimelineEvent = { date: string; kind: string; id: string; label: string; props: Record<string, string | number> };
+type GraphMap = { title: string; nodes: MapNode[]; edges: MapEdge[]; capped: boolean };
 
 const TYPES: Record<string, { name: string; plural: string; color: string }> = {
-  client: { name: "Client", plural: "Clients", color: "#0f766e" },
-  equipment: { name: "Machine", plural: "Machines", color: "#1d4ed8" },
+  client: { name: "Client", plural: "Clients", color: "#0d9488" },
+  employee: { name: "Salarié", plural: "Salariés", color: "#e11d48" },
+  equipment: { name: "Machine", plural: "Machines", color: "#3b82f6" },
+  planned_visit: { name: "Visite prévue", plural: "Visites prévues", color: "#f97316" },
   visit: { name: "Intervention", plural: "Interventions", color: "#b45309" },
-  planned_visit: { name: "Visite prévue", plural: "Visites prévues", color: "#c2410c" },
-  invoice: { name: "Facture", plural: "Factures", color: "#15803d" },
-  quote: { name: "Devis", plural: "Devis", color: "#7e22ce" },
-  contract: { name: "Contrat", plural: "Contrats", color: "#0e7490" },
-  employee: { name: "Salarié", plural: "Salariés", color: "#be123c" },
-  part: { name: "Pièce", plural: "Pièces", color: "#4d7c0f" },
-  email: { name: "E-mail", plural: "E-mails", color: "#475569" },
-  teams_message: { name: "Message Teams", plural: "Messages Teams", color: "#4338ca" },
-  warranty_claim: { name: "Garantie", plural: "Garanties", color: "#a16207" },
-  call: { name: "Appel", plural: "Appels", color: "#64748b" },
+  part: { name: "Pièce", plural: "Pièces", color: "#65a30d" },
+  invoice: { name: "Facture", plural: "Factures", color: "#16a34a" },
+  quote: { name: "Devis", plural: "Devis", color: "#9333ea" },
+  contract: { name: "Contrat", plural: "Contrats", color: "#0891b2" },
+  email: { name: "E-mail", plural: "E-mails", color: "#64748b" },
+  teams_message: { name: "Message Teams", plural: "Messages Teams", color: "#6366f1" },
+  warranty_claim: { name: "Garantie", plural: "Garanties", color: "#ca8a04" },
 };
+const COLORS = Object.fromEntries(Object.entries(TYPES).map(([k, v]) => [k, v.color]));
+const SITES = ["Paris", "Lyon", "Commun"];
 
 const FIELDS: Record<string, string> = {
-  contact: "Contact", phone: "Téléphone", email: "E-mail", address: "Adresse", postcode: "Code postal", city: "Ville",
-  segment: "Activité", group: "Enseigne", siret: "SIRET", status: "État", created: "Client depuis", credit_limit: "Encours autorisé (€)",
-  job: "Poste", department: "Service", initials: "Initiales", hired: "Entrée", left: "Sortie", level: "Niveau",
-  kind: "Type", brand: "Marque", model: "Modèle", serial: "N° de série", installed: "Mise en service", room: "Emplacement",
-  refrigerant: "Fluide", charge_kg: "Charge (kg)", last_leak_check: "Dernier contrôle d'étanchéité", sold_by_us: "Vendu par Brévane",
-  requested: "Demande", channel: "Canal", priority: "Priorité", symptom: "Panne signalée", outcome: "Résultat", report: "Compte rendu",
-  onsite_min: "Durée sur place (min)", travel_min: "Trajet (min)", fault_code: "Code panne", report_medium: "Support du rapport",
-  equipment_text: "Machine (texte du bon)", keyed_on: "Saisi le", slot: "Créneau", dispatch_note: "Note du planning",
-  amount_ht: "Montant HT (€)", amount_ttc: "Montant TTC (€)", due: "Échéance", paid: "Payée", paid_on: "Payée le", reminders: "Relances",
-  subject: "Objet", sent: "Envoyé le", answered: "Réponse le", origin: "Origine", plan: "Formule", renewal: "Reconduction",
-  yearly_price: "Prix annuel HT (€)", machines: "Machines couvertes", end: "Fin", last_renewal: "Dernier renouvellement",
-  family: "Famille", buy_price: "Prix d'achat (€)", sell_price: "Prix de vente (€)", stock_paris: "Stock Gennevilliers",
-  stock_lyon: "Stock Vénissieux", reorder_level: "Seuil de réappro", mailbox: "Boîte", sender: "De", to: "À", body: "Message",
-  attachments: "Pièces jointes", channel_: "Canal", text: "Message", maker: "Fabricant", claimed_ht: "Réclamé HT (€)", credit_ht: "Avoir HT (€)",
+  contact: "Contact", phone: "Téléphone", email: "E-mail", address: "Adresse", city: "Ville", segment: "Activité", group: "Enseigne",
+  status: "État", job: "Poste", department: "Service", initials: "Initiales", level: "Niveau", kind: "Type", brand: "Marque",
+  model: "Modèle", room: "Emplacement", refrigerant: "Fluide", installed: "Mise en service", last_leak_check: "Dernier contrôle d'étanchéité",
+  slot: "Créneau", priority: "Priorité", symptom: "Panne signalée", outcome: "Résultat", report: "Compte rendu",
+  equipment_text: "Machine (texte du bon)", dispatch_note: "Note du planning", amount_ttc: "Montant TTC (€)", due: "Échéance",
+  paid: "Payée", reminders: "Relances", subject: "Objet", plan: "Formule", yearly_price: "Prix annuel HT (€)", end: "Fin",
+  sell_price: "Prix de vente (€)", stock_paris: "Stock Gennevilliers", stock_lyon: "Stock Vénissieux", mailbox: "Boîte", sender: "De",
+  body: "Message", text: "Message", maker: "Fabricant", claimed_ht: "Réclamé HT (€)",
 };
 
-const pretty = (v: string | number) => (typeof v === "number" ? v.toLocaleString("fr-FR") : v.replaceAll("_", " "));
-const frDate = (d: string | null) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}${d.length > 10 ? ` ${d.slice(11, 16)}` : ""}` : "");
-const short = (s: string, n = 26) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
-const unpaid = (n: KgNode) => n.type === "invoice" && n.props.paid === "non";
-
-const EXAMPLES = [
-  { text: "Chloé Arnaud (technicienne, Paris)", id: "E050" },
-  { text: "Cantine Hôpital Sud II 77 (client, Paris)", id: "CLI-15898" },
-  { text: "La des Halles Bis 28 (client, Lyon)", id: "411LY1204" },
-  { text: "Visite prévue en attente de pièce", id: "PLAN-2026-0018" },
-  { text: "Dylan Deschamps (initiales DDE, Lyon)", id: "E101" },
+const VIEWS = [
+  { text: "Chloé Arnaud, technicienne à Paris", id: "E050" },
+  { text: "Cantine Hôpital Sud II 77, client à Paris", id: "CLI-15898" },
+  { text: "La des Halles Bis 28, client à Lyon", id: "411LY1204" },
+  { text: "Une visite en attente de pièce", id: "PLAN-2026-0018" },
+  { text: "Dylan Deschamps, initiales DDE à Lyon", id: "E101" },
 ];
 
-const W = 1000, H = 660, CX = W / 2, CY = H / 2;
+const frDate = (d: string | null) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : "");
+const show = (v: string | number) => {
+  if (typeof v === "number") return v.toLocaleString("fr-FR");
+  if (/^\d{4}-\d{2}-\d{2}/.test(v)) return frDate(v);
+  const s = v.replaceAll("_", " ");
+  return s.length > 240 ? `${s.slice(0, 239)}…` : s;
+};
+const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-function layout(world: World) {
-  const items: { link?: KgLink; more?: number; type: string }[] = [];
-  for (const [type, g] of Object.entries(world.groups)) {
-    for (const link of g.links) items.push({ link, type });
-    if (g.total > g.links.length) items.push({ more: g.total - g.links.length, type });
-  }
-  return items.map((it, i) => {
-    const angle = (2 * Math.PI * i) / Math.max(items.length, 1) - Math.PI / 2;
-    const r = items.length > 14 ? [150, 215, 280][i % 3] : 200;
-    const side = Math.cos(angle) > 0.25 ? 1 : Math.cos(angle) < -0.25 ? -1 : 0; // label goes outward
-    return { ...it, side, x: CX + r * 1.15 * Math.cos(angle), y: CY + r * Math.sin(angle) };
-  });
+function toggled<T>(set: Set<T>, value: T) {
+  const next = new Set(set);
+  if (next.has(value)) next.delete(value);
+  else next.add(value);
+  return next;
 }
 
-export default function KnowledgeGraphPage() {
+export default function KnowledgeMapPage() {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const engine = useRef<MapEngine | null>(null);
+  const [graph, setGraph] = useState<GraphMap | null>(null);
+  const [hiddenTypes, setHiddenTypes] = useState(new Set<string>());
+  const [hiddenSites, setHiddenSites] = useState(new Set<string>());
+  const [selected, setSelected] = useState<string | null>(null);
+  const [profile, setProfile] = useState<World | null>(null);
   const [query, setQuery] = useState("");
-  const [hits, setHits] = useState<KgNode[]>([]);
-  const [world, setWorld] = useState<World | null>(null);
-  const [events, setEvents] = useState<TimelineEvent[]>([]);
-  const [trail, setTrail] = useState<KgNode[]>([]);
-  const [busy, setBusy] = useState(false);
+  const [hits, setHits] = useState<MapNode[]>([]);
+  const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
 
-  const open = useCallback(async (id: string) => {
-    setBusy(true);
-    setError("");
-    try {
-      const [w, t] = await Promise.all([
-        fetch(`/api/kg/neighbors?perType=6&id=${encodeURIComponent(id)}`).then((r) => r.json()),
-        fetch(`/api/kg/timeline?id=${encodeURIComponent(id)}`).then((r) => r.json()),
-      ]);
-      if (!w || w.error) throw new Error(w?.error ?? "Introuvable");
-      setWorld(w);
-      setEvents(Array.isArray(t) ? t : []);
-      setTrail((old) => [...old.filter((n) => n.id !== w.center.id), w.center].slice(-6));
-      setHits([]);
-    } catch (e) {
-      setError(`Impossible de charger cette fiche. ${e instanceof Error ? e.message : ""}`);
-    } finally {
-      setBusy(false);
-    }
+  const select = useCallback(async (id: string | null, center = false) => {
+    setSelected(id);
+    setProfile(null);
+    engine.current?.setSelected(id, center);
+    if (!id) return;
+    const w = await fetch(`/api/kg/neighbors?perType=5&id=${encodeURIComponent(id)}`).then((r) => r.json());
+    if (w?.center) setProfile(w);
   }, []);
 
+  const openMap = useCallback(
+    async (id?: string) => {
+      setBusy(true);
+      setError("");
+      try {
+        const g = await fetch(`/api/kg/map${id ? `?id=${encodeURIComponent(id)}` : ""}`).then((r) => r.json());
+        if (!g?.nodes) throw new Error(g?.error ?? "vue introuvable");
+        setGraph(g);
+        setQuery("");
+        setHits([]);
+        engine.current?.setMatches(null);
+        engine.current?.setData(g.nodes, g.edges);
+        select(id ?? null);
+      } catch (e) {
+        setError(`La carte n'a pas pu être chargée (${e instanceof Error ? e.message : "erreur"}).`);
+      } finally {
+        setBusy(false);
+      }
+    },
+    [select],
+  );
+
   useEffect(() => {
+    if (!canvas.current) return;
+    const e = new MapEngine(canvas.current, COLORS, (id) => select(id));
+    engine.current = e;
+    openMap();
+    return () => e.destroy();
+  }, [openMap, select]);
+
+  useEffect(() => engine.current?.setFilters(hiddenTypes, hiddenSites), [hiddenTypes, hiddenSites]);
+  useEffect(() => engine.current?.setPanel(selected ? 360 : 0), [selected]);
+
+  useEffect(() => {
+    const q = query.trim();
     const timer = setTimeout(async () => {
-      if (query.trim().length < 2) return setHits([]);
-      const r = await fetch(`/api/kg/resolve?q=${encodeURIComponent(query)}`).then((x) => x.json());
+      if (q.length < 2) return setHits([]);
+      const r = await fetch(`/api/kg/resolve?q=${encodeURIComponent(q)}`).then((x) => x.json());
       setHits(Array.isArray(r) ? r : []);
-    }, 200);
+    }, 220);
     return () => clearTimeout(timer);
   }, [query]);
 
-  const points = world ? layout(world) : [];
-  const c = world?.center;
+  const onQuery = (text: string) => {
+    setQuery(text);
+    const q = fold(text.trim());
+    engine.current?.setMatches(q.length < 2 || !graph ? null : new Set(graph.nodes.filter((n) => fold(`${n.label} ${n.id}`).includes(q)).map((n) => n.id)));
+  };
+
+  const stats = useMemo(() => {
+    const nodes = graph?.nodes ?? [];
+    const byType: Record<string, number> = {};
+    const bySite: Record<string, number> = {};
+    for (const n of nodes) {
+      byType[n.type] = (byType[n.type] ?? 0) + 1;
+      bySite[n.site ?? "Commun"] = (bySite[n.site ?? "Commun"] ?? 0) + 1;
+    }
+    const visible = new Set(nodes.filter((n) => !hiddenTypes.has(n.type) && !hiddenSites.has(n.site ?? "Commun")).map((n) => n.id));
+    const edges = (graph?.edges ?? []).filter((e) => visible.has(e.s) && visible.has(e.t)).length;
+    return { byType, bySite, nodes: visible.size, allNodes: nodes.length, edges, allEdges: graph?.edges.length ?? 0, ids: new Set(nodes.map((n) => n.id)) };
+  }, [graph, hiddenTypes, hiddenSites]);
+
+  const c = profile?.center;
+  const check = "h-4 w-4 shrink-0 rounded border-slate-300 accent-blue-600";
 
   return (
-    <main className="min-h-screen bg-stone-50 text-stone-900">
-      <header className="border-b border-stone-200 bg-white px-6 py-4">
-        <h1 className="text-xl font-semibold">La mémoire de Brévane</h1>
-        <p className="text-sm text-stone-600">
-          Paris et Lyon réunis : 185 014 fiches et 409 178 liens, construits à partir des 20 exports de l&apos;entreprise.
-        </p>
-        <div className="relative mt-3 max-w-2xl">
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && hits[0] && open(hits[0].id)}
-            placeholder="Un client, un salarié, une pièce, un numéro de facture…"
-            className="w-full rounded-lg border border-stone-300 bg-white px-4 py-3 text-base outline-none focus:border-teal-700"
-            aria-label="Rechercher dans la mémoire de Brévane"
-          />
-          {hits.length > 0 && (
-            <ul className="absolute z-10 mt-1 w-full overflow-hidden rounded-lg border border-stone-200 bg-white shadow-lg">
-              {hits.map((h) => (
-                <li key={h.id}>
-                  <button onClick={() => open(h.id)} className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-stone-100">
-                    <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: TYPES[h.type]?.color }} />
-                    <span className="font-medium">{h.label}</span>
-                    <span className="text-sm text-stone-500">
-                      {TYPES[h.type]?.name}
-                      {h.site ? ` · ${h.site}` : ""}
-                      {h.props.city ? ` · ${h.props.city}` : ""}
-                      {h.props.job ? ` · ${h.props.job}` : ""}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+    <main className="mx-auto flex min-h-full max-w-[1500px] flex-col gap-4 p-5 text-slate-900">
+      <header className="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight">La mémoire de Brévane</h1>
+          <p className="text-sm text-slate-500">Paris et Lyon sur une seule carte : 185 014 fiches et 409 178 liens tirés des 20 exports de l&apos;entreprise.</p>
         </div>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {EXAMPLES.map((ex) => (
-            <button key={ex.id} onClick={() => open(ex.id)} className="rounded-full border border-stone-300 bg-white px-3 py-1.5 text-sm hover:border-teal-700">
-              {ex.text}
-            </button>
-          ))}
-        </div>
+        {graph?.capped && <p className="text-sm text-amber-700">Vous voyez une partie de la carte. Cliquez sur un point pour explorer autour.</p>}
       </header>
 
-      {error && <p className="px-6 py-3 text-red-700">{error}</p>}
-      {!world && !error && (
-        <p className="px-6 py-10 text-stone-600">{busy ? "Chargement…" : "Cherchez un nom ou choisissez un exemple pour voir tout ce que l'entreprise sait à son sujet."}</p>
-      )}
-
-      {world && c && (
-        <div className="grid gap-4 p-4 lg:grid-cols-[1fr_380px]">
-          <section className="rounded-xl border border-stone-200 bg-white">
-            {trail.length > 1 && (
-              <nav className="flex flex-wrap items-center gap-1 border-b border-stone-100 px-4 py-2 text-sm text-stone-500">
-                {trail.map((n, i) => (
-                  <span key={n.id}>
-                    {i > 0 && " → "}
-                    <button onClick={() => open(n.id)} className={i === trail.length - 1 ? "font-medium text-stone-900" : "hover:underline"}>
-                      {short(n.label, 30)}
-                    </button>
-                  </span>
-                ))}
-              </nav>
-            )}
-            <svg viewBox={`-70 0 ${W + 140} ${H}`} className={`w-full ${busy ? "opacity-50" : ""}`} role="img" aria-label={`Liens de ${c.label}`}>
-              {points.map((p, i) => (
-                <line
-                  key={`l${i}`} x1={CX} y1={CY} x2={p.x} y2={p.y}
-                  stroke={p.link && unpaid(p.link.node) ? "#dc2626" : "#a8a29e"}
-                  strokeWidth={1.2}
-                  strokeDasharray={p.link && p.link.conf < 1 ? "5 4" : p.more ? "1 4" : undefined}
-                />
-              ))}
-              {points.map((p, i) => {
-                const t = TYPES[p.type];
-                const n = p.link?.node;
-                return (
-                  <g key={`n${i}`} transform={`translate(${p.x},${p.y})`} onClick={() => n && open(n.id)} className={n ? "cursor-pointer" : ""}>
-                    <title>{n ? `${t?.name} ${n.id}${p.link?.note ? ` — ${p.link.note}` : ""}` : `${p.more} autres ${t?.plural.toLowerCase()}`}</title>
-                    <circle r={n ? 9 : 6} fill={n ? t?.color : "#fff"} stroke={n && unpaid(n) ? "#dc2626" : t?.color} strokeWidth={n && unpaid(n) ? 3 : 1.5} />
-                    <text
-                      x={p.side * 14} y={p.side ? 4 : -14}
-                      textAnchor={p.side > 0 ? "start" : p.side < 0 ? "end" : "middle"} fontSize={11.5} fill="#1c1917"
-                    >
-                      {n ? short(n.label, 24) : `+ ${p.more} ${t?.plural.toLowerCase()}`}
-                      {n && (
-                        <tspan fill="#78716c" fontSize={10}>
-                          {n.date ? ` ${frDate(n.date).slice(0, 10)}` : ""}
-                          {p.link && p.link.conf < 1 ? " · incertain" : ""}
-                          {unpaid(n) ? " · impayée" : ""}
-                        </tspan>
-                      )}
-                    </text>
-                  </g>
-                );
-              })}
-              <circle cx={CX} cy={CY} r={26} fill={TYPES[c.type]?.color} />
-              <text x={CX} y={CY + 44} textAnchor="middle" fontSize={15} fontWeight={600} fill="#1c1917">{short(c.label, 44)}</text>
-              <text x={CX} y={CY + 61} textAnchor="middle" fontSize={11.5} fill="#57534e">{TYPES[c.type]?.name}{c.site ? ` · ${c.site}` : ""}</text>
-            </svg>
-            <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-stone-100 px-4 py-3 text-sm text-stone-600">
-              {Object.entries(world.groups).map(([type, g]) => (
-                <span key={type} className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full" style={{ background: TYPES[type]?.color }} />
-                  {g.total.toLocaleString("fr-FR")} {(g.total > 1 ? TYPES[type]?.plural : TYPES[type]?.name)?.toLowerCase()}
-                </span>
-              ))}
-              <span>— — lien incertain</span>
-              <span className="text-red-700">● facture impayée</span>
-            </div>
-          </section>
-
-          <aside className="flex flex-col gap-4">
-            <section className="rounded-xl border border-stone-200 bg-white p-4">
-              <p className="text-sm text-stone-500">{TYPES[c.type]?.name}{c.site ? ` · ${c.site}` : ""}{c.date ? ` · ${frDate(c.date)}` : ""}</p>
-              <h2 className="text-lg font-semibold">{c.label}</h2>
-              <dl className="mt-3 space-y-1.5 text-sm">
-                {Object.entries(c.props).filter(([k]) => FIELDS[k]).map(([k, v]) => (
-                  <div key={k} className="grid grid-cols-[130px_1fr] gap-2">
-                    <dt className="text-stone-500">{FIELDS[k]}</dt>
-                    <dd className="break-words">{/^\d{4}-\d{2}-\d{2}/.test(String(v)) ? frDate(String(v)) : pretty(v)}</dd>
-                  </div>
-                ))}
-              </dl>
-              {Object.values(world.groups).flatMap((g) => g.links).filter((l) => l.conf < 1 && l.note).slice(0, 2).map((l, i) => (
-                <p key={i} className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
-                  Lien incertain vers {l.node.label} : {l.note}.
-                </p>
-              ))}
-            </section>
-            <section className="rounded-xl border border-stone-200 bg-white p-4">
-              <h2 className="font-semibold">Historique</h2>
-              {events.length === 0 && <p className="mt-2 text-sm text-stone-500">Aucun événement daté.</p>}
-              <ol className="mt-2 max-h-[420px] space-y-2 overflow-y-auto text-sm">
-                {events.map((e, i) => (
-                  <li key={i} className="flex gap-2">
-                    <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ background: TYPES[e.kind]?.color }} />
-                    <button disabled={!e.id} onClick={() => e.id && open(e.id)} className="text-left enabled:hover:underline">
-                      <span className="text-stone-500">{frDate(e.date)} · {TYPES[e.kind]?.name}</span>
-                      <br />
-                      {pretty(e.label)}
-                      {e.kind === "call" && e.props.note ? ` — ${e.props.note}` : ""}
-                      {e.kind === "invoice" ? ` — ${pretty(e.props.amount_ttc ?? "")} € ${e.props.paid === "non" ? "(impayée)" : ""}` : ""}
+      <div className="grid gap-4 lg:grid-cols-[270px_1fr]">
+        <aside className="flex flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="relative">
+            <input
+              value={query}
+              onChange={(e) => onQuery(e.target.value)}
+              placeholder="Chercher sur la carte…"
+              aria-label="Chercher un client, un salarié, une pièce"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[15px] outline-none transition focus:border-blue-500 focus:bg-white"
+            />
+            {hits.length > 0 && (
+              <ul className="mt-2 overflow-hidden rounded-xl border border-slate-200">
+                {hits.slice(0, 6).map((h) => (
+                  <li key={h.id}>
+                    <button onClick={() => (stats.ids.has(h.id) ? select(h.id, true) : openMap(h.id))} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-slate-50">
+                      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: TYPES[h.type]?.color }} />
+                      <span className="truncate">{h.label}</span>
+                      <span className="ml-auto shrink-0 text-xs text-slate-400">{TYPES[h.type]?.name}</span>
                     </button>
                   </li>
                 ))}
-              </ol>
-            </section>
+              </ul>
+            )}
+          </div>
+
+          <fieldset>
+            <legend className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">Type de fiche</legend>
+            {Object.entries(TYPES).filter(([t]) => stats.byType[t]).map(([t, info]) => (
+              <label key={t} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-1 py-1.5 text-[15px] hover:bg-slate-50">
+                <input type="checkbox" className={check} checked={!hiddenTypes.has(t)} onChange={() => setHiddenTypes((s) => toggled(s, t))} />
+                <span className="h-2.5 w-2.5 rounded-sm" style={{ background: info.color }} />
+                {info.plural}
+                <span className="ml-auto tabular-nums text-slate-400">{stats.byType[t]}</span>
+              </label>
+            ))}
+          </fieldset>
+
+          <fieldset>
+            <legend className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">Agence</legend>
+            {SITES.filter((s) => stats.bySite[s]).map((s) => (
+              <label key={s} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-1 py-1.5 text-[15px] hover:bg-slate-50">
+                <input type="checkbox" className={check} checked={!hiddenSites.has(s)} onChange={() => setHiddenSites((x) => toggled(x, s))} />
+                {s === "Commun" ? "Commun aux deux" : s}
+                <span className="ml-auto tabular-nums text-slate-400">{stats.bySite[s]}</span>
+              </label>
+            ))}
+          </fieldset>
+
+          <p className="mt-auto text-xs leading-relaxed text-slate-400">
+            Trait en pointillé : lien incertain. Cercle rouge : facture impayée. Molette pour zoomer, glisser pour déplacer.
+          </p>
+        </aside>
+
+        <section className="relative h-[640px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <canvas ref={canvas} className="h-full w-full cursor-grab touch-none" aria-label="Carte des liens de l'entreprise" />
+          <div className="pointer-events-none absolute left-4 top-4 flex flex-wrap gap-2 text-sm">
+            <span className="rounded-full bg-slate-100 px-3 py-1 font-medium">{graph?.title ?? "Chargement…"}</span>
+            <span className="rounded-full bg-slate-100 px-3 py-1 tabular-nums">{stats.nodes} / {stats.allNodes} fiches</span>
+            <span className="rounded-full bg-slate-100 px-3 py-1 tabular-nums">{stats.edges} / {stats.allEdges} liens</span>
+          </div>
+          <div className="absolute bottom-4 left-4 flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white text-lg shadow-sm">
+            <button onClick={() => engine.current?.zoom(1.35)} className="h-10 w-10 hover:bg-slate-50" aria-label="Zoomer">+</button>
+            <button onClick={() => engine.current?.zoom(1 / 1.35)} className="h-10 w-10 border-t border-slate-200 hover:bg-slate-50" aria-label="Dézoomer">−</button>
+            <button onClick={() => engine.current?.fit()} className="h-10 w-10 border-t border-slate-200 text-sm hover:bg-slate-50" aria-label="Voir toute la carte">⤢</button>
+          </div>
+          {(busy || error) && (
+            <p className={`absolute inset-x-0 top-16 text-center text-sm ${error ? "text-red-700" : "text-slate-500"}`}>{error || "Chargement de la carte…"}</p>
+          )}
+
+          <aside
+            className={`absolute inset-y-0 right-0 w-[360px] max-w-full overflow-y-auto border-l border-slate-200 bg-white p-5 transition-transform duration-300 ease-out ${selected ? "translate-x-0" : "translate-x-full"}`}
+            aria-hidden={!selected}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{c ? `Fiche ${TYPES[c.type]?.name.toLowerCase()}` : "Fiche"}</p>
+              <button onClick={() => select(null)} className="-mr-1 -mt-1 h-8 w-8 rounded-lg text-lg text-slate-500 hover:bg-slate-100" aria-label="Fermer la fiche">×</button>
+            </div>
+            {!c && selected && <p className="mt-4 text-sm text-slate-400">Chargement…</p>}
+            {c && profile && (
+              <>
+                <h2 className="mt-1 flex items-center gap-2 text-lg font-semibold leading-snug">
+                  <span className="h-3 w-3 shrink-0 rounded-sm" style={{ background: TYPES[c.type]?.color }} />
+                  {c.label}
+                </h2>
+                <p className="mt-0.5 text-sm text-slate-500">
+                  {TYPES[c.type]?.name}{c.site ? ` · ${c.site}` : ""}{c.date ? ` · ${frDate(c.date)}` : ""}
+                </p>
+                <button onClick={() => openMap(c.id)} className="mt-3 rounded-lg bg-blue-600 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-blue-700">
+                  Explorer autour de cette fiche
+                </button>
+                <dl className="mt-4 space-y-2 text-sm">
+                  {Object.entries(c.props).filter(([k]) => FIELDS[k]).map(([k, v]) => (
+                    <div key={k}>
+                      <dt className="text-xs text-slate-400">{FIELDS[k]}</dt>
+                      <dd className="break-words">{show(v)}</dd>
+                    </div>
+                  ))}
+                </dl>
+                {Object.entries(profile.groups).map(([type, g]) => (
+                  <div key={type} className="mt-5">
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">{TYPES[type]?.plural} ({g.total.toLocaleString("fr-FR")})</h3>
+                    <ul className="mt-1.5">
+                      {g.links.map((l, i) => (
+                        <li key={`${l.node.id}${i}`}>
+                          <button onClick={() => (stats.ids.has(l.node.id) ? select(l.node.id, true) : openMap(l.node.id))} className="flex w-full items-baseline gap-2 rounded-lg px-1.5 py-1.5 text-left text-sm hover:bg-slate-50">
+                            <span className="h-2.5 w-2.5 shrink-0 translate-y-px rounded-sm" style={{ background: TYPES[type]?.color }} />
+                            <span className="min-w-0 flex-1 truncate">{l.node.label}</span>
+                            <span className="shrink-0 text-xs text-slate-400">{l.conf < 1 ? "incertain" : frDate(l.node.date)}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </>
+            )}
           </aside>
+        </section>
+      </div>
+
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">Vues prêtes</h2>
+        <div className="mt-2.5 flex flex-wrap gap-2">
+          <button onClick={() => openMap()} className="rounded-full bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-700">
+            Vue générale : la semaine du 1er au 5 décembre
+          </button>
+          {VIEWS.map((v) => (
+            <button key={v.id} onClick={() => openMap(v.id)} className="rounded-full border border-slate-200 px-4 py-2 text-sm transition hover:border-blue-500 hover:text-blue-700">
+              {v.text}
+            </button>
+          ))}
         </div>
-      )}
+      </section>
     </main>
   );
 }

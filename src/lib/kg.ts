@@ -145,3 +145,75 @@ export function searchMessages(text: string, entity?: string, limit = 20): KgNod
     .all(...args)
     .map(toNode);
 }
+
+// ---------- map views: a light subgraph to draw (no props) ----------
+export type MapNode = { id: string; type: string; label: string; site: string | null; date: string | null; unpaid?: boolean };
+export type MapEdge = { s: string; t: string; rel: string; conf: number };
+export type GraphMap = { title: string; nodes: MapNode[]; edges: MapEdge[]; capped: boolean };
+
+function light(r: Row): MapNode {
+  const unpaid = r.type === "invoice" && String(r.props).includes('"paid":"non"');
+  return { id: String(r.id), type: String(r.type), label: String(r.label ?? r.id), site: r.site as string | null, date: r.date as string | null, ...(unpaid ? { unpaid } : {}) };
+}
+
+// Van stock links ("carries") tie every technician to dozens of parts and bury the map:
+// they are kept only around the entity the map is centred on.
+function edgesWithin(ids: string[], center = ""): MapEdge[] {
+  return db()
+    .prepare(
+      `SELECT src, dst, rel, conf FROM edges
+       WHERE src IN (SELECT value FROM json_each(?)) AND dst IN (SELECT value FROM json_each(?))
+         AND (rel <> 'carries' OR src = ? OR dst = ?)`,
+    )
+    .all(JSON.stringify(ids), JSON.stringify(ids), center, center)
+    .map((e) => ({ s: String(e.src), t: String(e.dst), rel: String(e.rel), conf: Number(e.conf) }));
+}
+
+/** General view: the live week (1-5 Dec 2026). Every planned visit with its technician, client, machine, part. */
+export function weekMap(): GraphMap {
+  const planned = "SELECT id FROM nodes WHERE type = 'planned_visit'";
+  const nodes = db()
+    .prepare(
+      `SELECT * FROM nodes WHERE type = 'planned_visit'
+       UNION SELECT n.* FROM edges e JOIN nodes n ON n.id = e.dst WHERE e.src IN (${planned})`,
+    )
+    .all()
+    .map(light);
+  return { title: "Semaine du 1er au 5 décembre 2026", nodes, edges: edgesWithin(nodes.map((n) => n.id)), capped: true };
+}
+
+/** Focused view: one entity, its neighbours, and a few neighbours of each neighbour. */
+export function egoMap(id: string, perType = 20, perNeighbour = 4, cap = 420): GraphMap | null {
+  const center = db().prepare("SELECT * FROM nodes WHERE id = ?").get(id);
+  if (!center) return null;
+  const picked = new Map<string, MapNode>([[id, light(center)]]);
+  const hop = (from: string, perKind: number, total: number) => {
+    const rows = db()
+      .prepare(
+        `SELECT n.* FROM edges e JOIN nodes n ON n.id = e.dst WHERE e.src = ?
+         UNION SELECT n.* FROM edges e JOIN nodes n ON n.id = e.src WHERE e.dst = ?
+         ORDER BY date DESC`,
+      )
+      .all(from, from);
+    const seen: Record<string, number> = {};
+    let added = 0;
+    let skipped = 0;
+    for (const r of rows) {
+      const key = String(r.id);
+      if (picked.has(key)) continue;
+      const kind = String(r.type);
+      if ((seen[kind] ?? 0) >= perKind || added >= total || picked.size >= cap) {
+        skipped++;
+        continue;
+      }
+      seen[kind] = (seen[kind] ?? 0) + 1;
+      added++;
+      picked.set(key, light(r));
+    }
+    return skipped;
+  };
+  let skipped = hop(id, perType, cap);
+  for (const n of [...picked.keys()].slice(1)) skipped += hop(n, 2, perNeighbour);
+  const nodes = [...picked.values()];
+  return { title: nodes[0].label, nodes, edges: edgesWithin(nodes.map((n) => n.id), id), capped: skipped > 0 };
+}

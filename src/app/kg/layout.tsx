@@ -5,5 +5,5 @@ import "../globals.css";
 export const metadata = { title: "La mémoire de Brévane" };
 
 export default function KgLayout({ children }: { children: ReactNode }) {
-  return <div className="fixed inset-0 overflow-auto bg-stone-50">{children}</div>;
+  return <div className="fixed inset-0 overflow-auto bg-slate-50">{children}</div>;
 }

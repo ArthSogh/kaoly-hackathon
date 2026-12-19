@@ -1,6 +1,6 @@
 // HTTP face of the knowledge-graph tools. Example: /api/kg/resolve?q=arnaud
 import type { NextRequest } from "next/server";
-import { getNode, neighbors, resolve, searchMessages, timeline } from "@/lib/kg";
+import { egoMap, getNode, neighbors, resolve, searchMessages, timeline, weekMap } from "@/lib/kg";
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ tool: string }> }) {
   const { tool } = await params;
@@ -17,6 +17,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         return Response.json(neighbors(id, Number(p.get("perType") ?? 8)));
       case "timeline":
         return Response.json(timeline(id, p.get("from") ?? "", p.get("to") ?? "9999"));
+      case "map":
+        return Response.json(id ? egoMap(id) : weekMap());
       case "search":
         return Response.json(searchMessages(q, p.get("entity") ?? undefined));
       default:
