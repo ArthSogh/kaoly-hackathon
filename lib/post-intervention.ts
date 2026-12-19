@@ -1,6 +1,7 @@
 // Post-intervention : valide la sortie de l'IA, puis applique les règles en code
 // (facturation, stock, garantie, liste de commande). Rien n'est envoyé à l'extérieur.
 import { devis, type Formule, type PieceUtilisee, type Region, type Statut, type Devis } from "./pricing";
+import { numeroFacture } from "./invoice-template";
 
 export const STATUTS: Statut[] = [
   "terminee_facturable",
@@ -113,10 +114,47 @@ export function reclamationGarantie(feedback: Feedback, client: Client, catalogu
   };
 }
 
+export type ControleSurete = { libelle: string; ok: boolean; detail: string };
+export type Surete = { score: number; controles: ControleSurete[] };
+
+// Taux de sûreté : part des contrôles déterministes passés. Aide le relecteur, ne remplace pas sa décision.
+export function sureteFacture(feedback: Feedback, contratRaison: string, horsDelai: boolean): Surete {
+  const controles: ControleSurete[] = [
+    {
+      libelle: "Toutes les pièces reconnues au catalogue",
+      ok: feedback.pieces_manquantes.length === 0,
+      detail: feedback.pieces_manquantes.length ? `Non reconnues : ${feedback.pieces_manquantes.join(", ")}` : "Toutes les références trouvées.",
+    },
+    {
+      libelle: "Quantités plausibles",
+      ok: feedback.pieces.every((p) => p.quantite >= 1 && p.quantite <= 5),
+      detail: "Entre 1 et 5 unités par pièce.",
+    },
+    {
+      libelle: "Durée plausible",
+      ok: feedback.duree_minutes >= 15 && feedback.duree_minutes <= 480,
+      detail: `${feedback.duree_minutes} min sur site (entre 15 min et 8 h).`,
+    },
+    {
+      libelle: "Contrat sans ambiguïté",
+      ok: !contratRaison.includes("autre contrat"),
+      detail: contratRaison,
+    },
+    {
+      libelle: "Dans le délai de facturation",
+      ok: !horsDelai,
+      detail: horsDelai ? "Plus de six semaines après l'intervention." : "Moins de six semaines après l'intervention.",
+    },
+  ];
+  const ok = controles.filter((c) => c.ok).length;
+  return { score: Math.round((ok / controles.length) * 100), controles };
+}
+
 export type ResultatPostIntervention = {
   feedback: Feedback;
   devis: Devis;
-  facture: { numero: string; client: string; lignes: Devis["lignes"]; total_ht: number; total_ttc: number; statut: string } | null;
+  surete: Surete;
+  facture: { numero: string; date_facture: string; client: string; lignes: Devis["lignes"]; total_ht: number; total_ttc: number; statut: string } | null;
   stock: { changements: ReturnType<typeof consommer>["changements"]; stockApres: Stock };
   listeCommande: ReturnType<typeof listeCommande>;
   garantie: ReturnType<typeof reclamationGarantie>;
@@ -184,7 +222,9 @@ export function traiter(
   const facturable = (feedback.statut === "terminee_facturable" || absent) && !horsDelai;
   const facture = facturable
     ? {
-        numero: `BRV-BROUILLON-${date.toISOString().slice(0, 10)}-${client.client_ref}`,
+        // Un seul numéro, celui qui est imprimé sur la facture. Date = jour de l'intervention.
+        numero: numeroFacture(dateIntervention, client.client_ref),
+        date_facture: dateIntervention.toISOString(),
         client: `${client.raison_sociale}, ${client.adresse}`,
         lignes: d.lignes,
         total_ht: d.total_ht,
@@ -209,6 +249,7 @@ export function traiter(
   return {
     feedback,
     devis: d,
+    surete: sureteFacture(feedback, contrat.raison, horsDelai),
     facture,
     stock: { changements, stockApres },
     listeCommande: listeCommande(changements, feedback, catalogue),

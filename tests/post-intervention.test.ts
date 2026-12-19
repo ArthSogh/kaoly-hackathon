@@ -101,3 +101,14 @@ test("site fermé : aucun montant calculé", () => {
   assert.equal(r.devis.total_ht, 0);
   assert.equal(r.facture, null);
 });
+
+test("sûreté : une pièce non reconnue fait baisser le taux et le contrôle est signalé", () => {
+  const client = clients.find((c) => !c.contrat)!;
+  const bon = { statut: "terminee_facturable" as const, duree_minutes: 75, pieces: [{ ref: "VEVAP-POL-100", quantite: 1 }], pieces_manquantes: [], notes: "" };
+  const mauvais = { ...bon, pieces_manquantes: ["moteur de ventilateur EC"] };
+  const sBon = traiter({ feedback: bon, client, region: "IDF", catalogue, stock, date, equipementId: "EQ-100040" }).surete;
+  const sMauvais = traiter({ feedback: mauvais, client, region: "IDF", catalogue, stock, date, equipementId: "EQ-100040" }).surete;
+  assert.equal(sBon.score, 100);
+  assert.ok(sMauvais.score < 100);
+  assert.equal(sMauvais.controles.find((c) => c.libelle.startsWith("Toutes les pièces"))?.ok, false);
+});

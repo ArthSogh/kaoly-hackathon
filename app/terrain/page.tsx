@@ -4,12 +4,17 @@ import { useEffect, useRef, useState } from "react";
 import clientsJson from "@/demo-data/clients.json";
 import stockJson from "@/demo-data/stock.json";
 import type { ResultatPostIntervention, Stock } from "@/lib/post-intervention";
-import { renderFactureHtml, numeroFacture } from "@/lib/invoice-template";
+import { renderFactureHtml } from "@/lib/invoice-template";
 
 type Reponse = ResultatPostIntervention & {
   client: { client_ref: string; raison_sociale: string; adresse: string; region: string; formule: string | null; contrat_id: string | null };
   localisation: { latitude: number; longitude: number } | null;
+  comprehension: number | null; // compréhension de la dictée, en %, null si texte saisi
+  email: { objet: string; corps: string } | null;
 };
+
+// Couleur d'un score : vert, orange, rouge.
+const couleurScore = (s: number) => (s >= 90 ? "#15803d" : s >= 70 ? "#b45309" : "#b91c1c");
 
 const CLIENTS = clientsJson as { client_ref: string; raison_sociale: string; ville: string; contrat: { formule: string } | null }[];
 const CLE_STOCK = "brevane-stock";
@@ -48,6 +53,10 @@ export default function Terrain() {
   const [visiteRetour, setVisiteRetour] = useState(false);
   const [samedi, setSamedi] = useState(false);
   const [stock, setStock] = useState<Stock>(stockJson as Stock);
+  const [confiance, setConfiance] = useState<number | null>(null); // confiance moyenne de la dictée (0 à 1)
+  const [objet, setObjet] = useState("");
+  const [corps, setCorps] = useState("");
+  const [valide, setValide] = useState(false);
   const reconnaissance = useRef<{ stop: () => void } | null>(null);
 
   useEffect(() => {
@@ -70,8 +79,13 @@ export default function Terrain() {
     r.interimResults = false;
     r.onresult = (e: SpeechEvent) => {
       const morceaux: string[] = [];
-      for (let i = 0; i < e.results.length; i++) morceaux.push(e.results[i][0].transcript);
+      const confs: number[] = [];
+      for (let i = 0; i < e.results.length; i++) {
+        morceaux.push(e.results[i][0].transcript);
+        if (e.results[i][0].confidence > 0) confs.push(e.results[i][0].confidence);
+      }
       setTexte((t) => (t ? t + " " : "") + morceaux.join(" ").trim());
+      if (confs.length) setConfiance(confs.reduce((s, x) => s + x, 0) / confs.length);
     };
     r.onerror = () => setEnregistrement(false);
     r.onend = () => setEnregistrement(false);
@@ -99,6 +113,7 @@ export default function Terrain() {
   async function envoyer() {
     setErreur("");
     setResultat(null);
+    setValide(false);
     if (!texte.trim()) return setErreur("Dictez ou tapez le compte rendu avant d'envoyer.");
     setChargement(true);
     try {
@@ -112,12 +127,15 @@ export default function Terrain() {
           stock,
           visite_de_retour: visiteRetour,
           samedi_ou_astreinte: samedi,
+          confiance_dictee: confiance,
           ...(loc ?? {}),
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Erreur inconnue");
       setResultat(data);
+      setObjet(data.email?.objet ?? "");
+      setCorps(data.email?.corps ?? "");
       // Le stock est mis à jour côté navigateur (prototype : pas de base de données).
       setStock(data.stock.stockApres);
       localStorage.setItem(CLE_STOCK, JSON.stringify(data.stock.stockApres));
@@ -189,7 +207,15 @@ export default function Terrain() {
 
       <label style={{ display: "block", marginTop: 16 }}>
         Compte rendu
-        <textarea value={texte} onChange={(e) => setTexte(e.target.value)} rows={5} style={{ display: "block", width: "100%", padding: 10, marginTop: 4 }} />
+        <textarea
+          value={texte}
+          onChange={(e) => {
+            setTexte(e.target.value);
+            setConfiance(null); // texte modifié à la main : la confiance de la dictée ne s'applique plus
+          }}
+          rows={5}
+          style={{ display: "block", width: "100%", padding: 10, marginTop: 4 }}
+        />
       </label>
 
       <div style={{ display: "flex", gap: 20, marginTop: 12, flexWrap: "wrap" }}>
@@ -209,7 +235,17 @@ export default function Terrain() {
 
       {erreur && <p style={{ color: "crimson", marginTop: 12 }}>{erreur}</p>}
 
-      {resultat && <Resultats r={resultat} />}
+      {resultat && (
+        <Resultats
+          r={resultat}
+          objet={objet}
+          setObjet={setObjet}
+          corps={corps}
+          setCorps={setCorps}
+          valide={valide}
+          setValide={setValide}
+        />
+      )}
 
       <details style={{ marginTop: 32, color: "#555" }}>
         <summary>Stock du prototype</summary>
@@ -224,9 +260,9 @@ export default function Terrain() {
 // Aperçu de la facture dans un nouvel onglet, prêt à imprimer en PDF. Rien n'est envoyé.
 function apercuFacture(r: Reponse) {
   if (!r.facture) return;
-  const date = new Date();
+  const date = new Date(r.facture.date_facture);
   const html = renderFactureHtml({
-    numero: numeroFacture(date, r.client.client_ref),
+    numero: r.facture.numero,
     date,
     client: { raison: r.client.raison_sociale, adresse: r.client.adresse, reference: r.client.client_ref },
     contratId: r.client.contrat_id,
@@ -238,11 +274,63 @@ function apercuFacture(r: Reponse) {
   window.open(url, "_blank");
 }
 
-function Resultats({ r }: { r: Reponse }) {
+// Valide le mail et la facture en un clic : ouvre l'aperçu imprimable et un brouillon dans la messagerie.
+// Rien n'est envoyé : le relecteur joint le PDF et envoie lui-même.
+function validerEtPreparer(r: Reponse, objet: string, corps: string, setValide: (v: boolean) => void) {
+  setValide(true);
+  apercuFacture(r);
+  window.location.href = `mailto:?subject=${encodeURIComponent(objet)}&body=${encodeURIComponent(corps)}`;
+}
+
+function Resultats({
+  r,
+  objet,
+  setObjet,
+  corps,
+  setCorps,
+  valide,
+  setValide,
+}: {
+  r: Reponse;
+  objet: string;
+  setObjet: (v: string) => void;
+  corps: string;
+  setCorps: (v: string) => void;
+  valide: boolean;
+  setValide: (v: boolean) => void;
+}) {
   const sousSeuil = r.stock.changements.filter((c) => c.sous_seuil);
   return (
     <section style={{ marginTop: 24, borderTop: "1px solid #ddd", paddingTop: 16 }}>
       <h2 style={{ fontSize: 18, fontWeight: 500 }}>Résultat</h2>
+
+      <div style={{ display: "flex", gap: 12, flexWrap: "wrap", margin: "8px 0 4px" }}>
+        <div style={{ border: "1px solid #ddd", borderRadius: 8, padding: "8px 12px", minWidth: 220 }}>
+          <div style={{ fontSize: 13, color: "#555" }}>Compréhension du vocal</div>
+          {r.comprehension === null ? (
+            <div style={{ fontSize: 22, color: "#555" }}>Non mesurée</div>
+          ) : (
+            <div style={{ fontSize: 22, fontWeight: 600, color: couleurScore(r.comprehension) }}>{r.comprehension} %</div>
+          )}
+          <div style={{ fontSize: 12, color: "#555" }}>
+            {r.comprehension === null ? "Texte saisi au clavier : pas de score de reconnaissance." : "Confiance de la reconnaissance vocale. Relisez si le score est bas."}
+          </div>
+        </div>
+        <div style={{ border: "1px solid #ddd", borderRadius: 8, padding: "8px 12px", minWidth: 220 }}>
+          <div style={{ fontSize: 13, color: "#555" }}>Sûreté de la facture</div>
+          <div style={{ fontSize: 22, fontWeight: 600, color: couleurScore(r.surete.score) }}>{r.surete.score} %</div>
+          <div style={{ fontSize: 12, color: "#555" }}>
+            {r.surete.controles.filter((c) => c.ok).length} contrôles sur {r.surete.controles.length} passés.
+          </div>
+        </div>
+      </div>
+      <ul style={{ fontSize: 13, margin: "4px 0 0", paddingLeft: 18 }}>
+        {r.surete.controles.map((c) => (
+          <li key={c.libelle} style={{ color: c.ok ? "#15803d" : "#b91c1c" }}>
+            {c.ok ? "OK" : "À vérifier"} : {c.libelle}, <span style={{ color: "#555" }}>{c.detail}</span>
+          </li>
+        ))}
+      </ul>
       <p>
         <strong>Statut :</strong> {r.feedback.statut.replaceAll("_", " ")}, <strong>durée :</strong> {r.feedback.duree_minutes} min, <strong>site :</strong> {r.client.region}
       </p>
@@ -285,6 +373,34 @@ function Resultats({ r }: { r: Reponse }) {
         </div>
       ) : (
         <p style={{ color: "#555" }}>Pas de facture pour ce statut.</p>
+      )}
+
+      {r.facture && r.email && (
+        <div style={{ border: "1px solid #1d4ed8", padding: 12, borderRadius: 8, marginTop: 12 }}>
+          <strong>Mail d&apos;envoi (brouillon, relecture humaine)</strong>
+          <p style={{ fontSize: 13, color: "#555", margin: "4px 0 8px" }}>
+            Relisez, puis validez en un clic : l&apos;aperçu de la facture s&apos;ouvre et le mail part dans votre messagerie avec le texte prérempli.
+            Joignez le PDF et envoyez-le vous-même. Rien n&apos;est envoyé par l&apos;application.
+          </p>
+          <label style={{ display: "block", fontSize: 13 }}>
+            Objet
+            <input value={objet} onChange={(e) => setObjet(e.target.value)} style={{ display: "block", width: "100%", padding: 8, marginTop: 4 }} />
+          </label>
+          <label style={{ display: "block", fontSize: 13, marginTop: 8 }}>
+            Message
+            <textarea value={corps} onChange={(e) => setCorps(e.target.value)} rows={10} style={{ display: "block", width: "100%", padding: 8, marginTop: 4 }} />
+          </label>
+          <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 10, flexWrap: "wrap" }}>
+            <button
+              type="button"
+              onClick={() => validerEtPreparer(r, objet, corps, setValide)}
+              style={{ padding: "10px 16px", background: "#15803d", color: "#fff", border: "none", borderRadius: 6, fontSize: 15 }}
+            >
+              Valider le mail et la facture
+            </button>
+            {valide && <span style={{ color: "#15803d", fontSize: 14 }}>Validé : mail prêt dans votre messagerie, PDF à joindre.</span>}
+          </div>
+        </div>
       )}
 
       <h3 style={{ fontSize: 16, fontWeight: 500, marginTop: 20 }}>Stock</h3>
@@ -342,7 +458,7 @@ function Resultats({ r }: { r: Reponse }) {
 }
 
 // Types minimaux pour l'API de reconnaissance vocale (non typée dans TypeScript par défaut).
-type SpeechEvent = { results: { length: number; [i: number]: { 0: { transcript: string } } } };
+type SpeechEvent = { results: { length: number; [i: number]: { 0: { transcript: string; confidence: number } } } };
 type SpeechRec = {
   lang: string;
   continuous: boolean;

@@ -3,12 +3,13 @@
 // observée dans les données. Les mentions marquées [à compléter] et les mentions légales sont à faire valider.
 import type { Devis, LigneFacture } from "./pricing";
 
+// Coordonnées fictives (hackathon). À remplacer par les vraies données de Brévane.
 export const EMETTEUR = {
   raison: "Brévane Froid & Cuisine SAS",
-  adresse: "[adresse du siège], Gennevilliers",
-  siret: "[SIRET à compléter]",
-  tva_intra: "[TVA intracommunautaire à compléter]",
-  contact: "[téléphone et adresse de facturation à compléter]",
+  adresse: "12 avenue du Froid, 92230 Gennevilliers",
+  siret: "123 456 789 00012",
+  tva_intra: "FR 12 123456789",
+  contact: "01 23 45 67 89, facturation@brevane.example",
 };
 
 export const DELAI_PAIEMENT_JOURS = 45;

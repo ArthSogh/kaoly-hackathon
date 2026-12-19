@@ -4,6 +4,7 @@ import catalogueJson from "@/demo-data/catalogue.json";
 import stockJson from "@/demo-data/stock.json";
 import clientsJson from "@/demo-data/clients.json";
 import { traiter, valider, STATUTS, type Catalogue, type Client, type Stock } from "@/lib/post-intervention";
+import { emailFacture } from "@/lib/email-facture";
 import type { Region } from "@/lib/pricing";
 
 // La clé reste côté serveur : ANTHROPIC_API_KEY dans les variables Vercel.
@@ -75,6 +76,7 @@ export async function POST(req: Request) {
     visite_de_retour?: unknown;
     samedi_ou_astreinte?: unknown;
     equipement_id?: unknown;
+    confiance_dictee?: unknown;
   } | null;
   const transcript = typeof body?.transcript === "string" ? body.transcript.trim() : "";
   if (!transcript || transcript.length > 4000) {
@@ -124,8 +126,28 @@ export async function POST(req: Request) {
     equipementId: typeof body?.equipement_id === "string" ? body.equipement_id : undefined,
   });
 
+  // Compréhension de la dictée : confiance moyenne donnée par le navigateur (0 à 1), null si texte saisi au clavier.
+  const conf = typeof body?.confiance_dictee === "number" ? body.confiance_dictee : null;
+  const comprehension = conf !== null && conf > 0 ? Math.round(Math.min(1, conf) * 100) : null;
+
+  // Brouillon de mail : le technicien ne l'envoie pas, le relecteur valide puis joint la facture.
+  const email = resultat.facture
+    ? emailFacture({
+        numero: resultat.facture.numero,
+        client: cli.raison_sociale,
+        date: new Date(resultat.facture.date_facture),
+        totalHt: resultat.facture.total_ht,
+        totalTtc: resultat.facture.total_ttc,
+        piecesPosees: resultat.feedback.pieces
+          .map((p) => catalogue.find((c) => c.ref === p.ref)?.libelle)
+          .filter((x): x is string => Boolean(x)),
+      })
+    : null;
+
   return NextResponse.json({
     ...resultat,
+    comprehension,
+    email,
     client: {
       client_ref: cli.client_ref,
       raison_sociale: cli.raison_sociale,
