@@ -48,3 +48,27 @@ export async function transcrire(blob: Blob, onProgress?: (pourcent: number) => 
   const texte = Array.isArray(resultat) ? resultat[0]?.text : resultat.text;
   return (texte ?? "").trim();
 }
+
+// Transcription par le serveur (démo sur téléphone) : rien à télécharger. L'audio est converti en WAV 16 kHz
+// mono puis envoyé à Gemini, ou à Mistral en secours.
+export async function transcrireEnLigne(blob: Blob): Promise<string> {
+  const audio = await decoder(blob);
+  const vue = new DataView(new ArrayBuffer(44 + audio.length * 2));
+  const ecrire = (position: number, texte: string) => [...texte].forEach((c, i) => vue.setUint8(position + i, c.charCodeAt(0)));
+  ecrire(0, "RIFF");
+  vue.setUint32(4, 36 + audio.length * 2, true);
+  ecrire(8, "WAVEfmt ");
+  vue.setUint32(16, 16, true);
+  vue.setUint16(20, 1, true); // PCM
+  vue.setUint16(22, 1, true); // mono
+  vue.setUint32(24, 16000, true);
+  vue.setUint32(28, 32000, true);
+  vue.setUint16(32, 2, true);
+  vue.setUint16(34, 16, true);
+  ecrire(36, "data");
+  vue.setUint32(40, audio.length * 2, true);
+  audio.forEach((v, i) => vue.setInt16(44 + i * 2, Math.max(-1, Math.min(1, v)) * 32767, true));
+  const res = await fetch("/api/demo/transcrire", { method: "POST", headers: { "Content-Type": "audio/wav" }, body: vue.buffer });
+  if (!res.ok) throw new Error("Transcription impossible");
+  return ((await res.json()) as { texte: string }).texte;
+}

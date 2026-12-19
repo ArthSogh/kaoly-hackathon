@@ -1,6 +1,6 @@
 // Démo hackathon : un compte rendu (texte) fait agir l'agent sur l'agenda et sur la gestion des factures.
 // Un seul état partagé côté serveur : le téléphone et le PC le voient en même temps.
-// Chaîne : transcription (Whisper, dans le navigateur) -> décision (Claude Haiku, côté serveur,
+// Chaîne : transcription (Whisper, dans le navigateur) -> décision (Gemini ou Mistral, côté serveur,
 // repli par règles si la clé est absente) -> application à l'état partagé.
 // La facturation passe par les règles du gestionnaire (traiter), et les dossiers ont le format de la gestion.
 // Données fictives.
@@ -52,7 +52,7 @@ export type Etat = {
   annulable: Dossier[] | null; // gestion : dossiers avant le dernier nettoyage, pour « Annuler »
 };
 
-// Ce que décide l'agent (Claude Haiku, ou les règles de secours). Le code applique, il ne décide pas.
+// Ce que décide l'agent (Gemini ou Mistral, ou les règles de secours). Le code applique, il ne décide pas.
 export type Decision = {
   message: string;
   question: Question | null; // demander une précision au technicien
@@ -64,7 +64,7 @@ export type Decision = {
   cloturer_revisite: boolean; // la réparation est faite : cocher les tâches, clore, retirer la pièce du stock
   facture: boolean;
 };
-export type Resultat = { message: string; changements: string[]; question: Question | null; source: "claude" | "regles" };
+export type Resultat = { message: string; changements: string[]; question: Question | null; source: "ia" | "regles" };
 
 const CATALOGUE = catalogueJson as Catalogue;
 const STOCK = stockJson as { ref: string; stock_gennevilliers: number; stock_venissieux: number }[];
@@ -302,7 +302,7 @@ export function tachesRevisite(ref: string): string[] {
 const euros = (n: number) => `${n.toFixed(2).replace(".", ",")} €`;
 
 // Applique une décision à l'état partagé. Retourne le nouvel état et ce qui doit apparaître à l'écran.
-export function appliquer(etat: Etat, texte: string, decision: Decision, source: "claude" | "regles", reponse?: string): { etat: Etat; resultat: Resultat } {
+export function appliquer(etat: Etat, texte: string, decision: Decision, source: "ia" | "regles", reponse?: string): { etat: Etat; resultat: Resultat } {
   const aucun: Resultat = { message: decision.message, changements: [], question: null, source };
 
   // Question : on la pose et on attend la réponse du technicien.
