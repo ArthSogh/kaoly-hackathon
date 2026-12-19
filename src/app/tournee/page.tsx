@@ -25,7 +25,7 @@ import {
 import { CONTOUR_IDF_APPROX, COORDS_VILLES, cheminContour, creerVue } from "@/lib/tournee-geo";
 
 type Client = { client_ref: string; raison_sociale: string; ville: string };
-type Technicien = { id: string; nom: string; libelle: string; secteur: string };
+type Technicien = { id: string; nom: string; secteur: string };
 
 const CLIENTS = clientsJson as Client[];
 const TECHNICIENS = techniciensJson as Technicien[];
