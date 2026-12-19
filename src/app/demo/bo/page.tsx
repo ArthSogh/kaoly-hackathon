@@ -283,14 +283,20 @@ export default function BackOffice() {
   useEffect(() => {
     if (!etat) return;
     // Factures apparues depuis le dernier état : elles auront leur propre animation, après celle du compte rendu.
-    const nouvellesFactures = facturesConnues.current ? etat.boite.filter((b) => !facturesConnues.current!.has(b.id)) : [];
+    let nouvellesFactures = facturesConnues.current ? etat.boite.filter((b) => !facturesConnues.current!.has(b.id)) : [];
     facturesConnues.current = new Set(etat.boite.map((b) => b.id));
     const n = etat.recu?.n ?? 0;
     const premier = vu.current === null;
     if (n === vu.current) return;
     vu.current = n;
     const recu = etat.recu;
-    if (premier || !recu) return;
+    // Arrivée depuis le téléphone (?recu=1) : le compte rendu est déjà appliqué, on rejoue quand même son arrivée.
+    const depuisTelephone = premier && new URLSearchParams(window.location.search).has("recu");
+    if ((premier && !depuisTelephone) || !recu) return;
+    if (depuisTelephone) {
+      window.history.replaceState(null, "", window.location.pathname); // pas de nouvelle animation si on recharge la page
+      nouvellesFactures = etat.boite.filter((b) => b.id === recu.clos && !b.envoi);
+    }
     // Attend que l'agenda demandé soit affiché, puis retrouve l'élément visé.
     const viser = async (jour: string, selecteur: string) => {
       setAgenda(CEDRIC);

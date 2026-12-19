@@ -125,6 +125,10 @@ export default function Telephone() {
       if (suite === null || suite.choix.length === 0) setTexte("");
       setPhase(suite ? "" : "envoye");
       if (suite === null) dicte.current = false;
+      // Compte rendu appliqué : on laisse lire le résultat, puis on ouvre l'agenda, qui rejoue l'arrivée du compte rendu.
+      if (suite === null && (data.resultat as Resultat).changements.length > 0) {
+        setTimeout(() => window.location.assign("/demo/bo?recu=1"), 3500);
+      }
     } catch (e) {
       setPhase("");
       setErreur(e instanceof Error ? e.message : "Erreur");
@@ -282,6 +286,7 @@ export default function Telephone() {
               <li key={c}>{c}</li>
             ))}
           </ul>
+          {resultat.changements.length > 0 && <p style={{ margin: "10px 0 0", fontSize: 13, color: "#256b48" }}>Ouverture de l&apos;agenda…</p>}
         </section>
       )}
 
