@@ -23,6 +23,7 @@ const PROVIDERS = [
   },
 ];
 type Provider = (typeof PROVIDERS)[number] & { key: string };
+const resting: Record<string, number> = {}; // model -> time until which it is skipped after an overload or a timeout
 const cursor: Record<string, number> = {}; // first model each key may use, kept while the server stays warm
 const MAX_ROUNDS = 6;
 
@@ -129,19 +130,21 @@ async function callModel(messages: Message[], p: Provider, trace: string[]): Pro
   let last = "no model answered";
   // Start at the first model this key may use; on overload or timeout, try the next one for this call only.
   for (let at = cursor[p.name] ?? 0; at < p.models.length; at++) {
+    if ((resting[p.models[at]] ?? 0) > Date.now() && at < p.models.length - 1) continue;
     for (let attempt = 0; attempt < 2; attempt++) {
       const started = Date.now();
       let r: Response;
       try {
         r = await fetch(p.url, {
           method: "POST",
-          signal: AbortSignal.timeout(20000),
+          signal: AbortSignal.timeout(12000),
           headers: { "content-type": "application/json", authorization: `Bearer ${p.key}` },
           body: JSON.stringify({ model: p.models[at], messages, tools: TOOLS, tool_choice: "auto", temperature: 0.1, max_tokens: 1200 }),
         });
       } catch {
         trace.push(`${p.models[at]} no answer after ${Date.now() - started}ms`);
         last = `${p.name}: pas de réponse du modèle`;
+        resting[p.models[at]] = Date.now() + 300000;
         break;
       }
       trace.push(`${p.models[at]} ${r.status} ${Date.now() - started}ms`);
@@ -157,7 +160,10 @@ async function callModel(messages: Message[], p: Provider, trace: string[]): Pro
         await new Promise((done) => setTimeout(done, 2000));
         continue;
       }
-      if (r.status === 429 || r.status >= 500) break;
+      if (r.status === 429 || r.status >= 500) {
+        resting[p.models[at]] = Date.now() + 120000;
+        break;
+      }
       throw new Error(last); // a request error will not improve with another model
     }
   }
