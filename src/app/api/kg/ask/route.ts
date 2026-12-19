@@ -11,7 +11,7 @@ const list = (...m: (string | undefined)[]) => m.filter((x): x is string => Bool
 const PROVIDERS = [
   {
     name: "gemini",
-    key: process.env.GEMINI_API_KEY,
+    key: process.env.GEMINI_API_KEY ?? process.env.GOOGLE_API_KEY ?? process.env.GOOGLE_GENERATIVE_AI_API_KEY,
     url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
     models: list(process.env.GEMINI_MODEL, "gemini-flash-latest", "gemini-2.5-flash", "gemini-2.0-flash"),
   },
@@ -144,6 +144,12 @@ async function callModel(messages: Message[], p: Provider, attempt = 0): Promise
   if (!r.ok) throw new Error(`${p.name} ${r.status}: ${(await r.text()).slice(0, 200)}`);
   const data = await r.json();
   return data.choices[0].message as Message;
+}
+
+/** Which providers have a key on this server. Names only, never the values. */
+export async function GET() {
+  const names = Object.keys(process.env).filter((k) => /GEMINI|GOOGLE|MISTRAL/i.test(k));
+  return Response.json({ providers: PROVIDERS.map((p) => ({ name: p.name, ready: Boolean(p.key) })), variables: names });
 }
 
 export async function POST(request: Request) {
