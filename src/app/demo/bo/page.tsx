@@ -171,6 +171,7 @@ function bloc(key: string, creneau: string, duree: number, titre: string, sous: 
   return (
     <div
       key={key}
+      className="rdv"
       data-cle={key}
       title={`${creneau} | ${titre}`}
       role="button"
@@ -200,7 +201,6 @@ function bloc(key: string, creneau: string, duree: number, titre: string, sous: 
         fontSize: 10,
         lineHeight: 1.25,
         background: nouveau ? "#fef08a" : fond,
-        transition: "background 0.6s",
         cursor: "pointer",
         outline: sel.choisi ? "2px solid #146aff" : "none",
       }}
@@ -218,11 +218,15 @@ function bloc(key: string, creneau: string, duree: number, titre: string, sous: 
 // Grille horaire fixe : une colonne par jour (lundi à dimanche), une ligne par heure.
 function Grille({ jours, contenu }: { jours: string[]; contenu: (index: number, jour: string) => ReactNode }) {
   const heures = Array.from({ length: HEURE_FIN - HEURE_DEBUT }, (_, i) => HEURE_DEBUT + i);
+  const maintenant = new Date();
+  const aujourdhui = jourLocal(maintenant);
+  // Position du trait « maintenant » dans la grille, en pixels.
+  const trait = ((maintenant.getHours() - HEURE_DEBUT) * 60 + maintenant.getMinutes()) * (PAS / 60);
   return (
     <div style={{ display: "grid", gridTemplateColumns: `40px repeat(7, minmax(0, 1fr))`, gap: 0 }}>
       <div />
       {jours.map((jour) => (
-        <div key={jour} data-entete={jour} style={{ fontWeight: 600, fontSize: 12, textAlign: "center", padding: "4px 0", borderBottom: "1px solid #e5e8ed" }}>
+        <div key={jour} data-entete={jour} style={{ fontWeight: 600, fontSize: 12, textAlign: "center", padding: "4px 0", borderBottom: "1px solid #e5e8ed", color: jour === aujourdhui ? "#146aff" : undefined, background: jour === aujourdhui ? "#eef4ff" : undefined }}>
           {JOUR_COURT(jour)}
         </div>
       ))}
@@ -234,11 +238,14 @@ function Grille({ jours, contenu }: { jours: string[]; contenu: (index: number, 
         ))}
       </div>
       {jours.map((jour, index) => (
-        <div key={jour} style={{ position: "relative", height: HAUTEUR_GRILLE, borderLeft: "1px solid #f0f2f5" }}>
+        <div key={jour} style={{ position: "relative", height: HAUTEUR_GRILLE, borderLeft: "1px solid #f0f2f5", background: jour === aujourdhui ? "#f3f7ff" : undefined }}>
           {heures.map((h) => (
             <div key={h} style={{ position: "absolute", top: (h - HEURE_DEBUT) * PAS, left: 0, right: 0, borderTop: "1px solid #f0f2f5" }} />
           ))}
           {contenu(index, jour)}
+          {jour === aujourdhui && trait >= 0 && trait <= HAUTEUR_GRILLE && (
+            <div aria-hidden="true" className="maintenant" style={{ top: trait }} />
+          )}
         </div>
       ))}
     </div>
@@ -352,7 +359,7 @@ export default function BackOffice() {
     const data = await res.json();
     connus.current = null;
     setEtat(data.etat as Etat);
-    setMessage("Démo réinitialisée : seules les données fictives sont conservées.");
+    setMessage("Démo réinitialisée.");
   }
 
   async function action(id: string, type: ActionFacture, brouillon?: Brouillon) {
@@ -483,7 +490,10 @@ export default function BackOffice() {
               →
             </button>
           </div>
-          <Grille jours={jours} contenu={contenuJour} />
+          {/* La clé relance la transition à chaque changement de semaine ou de technicien. */}
+          <div key={`${agenda}-${debut}`} className="glisse">
+            <Grille jours={jours} contenu={contenuJour} />
+          </div>
           <ul aria-label="Légende" style={{ display: "flex", flexWrap: "wrap", gap: 16, listStyle: "none", margin: "12px 0 0", padding: 0, fontSize: 12 }}>
             {Object.values(STATUTS).map((st) => (
               <li key={st.nom} style={{ display: "flex", alignItems: "center", gap: 6 }}>
@@ -498,7 +508,7 @@ export default function BackOffice() {
           <h2 style={{ fontSize: 16, marginTop: 0 }}>Compte rendu</h2>
           {affiches.length === 0 && (
             <p style={{ color: "#6b7280", fontSize: 13 }}>
-              {survole ? "Pas encore de compte rendu pour cette intervention." : "Survolez ou cliquez une intervention pour lire son compte rendu."}
+              {survole ? "Pas encore de compte rendu pour cette intervention." : "Aucune intervention sélectionnée."}
             </p>
           )}
           {affiches.map((c) => (

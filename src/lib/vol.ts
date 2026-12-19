@@ -2,6 +2,25 @@
 // dans l'agenda, qui clignote à l'arrivée.
 const attendre = (ms: number) => new Promise((fini) => setTimeout(fini, ms));
 
+// Écrit le texte lettre par lettre, en 2,8 secondes au plus. Calé sur l'horloge : un onglet ralenti rattrape son retard.
+async function ecrire(corps: { texte: string; ligne: HTMLElement }[]): Promise<void> {
+  const total = corps.reduce((somme, c) => somme + c.texte.length, 0);
+  const duree = Math.min(2800, total * 22);
+  const debut = Date.now();
+  let avance = 0;
+  while (avance < total) {
+    await attendre(30);
+    avance = Math.min(total, Math.ceil(((Date.now() - debut) / duree) * total));
+    let reste = avance;
+    for (const c of corps) {
+      const n = Math.max(0, Math.min(c.texte.length, reste));
+      reste -= c.texte.length;
+      const enCours = n > 0 && n < c.texte.length;
+      c.ligne.textContent = c.texte.slice(0, n) + (enCours ? "▍" : "");
+    }
+  }
+}
+
 export async function envolerFiche(p: {
   depart: Element;
   cible: HTMLElement;
@@ -42,15 +61,18 @@ export async function envolerFiche(p: {
     ligne.textContent = texte;
     Object.assign(ligne.style, style);
     fiche.appendChild(ligne);
+    return ligne;
   };
   ajouter(p.surtitre, { color: p.couleur, fontWeight: "700", fontSize: "11px", textTransform: "uppercase" });
   ajouter(p.titre, { fontWeight: "600", fontSize: "14px", margin: "2px 0 6px" });
-  p.lignes.slice(0, 6).forEach((l) => ajouter(l, {}));
+  // Les lignes sont vides à l'apparition, puis s'écrivent une à une.
+  const corps = p.lignes.slice(0, 6).map((texte) => ({ texte, ligne: ajouter(calme ? texte : "", { minHeight: "1.45em" }) }));
   document.body.appendChild(fiche);
 
   try {
     await fiche.animate([{ opacity: 0, transform: "translateX(60px) scale(0.9)" }, { opacity: 1, transform: "none" }], { duration: 400, easing: "cubic-bezier(.2,.9,.3,1.2)" }).finished;
-    await attendre(1900);
+    if (!calme) await ecrire(corps);
+    await attendre(calme ? 1900 : 900);
     if (!calme) {
       const de = fiche.getBoundingClientRect();
       const vers = p.cible.getBoundingClientRect();

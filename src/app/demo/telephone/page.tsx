@@ -40,8 +40,63 @@ function AsTuPrecise({ texte }: { texte: string }) {
   );
 }
 
+// Où en est le compte rendu : transcription, puis analyse, puis envoi confirmé.
+type Phase = "" | "transcription" | "analyse" | "envoye";
+const PHASES: { cle: Phase; nom: string }[] = [
+  { cle: "transcription", nom: "Transcription" },
+  { cle: "analyse", nom: "Analyse" },
+  { cle: "envoye", nom: "Envoyé" },
+];
+
+function Etapes({ phase, voix }: { phase: Phase; voix: boolean }) {
+  // Un compte rendu écrit au clavier n'a pas d'étape de transcription.
+  const phases = voix || phase === "transcription" ? PHASES : PHASES.slice(1);
+  const rang = phases.findIndex((p) => p.cle === phase);
+  return (
+    <ol aria-live="polite" className="etapes">
+      {phases.map((p, i) => {
+        const fait = i < rang || phase === "envoye";
+        return (
+          <li key={p.cle} className={fait ? "fait" : i === rang ? "actif" : ""}>
+            <span aria-hidden="true">{fait ? "✓" : ""}</span>
+            {p.nom}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+// Fait battre le bouton micro au rythme de la voix (variable CSS --voix, de 0 à 1). Retourne l'arrêt.
+function ecouter(flux: MediaStream, bouton: HTMLElement | null): () => void {
+  if (!bouton || typeof AudioContext === "undefined") return () => {};
+  const contexte = new AudioContext();
+  void contexte.resume(); // Safari le crée parfois en pause
+  const analyseur = contexte.createAnalyser();
+  analyseur.fftSize = 512;
+  contexte.createMediaStreamSource(flux).connect(analyseur);
+  const onde = new Uint8Array(analyseur.fftSize);
+  let image = 0;
+  const battre = () => {
+    analyseur.getByteTimeDomainData(onde);
+    const force = Math.sqrt(onde.reduce((somme, v) => somme + (v - 128) ** 2, 0) / onde.length) / 40;
+    bouton.style.setProperty("--voix", String(Math.min(1, force)));
+    image = requestAnimationFrame(battre);
+  };
+  battre();
+  return () => {
+    cancelAnimationFrame(image);
+    bouton.style.removeProperty("--voix");
+    void contexte.close();
+  };
+}
+
 export default function Telephone() {
 
+  const [phase, setPhase] = useState<Phase>("");
+  const micro = useRef<HTMLButtonElement>(null);
+  const dicte = useRef(false); // le texte en cours vient-il du micro ?
+  const [voix, setVoix] = useState(false);
   const [texte, setTexte] = useState("");
   const [enCours, setEnCours] = useState(false);
   const [enregistrement, setEnregistrement] = useState(false);
@@ -53,6 +108,8 @@ export default function Telephone() {
 
   async function envoyer(corps: Record<string, unknown>) {
     setEnCours(true);
+    setPhase("analyse");
+    setVoix(dicte.current);
     setErreur("");
     try {
       const res = await fetch("/api/demo/evenement", {
@@ -66,7 +123,10 @@ export default function Telephone() {
       setQuestion((data.resultat as Resultat).question);
       const suite = (data.resultat as Resultat).question;
       if (suite === null || suite.choix.length === 0) setTexte("");
+      setPhase(suite ? "" : "envoye");
+      if (suite === null) dicte.current = false;
     } catch (e) {
+      setPhase("");
       setErreur(e instanceof Error ? e.message : "Erreur");
     } finally {
       setEnCours(false);
@@ -88,18 +148,25 @@ export default function Telephone() {
     setErreur("");
     morceaux.current = [];
     const r = new MediaRecorder(flux);
+    const taire = ecouter(flux, micro.current);
+    setPhase("");
+    setResultat(null);
     r.ondataavailable = (e) => morceaux.current.push(e.data);
     r.onstop = async () => {
+      taire();
       flux.getTracks().forEach((t) => t.stop());
       const blob = new Blob(morceaux.current, { type: r.mimeType });
       setEnCours(true);
+      setPhase("transcription");
       try {
         const { transcrireEnLigne } = await import("@/lib/dictee");
         const t = await transcrireEnLigne(blob);
+        dicte.current = true;
         setTexte((avant) => (avant ? `${avant} ${t}` : t));
       } catch {
         setErreur("Transcription impossible : écrivez le compte rendu.");
       } finally {
+        setPhase("");
         setEnCours(false);
       }
     };
@@ -123,7 +190,6 @@ export default function Telephone() {
   return (
     <main style={{ maxWidth: 480, margin: "0 auto", padding: 16, color: "#1e2939" }}>
       <h1 style={{ fontSize: 22, marginBottom: 4 }}>Bonjour Cédric</h1>
-      <p style={{ color: "#6b7280", fontSize: 13, marginTop: 0 }}>Données fictives. Dictez ce qui s&apos;est passé, l&apos;agent s&apos;occupe du reste.</p>
 
       {question && question.choix.length === 0 && (
         <section style={{ border: "1px solid #b7791f", background: "#fdf3dc", borderRadius: 14, padding: 14, margin: "8px 0 12px" }}>
@@ -146,13 +212,29 @@ export default function Telephone() {
 
       {(!question || question.choix.length === 0) && (
         <>
-          <button
-            type="button"
-            onClick={enregistrement ? arreter : demarrer}
-            style={{ ...BOUTON, background: enregistrement ? "#e40014" : "#146aff", color: "#fff", marginBottom: 10 }}
-          >
-            {enregistrement ? "Arrêter l'enregistrement" : question ? "Dicter les précisions" : "Dicter le compte rendu"}
-          </button>
+          <div className="micro-zone">
+            <button
+              ref={micro}
+              type="button"
+              className={enregistrement ? "micro ecoute" : "micro"}
+              disabled={enCours}
+              onClick={enregistrement ? arreter : demarrer}
+              aria-label={enregistrement ? "Arrêter l'enregistrement" : question ? "Dicter les précisions" : "Dicter le compte rendu"}
+            >
+              {enregistrement ? (
+                <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <rect x="6" y="6" width="12" height="12" rx="2.5" />
+                </svg>
+              ) : (
+                <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                  <rect x="9" y="3" width="6" height="11" rx="3" />
+                  <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+                </svg>
+              )}
+            </button>
+            <span>{enregistrement ? "J'écoute… touchez pour arrêter" : question ? "Dicter les précisions" : "Dicter le compte rendu"}</span>
+          </div>
+          {phase !== "" && <Etapes phase={phase} voix={voix} />}
           <textarea
             value={texte}
             onChange={(e) => setTexte(e.target.value)}
@@ -190,6 +272,8 @@ export default function Telephone() {
         </section>
       )}
 
+      {question && question.choix.length > 0 && phase !== "" && <Etapes phase={phase} voix={voix} />}
+
       {resultat && !question && (
         <section style={{ border: "1px solid #2f855a", background: "#e3f4ea", borderRadius: 14, padding: 14, marginTop: 12 }}>
           <strong>{resultat.message}</strong>
@@ -198,7 +282,6 @@ export default function Telephone() {
               <li key={c}>{c}</li>
             ))}
           </ul>
-          <p style={{ fontSize: 12, color: "#6b7280", marginBottom: 0 }}>Regardez l&apos;agenda sur le PC.</p>
         </section>
       )}
 

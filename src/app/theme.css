@@ -249,3 +249,164 @@ body:has(.entete-demo) {
 .entete.entete-demo {
   justify-content: flex-start;
 }
+
+/* Téléphone : grand bouton micro qui bat avec la voix (--voix), puis les trois étapes. */
+.micro-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 36px 0 20px;
+  font-weight: 600;
+  font-size: 15px;
+}
+.micro {
+  display: grid;
+  place-items: center;
+  width: 120px;
+  height: 120px;
+  border: none;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 16px 32px -12px rgba(20, 106, 255, 0.6);
+}
+.micro:disabled {
+  opacity: 0.5;
+}
+.micro.ecoute {
+  background: #e40014;
+  transform: scale(calc(1 + var(--voix, 0) * 0.12));
+  box-shadow: 0 0 0 calc(8px + var(--voix, 0) * 26px) rgba(228, 0, 20, 0.16);
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+.etapes {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  font-size: 13px;
+  color: #9ca3af;
+}
+.etapes li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.etapes span {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.etapes .actif {
+  color: var(--foreground);
+}
+.etapes .actif span {
+  border-color: var(--accent) transparent var(--accent) var(--accent);
+  animation: tourne 0.8s linear infinite;
+}
+.etapes .fait {
+  color: #15803d;
+}
+.etapes .fait span {
+  background: #15803d;
+  border-color: #15803d;
+  color: #fff;
+  animation: eclot 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.6);
+}
+@keyframes tourne {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes eclot {
+  from {
+    transform: scale(0.3);
+  }
+}
+
+/* Factures : menu des actions secondaires. */
+.menu {
+  position: relative;
+}
+.menu-liste {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 240px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 16px 32px -12px rgba(30, 41, 57, 0.25);
+}
+.menu-liste button {
+  border: none;
+  background: none;
+  padding: 8px 12px;
+  text-align: left;
+  font-size: 13px;
+  cursor: pointer;
+}
+.menu-liste button:hover {
+  background: #f0f2f5;
+}
+
+/* Agenda : bloc qui se soulève, trait de l'heure, transition de semaine. */
+.rdv {
+  transition: background 0.6s, transform 0.18s, box-shadow 0.18s;
+}
+.rdv:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 16px -8px rgba(30, 41, 57, 0.45);
+  z-index: 2;
+}
+.maintenant {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: #e40014;
+  z-index: 3;
+  pointer-events: none;
+}
+.maintenant::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #e40014;
+}
+.glisse {
+  animation: glisse 0.3s ease-out;
+}
+@keyframes glisse {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glisse,
+  .etapes span {
+    animation: none !important;
+  }
+  .rdv:hover,
+  .micro.ecoute {
+    transform: none;
+  }
+}

@@ -72,6 +72,7 @@ export default function GestionFactures({
   const [saisi, setSaisi] = useState<Brouillon | null>(null);
   const [message, setMessage] = useState("");
   const [urlMail, setUrlMail] = useState(""); // script Google d'envoi (docs/envoi-mail.gs), gardé dans ce navigateur
+  const [menu, setMenu] = useState(false);
   const [envoiEnCours, setEnvoiEnCours] = useState(false);
   useEffect(() => setUrlMail(localStorage.getItem("mail-webhook") ?? ""), []);
   function configurerEnvoi() {
@@ -216,28 +217,52 @@ export default function GestionFactures({
   return (
     <div style={{ display: "flex", height: hauteurPx, overflow: "hidden", margin: 0, border: "1px solid #e5e8ed", borderRadius: 14, background: "#fff" }}>
       <section style={{ width: "56%", height: hauteurPx, overflowY: "auto", overflowX: "auto", padding: "16px 14px", boxSizing: "border-box" }}>
-        <h1 style={{ fontSize: 20, fontWeight: 500, marginTop: 0 }}>Gestion des factures</h1>
-        <p style={{ color: "#6b7280", fontSize: 13, marginTop: 4 }}>
-          Une ligne = une intervention. Survolez une ligne pour voir sa facture, survolez le nom du site pour voir le mail, cliquez pour modifier tous les champs.
-        </p>
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 10 }}>
-          <button type="button" onClick={() => onAction("", "nettoyer_tout")} style={{ padding: "4px 10px", background: "#fff", color: "#e40014", border: "1px solid #f1b5b5", borderRadius: 999, fontSize: 11, cursor: "pointer" }}>
-            Nettoyer tout
-          </button>
-          <button type="button" onClick={() => onAction("", "nettoyer_payees")} style={{ padding: "4px 10px", background: "#fff", color: "#4d5761", border: "1px solid #e5e8ed", borderRadius: 999, fontSize: 11, cursor: "pointer" }}>
-            Nettoyer les payées
-          </button>
-          <button type="button" onClick={() => onAction("", "nettoyer_payees_relancees")} style={{ padding: "4px 10px", background: "#fff", color: "#4d5761", border: "1px solid #e5e8ed", borderRadius: 999, fontSize: 11, cursor: "pointer" }}>
-            Nettoyer les payées et relancées
-          </button>
-          <button type="button" onClick={configurerEnvoi} style={{ padding: "4px 10px", background: "#fff", color: "#146aff", border: "1px solid #146aff", borderRadius: 999, fontSize: 11, cursor: "pointer" }}>
-            {urlMail ? "Envoi réel activé" : "Configurer l'envoi des mails"}
-          </button>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <h1 style={{ fontSize: 20, fontWeight: 500, margin: 0, marginRight: "auto" }}>Gestion des factures</h1>
           {annulable && (
             <button type="button" onClick={() => onAction("", "annuler")} style={{ padding: "4px 10px", background: "#146aff", color: "#fff", border: "none", borderRadius: 999, fontSize: 11, cursor: "pointer" }}>
               Annuler
             </button>
           )}
+          <div
+            className="menu"
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node)) setMenu(false);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setMenu(false);
+            }}
+          >
+            <button type="button" aria-label="Autres actions" aria-expanded={menu} onClick={() => setMenu(!menu)} style={{ width: 34, height: 30, background: "#fff", border: "1px solid #e5e8ed", cursor: "pointer", fontSize: 16 }}>
+              ⋯
+            </button>
+            {menu && (
+              <div className="menu-liste">
+                {(
+                  [
+                    ["Nettoyer les payées", () => onAction("", "nettoyer_payees")],
+                    ["Nettoyer les payées et relancées", () => onAction("", "nettoyer_payees_relancees")],
+                    ["Nettoyer tout", () => onAction("", "nettoyer_tout")],
+                    [urlMail ? "Envoi réel activé" : "Configurer l'envoi des mails", configurerEnvoi],
+                  ] as [string, () => void][]
+                ).map(([nom, agir]) => (
+                  <button
+                    key={nom}
+                    type="button"
+                    // Safari ne donne pas le focus au clic : on l'empêche de quitter le bouton « ⋯ » avant l'action.
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      setMenu(false);
+                      agir();
+                    }}
+                    style={{ color: nom === "Nettoyer tout" ? "#e40014" : "#1e2939" }}
+                  >
+                    {nom}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
         {message && <p style={{ color: /pas parti|invalide/.test(message) ? "#e40014" : "#2f855a", fontSize: 13, marginTop: 6 }}>{message}</p>}
 
