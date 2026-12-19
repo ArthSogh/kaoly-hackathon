@@ -469,7 +469,7 @@ export default function BackOffice() {
         })}
       </nav>
 
-      <div style={{ display: "flex", gap: 14, marginTop: 14, alignItems: "stretch" }}>
+      <div style={{ display: "flex", gap: 14, marginTop: 14, alignItems: "stretch", position: "relative" }}>
         <section style={{ ...CARTE, flex: "1 1 0", minWidth: 0 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
             <h2 style={{ fontSize: 16, margin: 0, marginRight: "auto" }}>
@@ -504,8 +504,18 @@ export default function BackOffice() {
           </ul>
         </section>
 
-        <section ref={panneau} style={{ ...CARTE, flex: "0 0 270px", height: HAUTEUR_GRILLE + 90, overflowY: "auto" }}>
-          <h2 style={{ fontSize: 16, marginTop: 0 }}>Compte rendu</h2>
+        {/* Replié tant qu'aucune intervention n'est cliquée. Il reste en place, invisible, pour que la fiche reçue parte de la droite. */}
+        <section
+          ref={panneau}
+          className={clique ? "glisse" : undefined}
+          style={{ ...CARTE, boxSizing: "border-box", flex: "0 0 270px", height: HAUTEUR_GRILLE + 90, overflowY: "auto", ...(clique ? {} : { position: "absolute", top: 0, right: 0, width: 270, visibility: "hidden" }) }}
+        >
+          <div style={{ display: "flex", alignItems: "center" }}>
+            <h2 style={{ fontSize: 16, margin: 0, marginRight: "auto" }}>Compte rendu</h2>
+            <button type="button" aria-label="Fermer le compte rendu" onClick={() => setClique(null)} style={{ ...BOUTON_NAV, padding: "2px 10px" }}>
+              ×
+            </button>
+          </div>
           {affiches.length === 0 && (
             <p style={{ color: "#6b7280", fontSize: 13 }}>
               {survole ? "Pas encore de compte rendu pour cette intervention." : "Aucune intervention sélectionnée."}
