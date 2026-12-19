@@ -1,6 +1,6 @@
 "use client";
 
-// En-tête fixe de l'application : marque, accès aux écrans, bouton vers la démo. Absent de la carte /kg.
+// En-tête fixe de l'application : marque, accès aux écrans, bouton vers la démo. Absent de la carte /kg et des écrans de démo.
 import { usePathname } from "next/navigation";
 import Logo from "@/components/Logo";
 
@@ -16,7 +16,7 @@ const LIENS = [
 
 export default function Entete() {
   const chemin = usePathname();
-  if (chemin.startsWith("/kg")) return null;
+  if (chemin.startsWith("/kg") || chemin.startsWith("/demo")) return null;
   return (
     <header className="entete">
       <a href="/" className="marque">

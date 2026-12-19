@@ -12,6 +12,8 @@
 
 > **Judge 1-Click Access:** No login required. Every page is public.
 
+> **Scope of the submission:** the project presented here is the phone and back-office demo (`/demo/telephone`, `/demo/bo`) and the knowledge graph (`/kg`). The other screens (home, `/support`, `/terrain`, `/technicien`, `/tournee`, `/gestion`, `/stock`) are parts of a complete SaaS that is still under construction. They are not needed for the hackathon project: please do not judge them as part of it.
+
 ---
 
 ## 1. The Problem & Who This Is Built For
@@ -35,9 +37,9 @@
 4. **The company remembers.** The knowledge graph ([`/kg`](https://kaoly-hackathon-five.vercel.app/kg)) links 185,014 records with 409,178 links, both sites. Anyone can ask a question in French and see which records the answer comes from. Uncertain links are drawn dashed, never hidden.
 5. **Real agendas.** The back-office shows the real planned week (1–5 December 2026) of seven Brévane technicians from Paris and Lyon, read from the graph.
 
-Other screens, one per job: call intake ([`/support`](https://kaoly-hackathon-five.vercel.app/support)), technician report ([`/terrain`](https://kaoly-hackathon-five.vercel.app/terrain)), map ([`/tournee`](https://kaoly-hackathon-five.vercel.app/tournee)), invoicing ([`/gestion`](https://kaoly-hackathon-five.vercel.app/gestion)), stock ([`/stock`](https://kaoly-hackathon-five.vercel.app/stock)).
+Outside the submission (work in progress, parts of a future full SaaS): call intake ([`/support`](https://kaoly-hackathon-five.vercel.app/support)), technician report ([`/terrain`](https://kaoly-hackathon-five.vercel.app/terrain)), map ([`/tournee`](https://kaoly-hackathon-five.vercel.app/tournee)), invoicing ([`/gestion`](https://kaoly-hackathon-five.vercel.app/gestion)), stock ([`/stock`](https://kaoly-hackathon-five.vercel.app/stock)).
 
-**What is real and what is scripted.** The graph, its agent, the parts catalogue, the stock levels, the client sites and the seven technician agendas come from the Brévane files. The phone scenario uses one demo technician ("Cédric") and demo invoices so that judges can replay it; the agent's decisions on that scenario are computed live by the model, not hardcoded. E-mails and supplier orders are not sent: the screens say so.
+**What is real and what is scripted.** The graph, its agent, the parts catalogue, the stock levels, the client sites and the seven technician agendas come from the Brévane files. The phone scenario uses one demo technician ("Cédric") and demo invoices so that judges can replay it; the agent's decisions on that scenario are computed live by the model, not hardcoded. Invoice e-mails are simulated, or sent only to the presenter's own mailbox, never to a client. Supplier orders are not sent.
 
 ---
 

@@ -241,3 +241,9 @@ body:not(:has(> .fixed)) :is(h1, h2) {
   color: var(--accent);
   text-decoration: none;
 }
+
+/* Sans en-tête (écrans de démo) : pleine largeur, sans la marge réservée en haut. */
+body:not(:has(.entete)) {
+  padding: 1rem !important;
+  max-width: 1600px !important;
+}

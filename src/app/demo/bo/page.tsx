@@ -456,7 +456,7 @@ export default function BackOffice() {
               style={{ padding: "6px 12px", borderRadius: 999, cursor: "pointer", border: `1px solid ${actif ? "#146aff" : "#e5e8ed"}`, background: actif ? "#146aff" : "#fff", color: actif ? "#fff" : "#1e2939", fontWeight: actif ? 600 : 400 }}
             >
               {n}
-              {reelsKg.find((f) => f.nom === n)?.site ? ` · ${reelsKg.find((f) => f.nom === n)?.site}` : ""}
+              {reelsKg.find((f) => f.nom === n)?.site ? ` (${reelsKg.find((f) => f.nom === n)?.site})` : ""}
             </button>
           );
         })}
@@ -494,7 +494,7 @@ export default function BackOffice() {
           </ul>
         </section>
 
-        <section ref={panneau} style={{ ...CARTE, flex: "0 0 38%", height: HAUTEUR_GRILLE + 90, overflowY: "auto" }}>
+        <section ref={panneau} style={{ ...CARTE, flex: "0 0 270px", height: HAUTEUR_GRILLE + 90, overflowY: "auto" }}>
           <h2 style={{ fontSize: 16, marginTop: 0 }}>Compte rendu</h2>
           {affiches.length === 0 && (
             <p style={{ color: "#6b7280", fontSize: 13 }}>
