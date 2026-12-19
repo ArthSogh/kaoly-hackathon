@@ -182,7 +182,7 @@ export default function Gestion() {
 
   return (
     <main style={{ display: "flex", height: "100vh", overflow: "hidden", margin: 0 }}>
-      <section style={{ width: "55%", height: "100vh", overflowY: "auto", overflowX: "hidden", padding: "16px 14px", boxSizing: "border-box" }}>
+      <section style={{ width: "60%", height: "100vh", overflowY: "auto", overflowX: "hidden", padding: "16px 14px", boxSizing: "border-box" }}>
         <h1 style={{ fontSize: 20, fontWeight: 500, marginTop: 0 }}>Gestion des factures</h1>
         <p style={{ color: "#555", fontSize: 13, marginTop: 4 }}>
           Une ligne = une intervention. Survolez une ligne pour voir sa facture, survolez le nom du site pour voir le mail, cliquez pour modifier tous les champs.
@@ -194,7 +194,7 @@ export default function Gestion() {
         ) : (
           <table style={{ width: "100%", tableLayout: "fixed", borderCollapse: "collapse", fontSize: 12, marginTop: 12 }}>
             <colgroup>
-              {["11%", "24%", "15%", "16%", "12%", "9%", "13%"].map((w, k) => (
+              {["10%", "22%", "15%", "14%", "11%", "8%", "20%"].map((w, k) => (
                 <col key={k} style={{ width: w }} />
               ))}
             </colgroup>
@@ -241,22 +241,24 @@ export default function Gestion() {
                       <td style={{ padding: 5 }}>{b ? b.numero : <span style={{ color: "#555" }}>Pas de facture</span>}</td>
                       <td style={{ padding: 5 }}>{b ? EUR(totaux(b).ttc) : "-"}</td>
                       <td style={{ padding: 5, color: couleur(it.surete.score), fontWeight: 600, whiteSpace: "nowrap" }}>{it.surete.score} %</td>
-                      <td style={{ padding: 5, whiteSpace: "nowrap" }} onClick={(e) => e.stopPropagation()}>
-                        {b && !it.envoi && (
-                          <button type="button" onClick={() => envoyer(it, b)} style={{ padding: "4px 6px", background: "#15803d", color: "#fff", border: "none", borderRadius: 6, fontSize: 11 }}>
-                            Envoyer
-                          </button>
-                        )}
-                        {b && it.envoi && it.cycle?.etat !== "payee" && (
-                          <>
-                            <button type="button" onClick={() => relancer(it)} style={{ padding: "4px 6px", background: "#b45309", color: "#fff", border: "none", borderRadius: 6, fontSize: 11 }}>
-                              Relancer
+                      <td style={{ padding: 5 }} onClick={(e) => e.stopPropagation()}>
+                        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4 }}>
+                          {b && !it.envoi && (
+                            <button type="button" onClick={() => envoyer(it, b)} style={{ padding: "4px 8px", background: "#15803d", color: "#fff", border: "none", borderRadius: 6, fontSize: 11, whiteSpace: "nowrap" }}>
+                              Envoyer
                             </button>
-                            <button type="button" onClick={() => paiementRecu(it)} style={{ padding: "4px 6px", marginLeft: 4, background: "#1d4ed8", color: "#fff", border: "none", borderRadius: 6, fontSize: 11 }}>
-                              Paiement reçu
-                            </button>
-                          </>
-                        )}
+                          )}
+                          {b && it.envoi && it.cycle?.etat !== "payee" && (
+                            <>
+                              <button type="button" onClick={() => relancer(it)} style={{ padding: "4px 8px", background: "#b45309", color: "#fff", border: "none", borderRadius: 6, fontSize: 11, whiteSpace: "nowrap" }}>
+                                Relancer
+                              </button>
+                              <button type="button" onClick={() => paiementRecu(it)} style={{ padding: "4px 8px", background: "#1d4ed8", color: "#fff", border: "none", borderRadius: 6, fontSize: 11, whiteSpace: "nowrap" }}>
+                                Paiement reçu
+                              </button>
+                            </>
+                          )}
+                        </div>
                       </td>
                     </tr>
                     {estOuvert && saisi && original && (
@@ -286,7 +288,7 @@ export default function Gestion() {
         )}
       </section>
 
-      <section style={{ width: "45%", height: "100vh", overflow: "hidden", borderLeft: "1px solid #e5e7eb", background: "#fafafa", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: 12, boxSizing: "border-box" }}>
+      <section style={{ width: "40%", height: "100vh", overflow: "hidden", borderLeft: "1px solid #e5e7eb", background: "#fafafa", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: 12, boxSizing: "border-box" }}>
         {droite}
       </section>
     </main>
@@ -328,9 +330,6 @@ function Editeur(p: {
       <div style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
         <Jauge titre="Compréhension" valeur={p.it.comprehension} />
         <Jauge titre="Sûreté" valeur={p.it.surete.score} />
-        <div style={{ marginLeft: "auto" }}>
-          <button type="button" onClick={p.fermer} style={{ fontSize: 11, padding: "2px 8px" }}>Replier</button>
-        </div>
       </div>
 
       {titre("Facture")}
