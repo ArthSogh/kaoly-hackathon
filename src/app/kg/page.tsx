@@ -53,6 +53,12 @@ const show = (v: string | number) => {
   const s = v.replaceAll("_", " ");
   return s.length > 240 ? `${s.slice(0, 239)}…` : s;
 };
+type Turn = { question: string; answer: string; cited: { id: string; type: string; label: string }[]; steps: number; failed?: boolean };
+const QUESTIONS = [
+  "Que doit faire Chloé Arnaud cette semaine ?",
+  "Quelles visites attendent une pièce ?",
+  "Où en est le client Cantine Hôpital Sud II 77 ?",
+];
 const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 function toggled<T>(set: Set<T>, value: T) {
@@ -74,6 +80,9 @@ export default function KnowledgeMapPage() {
   const [hits, setHits] = useState<MapNode[]>([]);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
+  const [question, setQuestion] = useState("");
+  const [asking, setAsking] = useState(false);
+  const [talk, setTalk] = useState<Turn[]>([]);
 
   const select = useCallback(async (id: string | null, center = false) => {
     setSelected(id);
@@ -133,6 +142,25 @@ export default function KnowledgeMapPage() {
     engine.current?.setMatches(q.length < 2 || !graph ? null : new Set(graph.nodes.filter((n) => fold(`${n.label} ${n.id}`).includes(q)).map((n) => n.id)));
   };
 
+  const ask = async (text: string) => {
+    const q = text.trim();
+    if (!q || asking) return;
+    setAsking(true);
+    setQuestion("");
+    const history = talk.filter((t) => !t.failed).flatMap((t) => [{ role: "user", content: t.question }, { role: "assistant", content: t.answer }]);
+    try {
+      const r = await fetch("/api/kg/ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question: q, history }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d?.error ?? "erreur");
+      setTalk((t) => [...t, { question: q, answer: d.answer, cited: d.cited ?? [], steps: d.steps?.length ?? 0 }]);
+      if (d.cited?.[0]) openMap(d.cited[0].id); // show the main record of the answer on the map
+    } catch (e) {
+      setTalk((t) => [...t, { question: q, answer: `Je n'ai pas pu répondre (${e instanceof Error ? e.message : "erreur"}).`, cited: [], steps: 0, failed: true }]);
+    } finally {
+      setAsking(false);
+    }
+  };
+
   const stats = useMemo(() => {
     const nodes = graph?.nodes ?? [];
     const byType: Record<string, number> = {};
@@ -158,6 +186,48 @@ export default function KnowledgeMapPage() {
         </div>
         {graph?.capped && <p className="text-sm text-amber-700">Vous voyez une partie de la carte. Cliquez sur un point pour explorer autour.</p>}
       </header>
+
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <form onSubmit={(e) => { e.preventDefault(); ask(question); }} className="flex gap-2">
+          <input
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+            placeholder="Posez votre question à la mémoire de Brévane…"
+            aria-label="Votre question"
+            className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-base outline-none transition focus:border-blue-500 focus:bg-white"
+          />
+          <button disabled={asking || !question.trim()} className="rounded-xl bg-blue-600 px-5 py-3 font-medium text-white transition hover:bg-blue-700 disabled:opacity-40">
+            {asking ? "Je cherche…" : "Demander"}
+          </button>
+        </form>
+        {talk.length === 0 && !asking && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {QUESTIONS.map((q) => (
+              <button key={q} onClick={() => ask(q)} className="rounded-full border border-slate-200 px-3.5 py-1.5 text-sm text-slate-600 transition hover:border-blue-400 hover:text-blue-700">
+                {q}
+              </button>
+            ))}
+          </div>
+        )}
+        {talk.slice(-2).map((t, i) => (
+          <div key={`${t.question}-${i}`} className="mt-4 border-t border-slate-100 pt-3">
+            <p className="text-sm font-medium text-slate-500">{t.question}</p>
+            <p className={`mt-1 whitespace-pre-wrap text-[15px] leading-relaxed ${t.failed ? "text-red-700" : ""}`}>{t.answer}</p>
+            {t.cited.length > 0 && (
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+                <span className="text-slate-400">Voir sur la carte :</span>
+                {t.cited.map((n) => (
+                  <button key={n.id} onClick={() => openMap(n.id)} className="flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 hover:bg-blue-50 hover:text-blue-700">
+                    <span className="h-2 w-2 rounded-full" style={{ background: TYPES[n.type]?.color }} />
+                    {n.label}
+                  </button>
+                ))}
+              </div>
+            )}
+            {t.steps > 0 && <p className="mt-1.5 text-xs text-slate-400">Réponse tirée de {t.steps} recherche{t.steps > 1 ? "s" : ""} dans les fiches.</p>}
+          </div>
+        ))}
+      </section>
 
       <div className="grid gap-4 lg:grid-cols-[270px_1fr]">
         <aside className="flex flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
