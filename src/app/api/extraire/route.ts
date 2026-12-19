@@ -49,9 +49,13 @@ const OUTIL = {
         description: "Pièces dont le technicien a besoin mais qu'il n'a pas, décrites en français, sans référence.",
         items: { type: "string" },
       },
+      revisite_jours: {
+        type: "integer",
+        description: "Si le technicien dit qu'il faut revenir dans un certain délai (ex. « revenir dans deux jours »), ce nombre de jours. 0 si non dit.",
+      },
       notes: { type: "string", description: "Résumé très court de ce qui a été fait, en français." },
     },
-    required: ["lieu_ref", "duree_minutes", "statut", "aucune_piece", "pieces", "pieces_manquantes", "notes"],
+    required: ["lieu_ref", "duree_minutes", "statut", "aucune_piece", "pieces", "pieces_manquantes", "revisite_jours", "notes"],
     additionalProperties: false,
   },
 };
@@ -112,6 +116,7 @@ export async function POST(req: Request) {
     aucune_piece: boolean;
     pieces: { ref: string; quantite: number }[];
     pieces_manquantes: string[];
+    revisite_jours: number;
     notes: string;
   };
 
@@ -129,6 +134,7 @@ export async function POST(req: Request) {
     aucune_piece: e.aucune_piece,
     pieces,
     pieces_manquantes: manquantes,
+    revisite_jours: e.revisite_jours >= 1 && e.revisite_jours <= 60 ? Math.round(e.revisite_jours) : null,
     notes: String(e.notes ?? "").slice(0, 1000),
   };
 

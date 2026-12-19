@@ -9,6 +9,7 @@ export type Compte = {
   aucune_piece: boolean; // le technicien a dit explicitement n'avoir posé aucune pièce
   pieces: { ref: string; quantite: number }[]; // pièces consommées
   pieces_manquantes: string[]; // pièces à commander, dictées sans référence
+  revisite_jours: number | null; // « il faut revenir dans N jours » : null si non dit (défaut J+2)
   notes: string;
 };
 
@@ -19,6 +20,7 @@ export const COMPTE_VIDE: Compte = {
   aucune_piece: false,
   pieces: [],
   pieces_manquantes: [],
+  revisite_jours: null,
   notes: "",
 };
 
@@ -61,6 +63,7 @@ export function fusionner(actuel: Compte, nouveau: Compte): Compte {
     aucune_piece: actuel.aucune_piece || nouveau.aucune_piece,
     pieces,
     pieces_manquantes: [...new Set([...actuel.pieces_manquantes, ...nouveau.pieces_manquantes])],
+    revisite_jours: nouveau.revisite_jours ?? actuel.revisite_jours,
     notes: [actuel.notes, nouveau.notes].filter(Boolean).join(" "),
   };
 }

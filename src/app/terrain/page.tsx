@@ -7,6 +7,7 @@ import stockJson from "@/demo-data/stock.json";
 import type { Stock } from "@/lib/post-intervention";
 import { COMPTE_VIDE, LIBELLE_CHAMP, champsManquants, type Champ, type Compte } from "@/lib/compte-rendu";
 import { ajouterIntervention, type Intervention } from "@/lib/boite";
+import { ajouterJours, ajouterRevisite, DELAI_REVISITE_JOURS, jourLocal } from "@/lib/agenda";
 import { transcrire } from "@/lib/dictee";
 import type { Statut } from "@/lib/pricing";
 
@@ -234,11 +235,28 @@ export default function Terrain() {
       };
       ajouterIntervention(item);
 
+      // À repasser : une revisite est créée à J+2, ou au délai dicté (« revenir dans trois jours »).
+      let suiteRevisite = "";
+      if (compte.statut === "a_revenir" || compte.statut === "client_absent") {
+        const jour = ajouterJours(jourLocal(new Date()), compte.revisite_jours ?? DELAI_REVISITE_JOURS);
+        ajouterRevisite({
+          id: `rev-${item.id}`,
+          client_ref: data.client.client_ref,
+          raison_sociale: data.client.raison_sociale,
+          jour,
+          origine: item.id,
+          etat: "planifiee",
+        });
+        const [a, m, j] = jour.split("-");
+        suiteRevisite = ` Revisite planifiée le ${j}/${m}/${a}.`;
+      }
+
       setConfirmation(
         item.facture
           ? `Compte rendu envoyé au gestionnaire. Facture ${item.facture.numero} en attente de validation.`
           : "Compte rendu envoyé au gestionnaire. Pas de facture pour ce scénario.",
       );
+      if (suiteRevisite) setConfirmation((c) => c + suiteRevisite);
       majCompte(null);
       setTexte("");
       setConfiance(null);

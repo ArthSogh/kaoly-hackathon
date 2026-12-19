@@ -36,7 +36,7 @@ export default function Home() {
       <p>
         <a href="/terrain">Compte rendu après intervention (technicien)</a>
         {" | "}
-        <a href="/gestion">Gestion des factures (back office)</a>
+        <a href="/gestion">Gestion des factures (back office)</a> | <a href="/agenda">Agenda des interventions</a>
       </p>
 
       <form onSubmit={ask}>
