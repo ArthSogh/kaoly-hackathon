@@ -5,7 +5,11 @@ import { getNode, neighbors, resolve, searchMessages, timeline, type KgNode } fr
 
 export const maxDuration = 60;
 
-const MODEL = process.env.MISTRAL_MODEL ?? "mistral-large-latest";
+// Tried in order: a plan may not include the larger models (HTTP 403 "tier_not_allowed").
+const MODELS = [process.env.MISTRAL_MODEL, "mistral-large-latest", "mistral-medium-latest", "mistral-small-latest", "open-mistral-nemo"].filter(
+  (m): m is string => Boolean(m),
+);
+let model = 0; // index of the first model this key is allowed to use, kept while the server stays warm
 const MAX_ROUNDS = 6;
 
 const SYSTEM = `Tu es la mémoire de Brévane Froid & Cuisine, une entreprise de dépannage de froid et de cuisines professionnelles (agences de Paris et de Lyon).
@@ -111,12 +115,16 @@ async function callModel(messages: Message[], key: string, attempt = 0): Promise
   const r = await fetch("https://api.mistral.ai/v1/chat/completions", {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
-    body: JSON.stringify({ model: MODEL, messages, tools: TOOLS, tool_choice: "auto", temperature: 0.1, max_tokens: 900 }),
+    body: JSON.stringify({ model: MODELS[model], messages, tools: TOOLS, tool_choice: "auto", temperature: 0.1, max_tokens: 900 }),
   });
   // The free plan allows few requests per second: wait and try again.
   if (r.status === 429 && attempt < 3) {
     await new Promise((done) => setTimeout(done, 1500 * (attempt + 1)));
     return callModel(messages, key, attempt + 1);
+  }
+  if ((r.status === 403 || r.status === 404) && model < MODELS.length - 1) {
+    model++;
+    return callModel(messages, key, attempt);
   }
   if (!r.ok) throw new Error(`Mistral ${r.status}: ${(await r.text()).slice(0, 200)}`);
   const data = await r.json();
@@ -147,7 +155,7 @@ export async function POST(request: Request) {
         const answer = (typeof reply.content === "string" ? reply.content : "").trim() || "Je n'ai pas trouvé de réponse dans les fiches.";
         // Records the answer names, so the page can show them on the map.
         const cited = [...seen.values()].filter((n) => answer.includes(n.id) || (n.label.length > 5 && answer.includes(n.label))).slice(0, 8);
-        return Response.json({ answer, cited, steps });
+        return Response.json({ answer, cited, steps, model: MODELS[model] });
       }
       messages.push({ role: "assistant", content: reply.content ?? "", tool_calls: calls });
       for (const call of calls) {
