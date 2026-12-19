@@ -3,12 +3,12 @@
 // Gestion des factures : même interface pour /gestion et pour le back-office.
 // Gauche : une ligne par intervention, clic pour tout modifier. Droite : mail (survol du site) ou facture A4 (survol ou ligne déroulée).
 // Les données et les actions viennent de l'appelant : items, et onAction pour enregistrer, envoyer, relancer, payer.
-import { Fragment, useEffect, useState, type ReactElement } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactElement } from "react";
 import { libelleCycle, type Intervention } from "@/lib/boite";
 import { renderFactureHtml } from "@/lib/invoice-template";
 import { brouillonDepuis, champsModifies, montantLigne, totaux, versDevis, type Brouillon, type LigneEditable } from "@/lib/facture-edition";
 
-export type ActionFacture = "enregistrer" | "envoyer" | "relancer" | "paye";
+export type ActionFacture = "enregistrer" | "envoyer" | "relancer" | "paye" | "nettoyer_tout" | "nettoyer_payees" | "nettoyer_payees_relancees" | "annuler";
 
 // Format A4 en pixels (96 dpi) : la facture entière est affichée, sans défilement.
 const A4_L = 794;
@@ -50,10 +50,12 @@ export default function GestionFactures({
   items,
   hauteurPx,
   onAction,
+  annulable = false,
 }: {
   items: Intervention[];
   hauteurPx: number;
   onAction: (id: string, action: ActionFacture, brouillon?: Brouillon) => void;
+  annulable?: boolean; // vrai juste après un nettoyage : le bouton « Annuler » est proposé
 }) {
   const [survolLigne, setSurvolLigne] = useState<string | null>(null);
   const [survolMail, setSurvolMail] = useState<string | null>(null);
@@ -63,16 +65,20 @@ export default function GestionFactures({
   const [message, setMessage] = useState("");
   const [zoom, setZoom] = useState(0.6);
 
+  // Zoom de la facture A4 : d'après la largeur réelle du panneau de droite (et non celle de la fenêtre).
+  const panneauDroite = useRef<HTMLElement>(null);
   useEffect(() => {
-    const echelle = () => {
-      const h = (hauteurPx - 24) / A4_H;
-      const w = (window.innerWidth * 0.4 - 24) / A4_L;
-      return Math.max(0.3, Math.min(1, h, w));
+    const el = panneauDroite.current;
+    if (!el) return;
+    const ajuster = () => {
+      const largeur = el.clientWidth - 24;
+      const hauteur = el.clientHeight - 24;
+      setZoom(Math.max(0.3, Math.min(1, hauteur / A4_H, largeur / A4_L)));
     };
-    setZoom(echelle());
-    const surRedimension = () => setZoom(echelle());
-    window.addEventListener("resize", surRedimension);
-    return () => window.removeEventListener("resize", surRedimension);
+    ajuster();
+    const observateur = new ResizeObserver(ajuster);
+    observateur.observe(el);
+    return () => observateur.disconnect();
   }, [hauteurPx]);
 
   function ouvrir(it: Intervention) {
@@ -171,11 +177,27 @@ export default function GestionFactures({
 
   return (
     <div style={{ display: "flex", height: hauteurPx, overflow: "hidden", margin: 0, border: "1px solid #d6e3ec", borderRadius: 14, background: "#fff" }}>
-      <section style={{ width: "60%", height: hauteurPx, overflowY: "auto", overflowX: "auto", padding: "16px 14px", boxSizing: "border-box" }}>
+      <section style={{ width: "56%", height: hauteurPx, overflowY: "auto", overflowX: "auto", padding: "16px 14px", boxSizing: "border-box" }}>
         <h1 style={{ fontSize: 20, fontWeight: 500, marginTop: 0 }}>Gestion des factures</h1>
         <p style={{ color: "#5b7085", fontSize: 13, marginTop: 4 }}>
           Une ligne = une intervention. Survolez une ligne pour voir sa facture, survolez le nom du site pour voir le mail, cliquez pour modifier tous les champs.
         </p>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 10 }}>
+          <button type="button" onClick={() => onAction("", "nettoyer_tout")} style={{ padding: "4px 10px", background: "#fff", color: "#b91c1c", border: "1px solid #f1b5b5", borderRadius: 999, fontSize: 11, cursor: "pointer" }}>
+            Nettoyer tout
+          </button>
+          <button type="button" onClick={() => onAction("", "nettoyer_payees")} style={{ padding: "4px 10px", background: "#fff", color: "#3a5068", border: "1px solid #d6e3ec", borderRadius: 999, fontSize: 11, cursor: "pointer" }}>
+            Nettoyer les payées
+          </button>
+          <button type="button" onClick={() => onAction("", "nettoyer_payees_relancees")} style={{ padding: "4px 10px", background: "#fff", color: "#3a5068", border: "1px solid #d6e3ec", borderRadius: 999, fontSize: 11, cursor: "pointer" }}>
+            Nettoyer les payées et relancées
+          </button>
+          {annulable && (
+            <button type="button" onClick={() => onAction("", "annuler")} style={{ padding: "4px 10px", background: "#2a7fba", color: "#fff", border: "none", borderRadius: 999, fontSize: 11, cursor: "pointer" }}>
+              Annuler
+            </button>
+          )}
+        </div>
         {message && <p style={{ color: "#2f855a", fontSize: 13, marginTop: 6 }}>{message}</p>}
 
         {items.length === 0 ? (
@@ -276,7 +298,7 @@ export default function GestionFactures({
         )}
       </section>
 
-      <section style={{ width: "40%", height: hauteurPx, overflow: "hidden", borderLeft: "1px solid #d6e3ec", background: "#f3f8fb", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: 12, boxSizing: "border-box" }}>
+      <section ref={panneauDroite} style={{ width: "44%", height: hauteurPx, overflow: "hidden", borderLeft: "1px solid #d6e3ec", background: "#f3f8fb", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: 12, boxSizing: "border-box" }}>
         {droite}
       </section>
     </div>
