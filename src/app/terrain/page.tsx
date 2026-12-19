@@ -325,7 +325,9 @@ export default function Terrain() {
                     ? compte.pieces.map((p) => `${p.ref} × ${p.quantite}`).join(", ")
                     : compte.aucune_piece
                       ? "Aucune pièce posée"
-                      : null
+                      : compte.statut === "terminee_facturable" || !compte.statut
+                        ? null
+                        : "Non demandé pour ce scénario"
                 }
               />
               {(compte.statut === "a_revenir" || compte.pieces_manquantes.length > 0) && (

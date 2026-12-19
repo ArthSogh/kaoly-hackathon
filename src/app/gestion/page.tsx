@@ -56,7 +56,8 @@ export default function Gestion() {
     window.open(URL.createObjectURL(new Blob([html], { type: "text/html" })), "_blank");
   }
 
-  const survole = items.find((i) => i.id === survol) ?? null;
+  // Aperçu de la dernière ligne survolée (par défaut la première). Il reste affiché quand la souris quitte la ligne.
+  const survole = items.find((i) => i.id === survol) ?? items[0] ?? null;
 
   return (
     <main style={{ maxWidth: 1100 }}>
@@ -88,7 +89,6 @@ export default function Gestion() {
               <tr
                 key={it.id}
                 onMouseEnter={() => setSurvol(it.id)}
-                onMouseLeave={() => setSurvol(null)}
                 style={{ borderBottom: "1px solid #eee", background: survol === it.id ? "#f5f7ff" : "transparent" }}
               >
                 <td style={{ padding: 8 }}>{DATE(it.date)}</td>
@@ -132,21 +132,7 @@ export default function Gestion() {
       )}
 
       {survole && (
-        <aside
-          style={{
-            position: "fixed",
-            right: 24,
-            top: 80,
-            width: 460,
-            maxHeight: "78vh",
-            overflow: "auto",
-            background: "#fff",
-            border: "1px solid #cbd5e1",
-            borderRadius: 10,
-            padding: 16,
-            boxShadow: "0 8px 24px rgba(0,0,0,0.12)",
-          }}
-        >
+        <section style={{ marginTop: 24, border: "1px solid #cbd5e1", borderRadius: 10, padding: 16, maxWidth: 760 }}>
           <div style={{ display: "flex", gap: 12 }}>
             <Jauge titre="Compréhension du vocal" valeur={survole.comprehension} />
             <Jauge titre="Sûreté de la facture" valeur={survole.surete.score} />
@@ -189,7 +175,7 @@ export default function Gestion() {
           <div style={{ fontSize: 12, color: "#555", marginTop: 10 }}>
             {LIBELLE_CHAMP.lieu} : {survole.client.raison_sociale}, {survole.compte.duree_minutes} min
           </div>
-        </aside>
+        </section>
       )}
     </main>
   );
