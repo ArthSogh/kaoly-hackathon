@@ -1,64 +1,78 @@
-"use client";
+// Page générale de l'outil : un clic pour aller à chaque écran.
+// Super-administrateur : pas de gestion des accès (IAM) dans ce prototype.
 
-import { useState } from "react";
+type Ecran = {
+  titre: string;
+  description: string;
+  href: string | null; // null : pas encore disponible
+  qui: string;
+};
 
-export default function Home() {
-  const [question, setQuestion] = useState("");
-  const [answer, setAnswer] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+const ECRANS: Ecran[] = [
+  {
+    titre: "Compte rendu technicien",
+    description: "Dicter l'intervention, vérifier les champs, envoyer le compte rendu.",
+    href: "/terrain",
+    qui: "Technicien",
+  },
+  {
+    titre: "Planning des techniciens",
+    description: "Voir, ajouter, valider, déplacer ou supprimer les interventions de chaque technicien.",
+    href: "/technicien",
+    qui: "Planning",
+  },
+  {
+    titre: "Carte des techniciens",
+    description: "Position estimée de chaque technicien, retards et trajets entre les sites.",
+    href: null,
+    qui: "Carte (en cours)",
+  },
+  {
+    titre: "Agenda et revisites",
+    description: "Interventions validées, annulées ou à repasser, revisites à J+2 déplaçables.",
+    href: "/agenda",
+    qui: "Agenda",
+  },
+  {
+    titre: "Facturation",
+    description: "Factures et mails pré-saisis, modifiables à la main, à valider puis envoyer.",
+    href: "/gestion",
+    qui: "Gestion des factures",
+  },
+];
 
-  async function ask(e: React.FormEvent) {
-    e.preventDefault();
-    setLoading(true);
-    setError("");
-    setAnswer("");
-    try {
-      const res = await fetch("/api/ask", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Erreur inconnue");
-      setAnswer(data.answer);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Erreur inconnue");
-    } finally {
-      setLoading(false);
-    }
-  }
-
+export default function Accueil() {
   return (
-    <main>
-      <h1>Kaoly Hackathon</h1>
-      <p>Application en ligne, sans installation nécessaire.</p>
-      <p>
-        <a href="/terrain">Compte rendu après intervention (technicien)</a>
-        {" | "}
-        <a href="/gestion">Gestion des factures (back office)</a> | <a href="/agenda">Agenda des interventions</a>
+    <main style={{ maxWidth: 1000, margin: "0 auto", padding: "24px 16px" }}>
+      <h1 style={{ fontSize: 24, fontWeight: 500, marginTop: 0 }}>Brévane : outil de pilotage</h1>
+      <p style={{ color: "#555", fontSize: 14, marginTop: 4 }}>
+        Prototype du hackathon. Choisissez l&apos;écran à ouvrir. Les données sont fictives et restent dans ce navigateur.
       </p>
 
-      <p><a href="/technicien">Calendrier des techniciens (données fictives)</a></p>
-      <form onSubmit={ask}>
-        <label htmlFor="q">Pose une question à l&apos;agent</label>
-        <br />
-        <textarea
-          id="q"
-          value={question}
-          onChange={(e) => setQuestion(e.target.value)}
-          rows={4}
-          style={{ width: "100%", marginTop: 8 }}
-          required
-        />
-        <br />
-        <button type="submit" disabled={loading || !question.trim()} style={{ marginTop: 8 }}>
-          {loading ? "Réflexion…" : "Envoyer"}
-        </button>
-      </form>
-
-      {error && <p style={{ color: "crimson" }}>{error}</p>}
-      {answer && <pre style={{ whiteSpace: "pre-wrap", marginTop: 24 }}>{answer}</pre>}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 14, marginTop: 20 }}>
+        {ECRANS.map((e) =>
+          e.href ? (
+            <a
+              key={e.titre}
+              href={e.href}
+              style={{ display: "block", border: "1px solid #cbd5e1", borderRadius: 10, padding: 16, textDecoration: "none", color: "#111", background: "#fff" }}
+            >
+              <div style={{ fontSize: 11, color: "#1d4ed8", textTransform: "uppercase", letterSpacing: 0.4 }}>{e.qui}</div>
+              <div style={{ fontSize: 17, fontWeight: 600, marginTop: 4 }}>{e.titre}</div>
+              <div style={{ fontSize: 13, color: "#555", marginTop: 6 }}>{e.description}</div>
+            </a>
+          ) : (
+            <div
+              key={e.titre}
+              style={{ border: "1px dashed #cbd5e1", borderRadius: 10, padding: 16, color: "#6b7280", background: "#f9fafb" }}
+            >
+              <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: 0.4 }}>{e.qui}</div>
+              <div style={{ fontSize: 17, fontWeight: 600, marginTop: 4 }}>{e.titre}</div>
+              <div style={{ fontSize: 13, marginTop: 6 }}>{e.description}</div>
+            </div>
+          ),
+        )}
+      </div>
     </main>
   );
 }
