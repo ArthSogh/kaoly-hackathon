@@ -81,6 +81,20 @@ body:not(:has(> .fixed)) :is(h1, h2) {
   font-size: 15px;
   text-decoration: none;
 }
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bouton-rond {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+}
 @media (max-width: 760px) {
   .entete {
     justify-content: space-between;

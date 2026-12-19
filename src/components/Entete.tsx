@@ -28,9 +28,17 @@ export default function Entete() {
           </a>
         ))}
       </nav>
-      <a href="/demo/bo" className="bouton-plein">
-        Ouvrir la démo
-      </a>
+      <div className="actions">
+        <a href="/demo/bo" className="bouton-plein">
+          Ouvrir la démo
+        </a>
+        <a href="/demo/telephone" className="bouton-rond" aria-label="Ouvrir le téléphone du technicien" title="Téléphone du technicien">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <rect x="6" y="2" width="12" height="20" rx="3" />
+            <path d="M11 18h2" />
+          </svg>
+        </a>
+      </div>
     </header>
   );
 }

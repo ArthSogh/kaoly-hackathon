@@ -17,8 +17,8 @@ const A4_H = 1123;
 const EUR = (n: number) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
 const DATE = (iso: string) =>
   new Date(iso).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
-// Sûreté : rouge sous 75 %, jaune de 75 à 92 %, vert au-dessus.
-const couleur = (s: number) => (s > 92 ? "#2f855a" : s >= 75 ? "#d69e00" : "#e40014");
+// Sûreté : rouge sous 78 %, jaune de 78 à 90 %, vert au-dessus.
+const couleur = (s: number) => (s > 90 ? "#2f855a" : s >= 78 ? "#d69e00" : "#e40014");
 
 // Démo : la sûreté est simulée, entre 72 et 100 %. Elle est tirée du dossier, donc stable d'un affichage à l'autre.
 function sureteDemo(it: Intervention): number {

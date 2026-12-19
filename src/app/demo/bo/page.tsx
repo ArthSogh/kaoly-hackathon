@@ -208,7 +208,7 @@ function Grille({ jours, contenu }: { jours: string[]; contenu: (index: number, 
 }
 
 // Un compte rendu affiché à droite de l'agenda.
-type CR = { id: string; cle: string; jour: string; heure: string; titre: string; auteur: string; texte: string };
+type CR = { id: string; cle: string; attendu?: boolean; jour: string; heure: string; titre: string; auteur: string; texte: string };
 
 export default function BackOffice() {
   const [etat, setEtat] = useState<Etat | null>(null);
@@ -320,6 +320,10 @@ export default function BackOffice() {
   const crs: CR[] = [
     ...(fictif?.blocs ?? []).map(([idx, heure, titre]) => ({ id: `${agenda}-${idx}-${heure}`, cle: `${agenda}-${idx}-${heure}`, jour: jours[idx], heure, titre, auteur: agenda, texte: compteRendu(`${agenda}|${idx}|${heure}`) })),
     ...suivies.flatMap((i) => i.compte_rendu.map((texte, k) => ({ id: `${i.id}-${k}`, cle: i.id, jour: i.jour, heure: i.creneau, titre: i.titre, auteur: i.technicien, texte }))),
+    // Intervention à venir : pas encore de compte rendu, mais ce qu'on en attend.
+    ...suivies
+      .filter((i) => i.attendu && i.compte_rendu.length === 0)
+      .map((i) => ({ id: `${i.id}-attendu`, cle: i.id, attendu: true, jour: i.jour, heure: i.creneau, titre: i.titre, auteur: i.technicien, texte: (i.attendu ?? []).join("\n") })),
   ]
     .filter((c) => c.jour >= debut && c.jour <= fin)
     .sort((a, b) => (a.jour + a.heure < b.jour + b.heure ? -1 : 1));
@@ -383,7 +387,7 @@ export default function BackOffice() {
               <div style={{ fontWeight: 600 }}>
                 {JOUR_COURT(c.jour)} {c.heure} | {c.titre}
               </div>
-              <div style={{ color: "#6b7280", fontSize: 11 }}>{c.auteur}</div>
+              <div style={{ color: "#6b7280", fontSize: 11 }}>{c.attendu ? `${c.auteur} | À venir : ce qui est attendu` : c.auteur}</div>
               <ul style={{ margin: "4px 0 0", paddingLeft: 16, listStyle: "disc", lineHeight: 1.45 }}>
                 {c.texte.split("\n").map((ligne, i) => (
                   <li key={i}>{ligne}</li>

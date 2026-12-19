@@ -37,6 +37,7 @@ export type Intervention = {
   piece_ref: string | null;
   taches: Tache[];
   compte_rendu: string[];
+  attendu?: string[]; // intervention à venir : ce qu'on attend du technicien
 };
 
 export type ActionDossier = "enregistrer" | "envoyer" | "relancer" | "paye" | "nettoyer_tout" | "nettoyer_payees" | "nettoyer_payees_relancees" | "annuler";
@@ -389,7 +390,7 @@ export function appliquer(etat: Etat, texte: string, decision: Decision, source:
     const taches = (decision.taches.length > 0 ? decision.taches : tachesRevisite(decision.piece_ref)).slice(0, 6);
     const intervention: Intervention = {
       id: `revisite-${n}`,
-      titre: "Revisite : machine à glaçons",
+      titre: "Revisite : poser la pompe (machine à glaçons)",
       technicien: "Cédric",
       jour,
       creneau,
@@ -399,6 +400,13 @@ export function appliquer(etat: Etat, texte: string, decision: Decision, source:
       piece_ref: decision.piece_ref,
       taches: taches.map((texteTache, i) => ({ id: `r${n}-${i}`, texte: texteTache, fait: false })),
       compte_rendu: [],
+      attendu: [
+        "Motif : machine à glaçons arrêtée, pompe manquante à la visite précédente",
+        `Matériel à emporter : ${libellePompe(decision.piece_ref)} (${decision.piece_ref})`,
+        ...taches.filter((x) => !/^prendre/i.test(x)), // le matériel est déjà indiqué
+        "Objectif : machine remise en service, puis compte rendu de fin d'intervention",
+        ...(texte.trim() ? [`Signalé par le technicien : « ${texte.trim()} »`] : []),
+      ],
     };
     let apres: Etat = { ...etat, compteur: n, interventions: [...etat.interventions, intervention], attente: null };
     apres = ajouterEntree(apres, `Enzo : ${libellePompe(decision.piece_ref)} manquante. Revisite créée pour Cédric le ${jour.split("-").reverse().join("/")} à ${creneau}.`);
