@@ -7,6 +7,7 @@ import stockJson from "@/demo-data/stock.json";
 import type { Stock } from "@/lib/post-intervention";
 import { COMPTE_VIDE, LIBELLE_CHAMP, champsManquants, type Champ, type Compte } from "@/lib/compte-rendu";
 import { ajouterIntervention, type Intervention } from "@/lib/boite";
+import { transcrire } from "@/lib/dictee";
 import type { Statut } from "@/lib/pricing";
 
 type Site = { client_ref: string; raison_sociale: string; ville: string; contrat: { formule: string } | null };
@@ -58,18 +59,17 @@ export default function Terrain() {
   const [samedi, setSamedi] = useState(false);
   const [stock, setStock] = useState<Stock>(stockJson as Stock);
 
-  const reconnaissance = useRef<{ stop: () => void } | null>(null);
+  const enregistreur = useRef<MediaRecorder | null>(null);
+  const [transcription, setTranscription] = useState(false);
+  const [progression, setProgression] = useState<number | null>(null);
   const compteRef = useRef<Compte | null>(null); // lu par les rappels de la dictée, toujours à jour
-  const dicteeRef = useRef("");
   const baseRef = useRef("");
-  const confsRef = useRef<number[]>([]);
   const confianceRef = useRef<number | null>(null);
 
   useEffect(() => {
     const sauve = localStorage.getItem(CLE_STOCK);
     if (sauve) setStock(JSON.parse(sauve));
-    const W = window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
-    if (!W.SpeechRecognition && !W.webkitSpeechRecognition) setMicDispo(false);
+    if (!navigator.mediaDevices || typeof MediaRecorder === "undefined") setMicDispo(false);
   }, []);
 
   function majCompte(c: Compte | null) {
@@ -77,11 +77,10 @@ export default function Terrain() {
     setCompte(c);
   }
 
-  // Lance une dictée. Sans complément, on repart de zéro (redictée). Avec complément, on garde le compte.
+  // Dictée : enregistrement du micro, puis transcription open source (Whisper) dans le navigateur.
+  // Sans complément, on repart de zéro (redictée). Avec complément, le compte rendu est conservé.
   function demarrerVocal(complement: boolean) {
-    const W = window as unknown as { SpeechRecognition?: new () => SpeechRec; webkitSpeechRecognition?: new () => SpeechRec };
-    const Classe = W.SpeechRecognition ?? W.webkitSpeechRecognition;
-    if (!Classe) return;
+    if (!navigator.mediaDevices || typeof MediaRecorder === "undefined") return;
     setErreur("");
     setSaisie(false);
     if (!complement) {
@@ -93,42 +92,42 @@ export default function Terrain() {
     } else {
       baseRef.current = texte;
     }
-    dicteeRef.current = "";
-    confsRef.current = [];
 
-    const r = new Classe();
-    r.lang = "fr-FR";
-    r.continuous = true;
-    r.interimResults = false;
-    r.onresult = (e: SpeechEvent) => {
-      const morceaux: string[] = [];
-      for (let i = 0; i < e.results.length; i++) {
-        morceaux.push(e.results[i][0].transcript);
-        if (e.results[i][0].confidence > 0) confsRef.current.push(e.results[i][0].confidence);
-      }
-      dicteeRef.current = morceaux.join(" ").trim();
-      setTexte((baseRef.current ? baseRef.current + " " : "") + dicteeRef.current);
-    };
-    r.onerror = () => setEnregistrement(false);
-    r.onend = () => {
-      setEnregistrement(false);
-      const t = dicteeRef.current.trim();
-      if (t) {
-        if (confsRef.current.length) {
-          const moy = confsRef.current.reduce((s, x) => s + x, 0) / confsRef.current.length;
-          confianceRef.current = moy;
-          setConfiance(moy);
-        }
-        extraire(t);
-      }
-    };
-    r.start();
-    reconnaissance.current = r;
-    setEnregistrement(true);
+    navigator.mediaDevices
+      .getUserMedia({ audio: true })
+      .then((flux) => {
+        const morceaux: Blob[] = [];
+        const enr = new MediaRecorder(flux);
+        enregistreur.current = enr;
+        enr.ondataavailable = (e) => {
+          if (e.data.size) morceaux.push(e.data);
+        };
+        enr.onstop = async () => {
+          flux.getTracks().forEach((piste) => piste.stop());
+          setEnregistrement(false);
+          const blob = new Blob(morceaux, { type: enr.mimeType });
+          if (blob.size === 0) return setErreur("Rien n'a été enregistré. Redictez ou saisissez.");
+          setTranscription(true);
+          try {
+            const t = await transcrire(blob, (p) => setProgression(p));
+            if (!t) return setErreur("Rien n'a été entendu. Redictez ou saisissez.");
+            setTexte((baseRef.current ? baseRef.current + " " : "") + t);
+            await extraire(t);
+          } catch (e) {
+            setErreur("Transcription impossible : " + (e instanceof Error ? e.message : "erreur inconnue") + ". Saisissez le texte.");
+          } finally {
+            setTranscription(false);
+            setProgression(null);
+          }
+        };
+        enr.start();
+        setEnregistrement(true);
+      })
+      .catch(() => setErreur("Micro refusé ou indisponible : saisissez le compte rendu."));
   }
 
   function arreterVocal() {
-    reconnaissance.current?.stop();
+    enregistreur.current?.stop();
   }
 
   // Envoie la dictée à l'extraction. Le serveur renvoie les champs et la liste des obligatoires manquants.
@@ -252,13 +251,13 @@ export default function Terrain() {
   }
 
   const manquants: Champ[] = champsManquants(compte ?? COMPTE_VIDE);
-  const busy = enregistrement || extraction;
+  const busy = enregistrement || extraction || transcription;
 
   return (
     <main style={{ maxWidth: 760 }}>
       <h1 style={{ fontSize: 22, fontWeight: 500, marginTop: 0 }}>Compte rendu après intervention</h1>
       <p style={{ color: "#555", marginTop: 4 }}>
-        Dictez ce qui s&apos;est passé. Le bouton vocal est prévu pour être branché sur WhatsApp : en prototype, il fonctionne ici directement.
+        Dictez ce qui s&apos;est passé. La transcription se fait dans votre navigateur (Whisper, open source) : l&apos;audio ne quitte pas votre appareil.
       </p>
 
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
@@ -289,6 +288,11 @@ export default function Terrain() {
           </button>
         )}
         {!micDispo && <span style={{ color: "#555" }}>Micro non disponible dans ce navigateur : utilisez la saisie.</span>}
+        {transcription && (
+          <span style={{ color: "#555" }}>
+            {progression !== null && progression < 100 ? `Téléchargement du modèle de reconnaissance (première fois) : ${progression} %` : "Transcription en cours…"}
+          </span>
+        )}
         {extraction && <span style={{ color: "#555" }}>Lecture de la dictée…</span>}
       </div>
 
@@ -498,16 +502,3 @@ function Ligne({ champ, manquants, valeur }: { champ: Champ; manquants: Champ[];
     </tr>
   );
 }
-
-// Types minimaux pour l'API de reconnaissance vocale (non typée dans TypeScript par défaut).
-type SpeechEvent = { results: { length: number; [i: number]: { 0: { transcript: string; confidence: number } } } };
-type SpeechRec = {
-  lang: string;
-  continuous: boolean;
-  interimResults: boolean;
-  onresult: (e: SpeechEvent) => void;
-  onerror: () => void;
-  onend: () => void;
-  start: () => void;
-  stop: () => void;
-};
