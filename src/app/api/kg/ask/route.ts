@@ -13,7 +13,7 @@ const PROVIDERS = [
     name: "gemini",
     key: process.env.GEMINI_API_KEY ?? process.env.GOOGLE_API_KEY ?? process.env.GOOGLE_GENERATIVE_AI_API_KEY,
     url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-    models: list(process.env.GEMINI_MODEL, "gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"),
+    models: list(process.env.GEMINI_MODEL, "gemini-flash-latest", "gemini-flash-lite-latest", "gemini-3.8-flash", "gemini-3.8-flash-lite"),
   },
   {
     name: "mistral",
@@ -38,6 +38,7 @@ Règles :
 - Commence par "resolve" pour trouver la fiche dont on parle (personne, client, machine, pièce, facture), puis "neighbors" ou "timeline" pour voir ce qui y est lié.
 - Les prénoms et les noms sont dans les libellés : "Arnaud" peut être un nom de famille.
 - Un lien avec une confiance inférieure à 1 est incertain : dis-le clairement ("à confirmer").
+- Si plusieurs fiches répondent à la question (plusieurs visites le même jour, plusieurs factures), cite-les toutes, sans en choisir une seule.
 - Si plusieurs fiches correspondent, cite-les et demande laquelle. Si tu ne trouves rien, dis-le et propose quoi préciser.
 - Donne d'abord la réponse, puis les détails utiles : qui, quel client, quelle machine, quelle date, quel numéro de fiche.
 - Ne donne jamais de numéro de téléphone ni d'adresse e-mail d'une personne, sauf si on te le demande explicitement.
@@ -187,7 +188,7 @@ async function callModel(messages: Message[], p: Provider, trace: string[]): Pro
   // Start at the first model this key may use; on overload or timeout, try the next one for this call only.
   for (let at = cursor[p.name] ?? 0; at < p.models.length; at++) {
     if ((resting[p.models[at]] ?? 0) > Date.now() && at < p.models.length - 1) continue;
-    for (let attempt = 0; attempt < 2; attempt++) {
+    for (let attempt = 0; attempt < 3; attempt++) {
       const started = Date.now();
       let r: Response;
       try {
@@ -212,12 +213,12 @@ async function callModel(messages: Message[], p: Provider, trace: string[]): Pro
         break;
       }
       // Too many requests: free plans allow few per second. Wait once, then move on.
-      if (r.status === 429 && attempt === 0) {
-        await new Promise((done) => setTimeout(done, 2000));
+      if (r.status === 429 && attempt < 2) {
+        await new Promise((done) => setTimeout(done, 2500 * (attempt + 1)));
         continue;
       }
       if (r.status === 429 || r.status >= 500) {
-        resting[p.models[at]] = Date.now() + 120000;
+        resting[p.models[at]] = Date.now() + (r.status === 429 ? 20000 : 120000);
         break;
       }
       throw new Error(last); // a request error will not improve with another model
@@ -276,6 +277,8 @@ export async function POST(request: Request) {
     }
     return Response.json({ error: "Pas de réponse." }, { status: 500 });
   } catch (e) {
-    return Response.json({ error: e instanceof Error ? e.message : String(e), steps, trace }, { status: 502 });
+    const detail = e instanceof Error ? e.message : String(e);
+    const error = / 429/.test(detail) ? "Trop de questions en même temps pour l'offre gratuite. Réessayez dans une minute." : detail;
+    return Response.json({ error, steps, trace }, { status: 502 });
   }
 }
