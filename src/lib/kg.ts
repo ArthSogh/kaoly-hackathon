@@ -217,3 +217,31 @@ export function egoMap(id: string, perType = 20, perNeighbour = 4, cap = 420): G
   const nodes = [...picked.values()];
   return { title: nodes[0].label, nodes, edges: edgesWithin(nodes.map((n) => n.id), id), capped: skipped > 0 };
 }
+
+/** Planned visits of the live week, each with its technician, client, machine and awaited part. */
+export function plannedVisits(filter: { status?: string; employee?: string; date?: string; client?: string } = {}, limit = 40) {
+  const where = ["n.type = 'planned_visit'"];
+  const args: string[] = [];
+  if (filter.status) {
+    where.push("json_extract(n.props, '$.status') = ?");
+    args.push(filter.status);
+  }
+  if (filter.date) {
+    where.push("n.date = ?");
+    args.push(filter.date);
+  }
+  for (const [rel, id] of [["assigned_to", filter.employee], ["for_client", filter.client]] as const) {
+    if (!id) continue;
+    where.push("n.id IN (SELECT src FROM edges WHERE rel = ? AND dst = ?)");
+    args.push(rel, id);
+  }
+  const rows = db().prepare(`SELECT n.* FROM nodes n WHERE ${where.join(" AND ")} ORDER BY n.date, json_extract(n.props, '$.slot')`).all(...args).map(toNode);
+  const linked = db().prepare(
+    `SELECT e.rel, e.conf, m.id, m.label, m.type FROM edges e JOIN nodes m ON m.id = e.dst
+     WHERE e.src = ? AND e.rel IN ('assigned_to','for_client','on_equipment','waits_for')`,
+  );
+  return {
+    total: rows.length,
+    visits: rows.slice(0, limit).map((v) => ({ visit: v, links: linked.all(v.id).map((l) => ({ rel: String(l.rel), conf: Number(l.conf), id: String(l.id), label: String(l.label), type: String(l.type) })) })),
+  };
+}

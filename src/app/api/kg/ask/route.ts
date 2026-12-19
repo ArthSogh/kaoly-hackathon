@@ -1,7 +1,7 @@
 // Conversational agent over the knowledge graph.
 // The model (Gemini or Mistral, key in GEMINI_API_KEY or MISTRAL_API_KEY) never sees the whole graph: it calls the five
 // graph tools below, reads the few records they return, then answers in plain French.
-import { getNode, neighbors, resolve, searchMessages, timeline, type KgNode } from "@/lib/kg";
+import { getNode, neighbors, plannedVisits, resolve, searchMessages, timeline, type KgNode } from "@/lib/kg";
 
 export const maxDuration = 60;
 
@@ -33,6 +33,8 @@ Tu réponds à des techniciens et à des salariés qui lisent sur un téléphone
 Règles :
 - Réponds toujours en français simple, sans mot anglais, sans jargon informatique. Phrases courtes. Pas de mise en forme Markdown.
 - Ne réponds qu'à partir des fiches renvoyées par les outils. N'invente jamais un nom, une date, un montant ou un numéro.
+- Pour toute question sur le planning (qui passe où, quelles visites sont prévues, lesquelles attendent une pièce), utilise "planning".
+- Lis bien le champ "lien" de chaque fiche liée : il dit ce que la fiche est par rapport à la fiche centrale. Avoir une pièce dans son camion ne veut pas dire être chargé de la visite : le technicien d'une visite prévue est celui du lien "technicien chargé de cette visite".
 - Commence par "resolve" pour trouver la fiche dont on parle (personne, client, machine, pièce, facture), puis "neighbors" ou "timeline" pour voir ce qui y est lié.
 - Les prénoms et les noms sont dans les libellés : "Arnaud" peut être un nom de famille.
 - Un lien avec une confiance inférieure à 1 est incertain : dis-le clairement ("à confirmer").
@@ -42,6 +44,36 @@ Règles :
 - La date du jour est le mardi 1er décembre 2026. Le planning couvre la semaine du 1er au 5 décembre 2026. "Mardi dernier" veut dire le 24 novembre 2026.
 
 Types de fiche : client, employee (salarié), equipment (machine), visit (intervention faite), planned_visit (visite prévue), invoice (facture), quote (devis), contract (contrat), part (pièce), email, teams_message, warranty_claim (demande de garantie).`;
+
+// What a linked record is, seen from the central record: [central -> linked, linked -> central].
+const LINKS: Record<string, [string, string]> = {
+  assigned_to: ["technicien chargé de cette visite", "visite prévue confiée à cette personne"],
+  done_by: ["technicien qui a fait cette intervention", "intervention faite par cette personne"],
+  carries: ["pièce en stock dans son camion", "a cette pièce en stock dans son camion (ne dit pas qui doit la poser)"],
+  waits_for: ["pièce attendue par cette visite", "visite prévue qui attend cette pièce"],
+  used_part: ["pièce posée pendant cette intervention", "intervention où cette pièce a été posée"],
+  return_of: ["intervention d'origine, dont ceci est le retour", "retour après cette intervention"],
+  for_client: ["client concerné", "concerne ce client"],
+  of_client: ["client propriétaire de cette machine", "machine de ce client"],
+  on_equipment: ["machine concernée", "porte sur cette machine"],
+  billed_to: ["client facturé", "facture de ce client"],
+  for_visit: ["intervention concernée", "document lié à cette intervention"],
+  after_visit: ["intervention qui a précédé", "suite de cette intervention"],
+  under_contract: ["contrat qui couvre", "couvert par ce contrat"],
+  covered_by: ["contrat qui couvre", "couvert par ce contrat"],
+  for_contract: ["contrat concerné", "lié à ce contrat"],
+  sales_rep: ["commercial référent", "client suivi par ce commercial"],
+  reports_to: ["responsable hiérarchique", "personne de son équipe"],
+  about_client: ["client dont parle ce message", "message qui parle de ce client"],
+  mentions: ["fiche citée dans ce message", "message qui cite cette fiche"],
+  written_by: ["auteur du message", "message écrit par cette personne"],
+  sent_by: ["expéditeur", "message envoyé par cette personne"],
+  reply_to: ["message auquel ceci répond", "réponse à ce message"],
+  same_as: ["même client dans l'autre agence", "même client dans l'autre agence"],
+  for_part: ["pièce concernée par la demande de garantie", "demande de garantie sur cette pièce"],
+  filed_by: ["personne qui a fait la demande", "demande faite par cette personne"],
+};
+const meaning = (rel: string, dir: "out" | "in" = "out") => LINKS[rel]?.[dir === "out" ? 0 : 1] ?? rel;
 
 const text = (description: string) => ({ type: "string", description });
 const tool = (name: string, description: string, properties: Record<string, unknown>, required: string[]) => ({
@@ -68,6 +100,17 @@ const TOOLS = [
     "Dated events around one record (visits, planned visits, invoices, quotes, messages, calls), newest first.",
     { id: text("Record id"), from: text("Start date YYYY-MM-DD (optional)"), to: text("End date YYYY-MM-DD (optional)") },
     ["id"],
+  ),
+  tool(
+    "planning",
+    "Planned visits of the week of 1 to 5 December 2026, each with its technician, client, machine and awaited part. All filters are optional.",
+    {
+      status: { type: "string", enum: ["en_attente_piece", "en_cours", "planifiee"], description: "en_attente_piece = waiting for a part" },
+      employee: text("Technician id, e.g. E050"),
+      client: text("Client id"),
+      date: text("One day, YYYY-MM-DD"),
+    },
+    [],
   ),
   tool(
     "search",
@@ -109,7 +152,7 @@ function runTool(name: string, a: Record<string, unknown>, seen: Seen): unknown 
         linked: Object.fromEntries(
           Object.entries(w.groups).map(([type, g]) => [
             type,
-            { total: g.total, shown: g.links.map((l) => ({ link: l.rel, confidence: l.conf, note: l.note ?? undefined, ...slim(l.node, seen) })) },
+            { total: g.total, shown: g.links.map((l) => ({ lien: meaning(l.rel, l.dir), confiance: l.conf, note: l.note ?? undefined, ...slim(l.node, seen) })) },
           ]),
         ),
       };
@@ -117,8 +160,21 @@ function runTool(name: string, a: Record<string, unknown>, seen: Seen): unknown 
     case "timeline":
       return timeline(s("id"), s("from"), s("to") || "9999", 30).map((e) => {
         if (e.id) seen.set(e.id, { id: e.id, type: e.kind, label: e.label });
-        return { date: e.date, type: e.kind, id: e.id || undefined, label: e.label, link: e.rel };
+        return { date: e.date, type: e.kind, id: e.id || undefined, label: e.label, lien: meaning(e.rel, "in") };
       });
+    case "planning": {
+      const p = plannedVisits({ status: s("status") || undefined, employee: s("employee") || undefined, client: s("client") || undefined, date: s("date") || undefined });
+      return {
+        total: p.total,
+        shown: p.visits.map(({ visit, links }) => ({
+          ...slim(visit, seen),
+          liens: links.map((l) => {
+            seen.set(l.id, { id: l.id, type: l.type, label: l.label });
+            return { lien: meaning(l.rel), confiance: l.conf, id: l.id, label: l.label };
+          }),
+        })),
+      };
+    }
     case "search":
       return searchMessages(s("text"), s("entity") || undefined, 8).map((n) => slim(n, seen));
     default:
@@ -215,7 +271,7 @@ export async function POST(request: Request) {
           result = { error: String(e) };
         }
         steps.push({ tool: call.function.name, args });
-        messages.push({ role: "tool", ...(provider.name === "mistral" ? { name: call.function.name } : {}), tool_call_id: call.id, content: JSON.stringify(result).slice(0, 12000) });
+        messages.push({ role: "tool", ...(provider.name === "mistral" ? { name: call.function.name } : {}), tool_call_id: call.id, content: JSON.stringify(result).slice(0, 24000) });
       }
     }
     return Response.json({ error: "Pas de réponse." }, { status: 500 });
