@@ -17,7 +17,15 @@ const A4_H = 1123;
 const EUR = (n: number) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
 const DATE = (iso: string) =>
   new Date(iso).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
-const couleur = (s: number) => (s >= 90 ? "#2f855a" : s >= 70 ? "#b7791f" : "#e40014");
+// Sûreté : rouge sous 75 %, jaune de 75 à 92 %, vert au-dessus.
+const couleur = (s: number) => (s > 92 ? "#2f855a" : s >= 75 ? "#d69e00" : "#e40014");
+
+// Démo : la sûreté est simulée, entre 72 et 100 %. Elle est tirée du dossier, donc stable d'un affichage à l'autre.
+function sureteDemo(it: Intervention): number {
+  let h = 2166136261;
+  for (const c of `${it.id}|${it.date}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return 72 + ((h >>> 0) % 29);
+}
 
 // Brouillon d'une intervention : celui saisi ou pré-saisi, reconstruit si la ligne est ancienne.
 export function brouillonDe(it: Intervention): Brouillon | null {
@@ -250,7 +258,12 @@ export default function GestionFactures({
                       </td>
                       <td style={{ padding: 5 }}>{b ? b.numero : <span style={{ color: "#6b7280" }}>Pas de facture</span>}</td>
                       <td style={{ padding: 5 }}>{b ? EUR(totaux(b).ttc) : "-"}</td>
-                      <td style={{ padding: 5, color: couleur(it.surete.score), fontWeight: 600, whiteSpace: "nowrap" }}>{it.surete.score} %</td>
+                      <td style={{ padding: 5, color: couleur(sureteDemo(it)), fontWeight: 600, whiteSpace: "nowrap" }}>
+                        {sureteDemo(it)} %
+                        <div style={{ width: "100%", height: 5, background: "#e5e8ed", borderRadius: 10, marginTop: 3 }}>
+                          <div style={{ width: `${sureteDemo(it)}%`, height: 5, background: couleur(sureteDemo(it)), borderRadius: 10 }} />
+                        </div>
+                      </td>
                       <td style={{ padding: 5 }} onClick={(e) => e.stopPropagation()}>
                         <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4 }}>
                           {b && !it.envoi && (
@@ -337,10 +350,7 @@ function Editeur(p: {
   const titre = (t: string) => <div style={{ fontSize: 12, fontWeight: 600, marginTop: 10, borderTop: "1px solid #e5e8ed", paddingTop: 6 }}>{t}</div>;
   return (
     <div onClick={(e) => e.stopPropagation()}>
-      <div style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
-        <Jauge titre="Compréhension" valeur={p.it.comprehension} />
-        <Jauge titre="Sûreté" valeur={p.it.surete.score} />
-      </div>
+      <Jauge titre="Sûreté" valeur={sureteDemo(p.it)} />
 
       {titre("Facture")}
       {champ("Numéro", s.numero, (v) => p.majChamp("numero", v), "text", "numero")}
@@ -429,13 +439,13 @@ function Pastille({ it }: { it: Intervention }) {
   );
 }
 
-function Jauge({ titre, valeur }: { titre: string; valeur: number | null }) {
+function Jauge({ titre, valeur }: { titre: string; valeur: number }) {
   return (
     <div style={{ width: 130 }}>
       <div style={{ fontSize: 11, color: "#6b7280" }}>{titre}</div>
-      <div style={{ fontSize: 15, fontWeight: 600, color: valeur === null ? "#6b7280" : couleur(valeur) }}>{valeur === null ? "Non mesurée" : `${valeur} %`}</div>
+      <div style={{ fontSize: 15, fontWeight: 600, color: couleur(valeur) }}>{valeur} %</div>
       <div style={{ height: 6, background: "#e5e8ed", borderRadius: 10, marginTop: 3 }}>
-        {valeur !== null && <div style={{ width: `${valeur}%`, height: 6, background: couleur(valeur), borderRadius: 10 }} />}
+        <div style={{ width: `${valeur}%`, height: 6, background: couleur(valeur), borderRadius: 10 }} />
       </div>
     </div>
   );

@@ -45,3 +45,18 @@ test("compte rendu sans action : rien ne bouge", () => {
   assert.equal(resultat.changements.length, 0);
   assert.equal(etat.interventions.length, avant.interventions.length);
 });
+
+test("fin d'intervention sans revisite : une facture est prête, en tête de la gestion", () => {
+  const avant = etatInitial();
+  const { etat } = interpreter("J'ai fini, le condenseur est nettoyé et tout fonctionne.", avant);
+  assert.equal(etat.boite.length, avant.boite.length + 1);
+  assert.equal(etat.boite[0].envoi, null);
+  assert.ok(etat.boite[0].facture);
+  assert.ok(etat.boite[0].brouillon?.client.destinataire.includes("@"));
+});
+
+test("panne non résolue : ni clôture ni facture", () => {
+  const avant = etatInitial();
+  const { etat } = interpreter("La machine ne fonctionne toujours pas.", avant);
+  assert.equal(etat.boite.length, avant.boite.length);
+});

@@ -287,8 +287,9 @@ export function decisionParRegles(texte: string, etat: Etat, reponse?: string): 
     }
     return { ...vide, message: "Revisite planifiée.", creer_revisite: true, piece_ref: refs[0], taches: tachesRevisite(refs[0]) };
   }
-  if (/(piece changee|changee|remplacee|reparee|refait des glacons|fonctionne|termine)/.test(t)) {
-    return { ...vide, message: "Intervention close, facture à valider.", cloturer_revisite: true, facture: true };
+  if (/(piece changee|changee|remplacee|reparee?\b|refait des glacons|fonctionne|termine|j'ai fini)/.test(t) && !/(ne fonctionne|pas repare|pas termine|pas pu)/.test(t)) {
+    const posee = POMPES.find((p) => t.includes(norm(p.ref)));
+    return { ...vide, message: "Intervention close, facture prête.", cloturer_revisite: true, facture: true, piece_ref: posee?.ref ?? null };
   }
   return { ...vide, message: "Je n'ai pas identifié d'action à partir de ce compte rendu." };
 }
@@ -309,33 +310,50 @@ export function appliquer(etat: Etat, texte: string, decision: Decision, source:
     return { etat: apres, resultat: { ...aucun, question: decision.question } };
   }
 
-  // Clôture : la revisite ouverte passe en terminée, les tâches sont cochées, la pièce sort du stock,
-  // et le dossier de facture est créé à valider (lignes calculées par les règles du gestionnaire).
-  if (decision.cloturer_revisite) {
-    const ouverte = etat.interventions.find((i) => i.technicien === "Cédric" && i.statut === "a_faire" && i.piece_ref);
-    if (!ouverte) return { etat, resultat: { ...aucun, message: "Aucune revisite ouverte à clôturer." } };
-    const ref = ouverte.piece_ref as string;
+  // Fin d'intervention : l'intervention passe en terminée, les tâches sont cochées, la pièce posée sort du
+  // stock, et le dossier de facture est créé, prêt à envoyer (lignes calculées par les règles du gestionnaire).
+  if (decision.cloturer_revisite || (decision.facture && !decision.creer_revisite)) {
+    // La revisite ouverte d'abord, sinon l'intervention du jour, sinon une intervention créée pour ce compte rendu.
+    const aFaire = etat.interventions.filter((i) => i.technicien === "Cédric" && i.statut === "a_faire");
+    const trouvee = aFaire.find((i) => i.piece_ref) ?? aFaire.find((i) => i.jour === jourLocal(new Date()));
+    const heureParis = new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
+    const n = etat.compteur + 1;
+    const ouverte: Intervention = trouvee ?? {
+      id: `fin-${n}`,
+      titre: "Intervention : Pausa Café Issy",
+      technicien: "Cédric",
+      jour: jourLocal(new Date()),
+      creneau: heureParis < "08:00" ? "08:00" : heureParis > "17:00" ? "17:00" : heureParis,
+      duree_minutes: 60,
+      statut: "a_faire",
+      urgent: false,
+      piece_ref: null,
+      taches: [],
+      compte_rendu: [],
+    };
+    const ref = ouverte.piece_ref ?? decision.piece_ref;
     const cloturee: Intervention = { ...ouverte, statut: "terminee", taches: ouverte.taches.map((x) => ({ ...x, fait: true })), compte_rendu: [...ouverte.compte_rendu, texte.trim()] };
-    const stock = { ...etat.stock, [ref]: Math.max(0, (etat.stock[ref] ?? 0) - 1) };
-    const interventions = etat.interventions.map((i) => (i.id === ouverte.id ? cloturee : i));
+    const stock = ref ? { ...etat.stock, [ref]: Math.max(0, (etat.stock[ref] ?? 0) - 1) } : etat.stock;
+    const interventions = trouvee ? etat.interventions.map((i) => (i.id === ouverte.id ? cloturee : i)) : [...etat.interventions, cloturee];
 
     const client = CLIENTS.find((c) => c.client_ref === CLIENT_DEMO);
     const maintenant = new Date();
     const r = client
       ? traiter({
-          feedback: { statut: "terminee_facturable", duree_minutes: ouverte.duree_minutes, pieces: [{ ref, quantite: 1 }], pieces_manquantes: [], notes: texte.trim() },
+          feedback: { statut: "terminee_facturable", duree_minutes: ouverte.duree_minutes, pieces: ref ? [{ ref, quantite: 1 }] : [], pieces_manquantes: [], notes: texte.trim() },
           client,
           region: "IDF",
           catalogue: CATALOGUE,
           stock: [],
           date: maintenant,
-          visiteDeRetour: true, // c'est la revisite déjà planifiée
+          visiteDeRetour: Boolean(ouverte.piece_ref), // vrai pour une revisite déjà planifiée
         })
       : null;
 
     let boite = etat.boite;
-    const changements = ["Tâches cochées, intervention close", `Stock : ${libellePompe(ref)} retirée (1 pièce)`];
-    let apres: Etat = { ...etat, interventions, stock, attente: null };
+    const changements = ["Intervention close", ...(ref ? [`Stock : ${libellePompe(ref)} retirée (1 pièce)`] : [])];
+    const objet = ref ? `${libellePompe(ref)} changée` : "travail terminé";
+    let apres: Etat = { ...etat, compteur: n, interventions, stock, attente: null };
     if (r && client && r.facture) {
       const dossier = construireDossier({
         id: ouverte.id,
@@ -348,16 +366,16 @@ export function appliquer(etat: Etat, texte: string, decision: Decision, source:
         tva: r.devis.tva,
         totalTtc: r.facture.total_ttc,
         surete: r.surete.score,
-        pieces: [libellePompe(ref)],
+        pieces: ref ? [libellePompe(ref)] : [],
         envoi: null, // à valider : l'envoi reste une action du gestionnaire
         cycle: null,
         notes: texte.trim(),
       });
-      boite = [...boite, dossier];
-      apres = ajouterEntree(apres, `Cédric : ${libellePompe(ref)} changée. Intervention close, facture ${r.facture.numero} à valider (${euros(r.facture.total_ttc)} TTC).`);
-      changements.push(`Facture ${r.facture.numero} créée à valider : ${euros(r.facture.total_ttc)} TTC`);
+      boite = [dossier, ...boite]; // en tête de liste : le gestionnaire la voit tout de suite
+      apres = ajouterEntree(apres, `Cédric : ${objet}. Intervention close, facture ${r.facture.numero} prête (${euros(r.facture.total_ttc)} TTC).`);
+      changements.push(`Facture ${r.facture.numero} prête à envoyer : ${euros(r.facture.total_ttc)} TTC`);
     } else {
-      apres = ajouterEntree(apres, `Cédric : ${libellePompe(ref)} changée. Intervention close, pas de facture (règles du gestionnaire).`);
+      apres = ajouterEntree(apres, `Cédric : ${objet}. Intervention close, pas de facture (règles du gestionnaire).`);
       changements.push("Pas de facture pour cette intervention (règles du gestionnaire)");
     }
     return { etat: { ...apres, boite }, resultat: { ...aucun, changements } };

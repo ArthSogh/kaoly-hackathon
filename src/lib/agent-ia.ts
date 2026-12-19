@@ -56,7 +56,7 @@ Tu reçois le compte rendu oral d'un technicien, transcrit. Tu décides quoi fai
 Règles :
 - Pompe manquante ou à commander : créer une revisite (creer_revisite = true), à J+2 sauf délai dicté, pour Cédric, avec les tâches : prendre la pompe au stock, réparer, compléter le compte rendu.
 - Pompe manquante sans référence exacte : poser une question (question_texte) avec 2 à 3 références de pompes proposées (question_choix). Ne crée rien tant que la référence n'est pas connue.
-- Réparation terminée (pièce changée, machine qui refait des glaçons) : cloturer_revisite = true et facture = true, s'il existe une revisite ouverte.
+- Fin d'intervention (travail terminé, réparation ou entretien fait, pièce changée) : cloturer_revisite = true et facture = true, qu'une revisite soit ouverte ou non. piece_ref = la pompe posée si le technicien la cite.
 - Rien d'actionnable : tout à false, message court.
 - N'invente jamais une référence : piece_ref doit venir exactement de cette liste : ${POMPES.map((p) => `${p.ref} (${p.libelle})`).join(", ")}.
 
