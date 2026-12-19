@@ -43,6 +43,13 @@ export function finDite(texte: string): boolean {
   return /\b(controlee?|nettoyee?|verifiee?|posee?|entretenue?|depannee?|installee?|reglee?|debouchee?|detartree?)\b/.test(t) && /repasser|sur place|\bminutes?\b|\bheures?\b/.test(t);
 }
 
+// Le technicien dit-il de facturer dès maintenant, même s'il doit repasser ? (« on peut facturer », « à facturer »)
+export function factureDite(texte: string): boolean {
+  const t = norm(texte);
+  if (/\b(pas|rien)( +\w+){0,3} +factur|factur\w* +(pas|rien)\b/.test(t)) return false;
+  return /\b(on peut|tu peux|vous pouvez|il faut|peut etre|a) +factur|\bfacturez\b/.test(t);
+}
+
 const JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
 
 // Jour et heure de retour dictés (« dimanche à 14h », « demain à 9 heures »). Vide si non dits.

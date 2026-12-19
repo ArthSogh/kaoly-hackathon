@@ -17,7 +17,7 @@ import { COMPTE_VIDE } from "./compte-rendu";
 import { brouillonDepuis, type Brouillon } from "./facture-edition";
 import { AGENDA_CEDRIC } from "@/demo-data/agenda-cedric";
 import { emailFacture } from "./email-facture";
-import { dateDite, ficheParRegles, finDite, manquants, resumeFiche, trouverClient, type Fiche } from "./fiche";
+import { dateDite, factureDite, ficheParRegles, finDite, manquants, resumeFiche, trouverClient, type Fiche } from "./fiche";
 
 export const TECHNICIENS = ["Enzo", "Cédric", "Nadia"] as const;
 export type Technicien = (typeof TECHNICIENS)[number];
@@ -367,7 +367,7 @@ export function appliquer(etat: Etat, texte: string, decision: Decision, source:
   // Fin d'intervention : l'intervention passe en terminée, les tâches sont cochées, la pièce posée sort du
   // stock, et le dossier de facture est créé, prêt à envoyer (lignes calculées par les règles du gestionnaire).
   const complement = etat.attente !== null && etat.attente.question.choix.length === 0; // réponse à une demande de précisions
-  if (decision.cloturer_revisite || ((decision.facture || complement || finDite(texte)) && !decision.creer_revisite)) {
+  if (decision.cloturer_revisite || (factureDite(texte) && finDite(texte)) || ((decision.facture || complement || finDite(texte)) && !decision.creer_revisite)) {
     // Rien n'est clos tant que la fiche n'est pas complète : on demande tout ce qui manque en une fois.
     const fiche = decision.fiche ?? ficheParRegles(texte);
     const reste = manquants(fiche);
@@ -429,7 +429,8 @@ export function appliquer(etat: Etat, texte: string, decision: Decision, source:
     const client = trouverClient(fiche.client, fiche.lieu) ?? CLIENTS.find((c) => c.client_ref === CLIENT_DEMO);
     const r = client
       ? traiter({
-          feedback: { statut: fiche.repasser === "oui" ? "a_revenir" : "terminee_facturable", duree_minutes: fiche.duree_minutes, pieces: ref ? [{ ref, quantite: 1 }] : [], pieces_manquantes: [], notes: texte.trim() },
+          // Un retour prévu reporte la facture, sauf si le technicien dit de facturer dès maintenant.
+          feedback: { statut: fiche.repasser === "oui" && !factureDite(texte) ? "a_revenir" : "terminee_facturable", duree_minutes: fiche.duree_minutes, pieces: ref ? [{ ref, quantite: 1 }] : [], pieces_manquantes: [], notes: texte.trim() },
           client,
           region: "IDF",
           catalogue: CATALOGUE,

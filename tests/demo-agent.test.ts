@@ -97,3 +97,16 @@ test("envoi après la fin prévue : le retard est compté depuis 18 h", () => {
   const { etat } = appliquer(etatInitial(), PANTIN, sansIA, "ia", undefined, new Date("2026-12-19T18:20:00Z"));
   assert.equal(etat.interventions.find((i) => i.id === "agenda-2026-12-19-12:00")?.retard_minutes, 80);
 });
+
+test("« on peut facturer » : la facture est créée même s'il faut repasser", () => {
+  const texte = "Chez Fournil Morand à Ivry, j'ai changé la pompe de vidange de la machine à glaçons qu'on peut facturer, 1 heure sur place, il faut repasser demain à 14h.";
+  const { resultat } = appliquer(etatInitial(), texte, sansIA, "ia", undefined, new Date("2026-12-19T15:00:00Z"));
+  assert.ok(resultat.changements.some((c) => c.startsWith("Facture ") && c.includes("205,20")));
+  assert.ok(resultat.changements.some((c) => c.startsWith("Retour créé le 20/12/2026")));
+});
+
+test("« on ne peut pas facturer » : rien n'est facturé avant le retour", () => {
+  const texte = PANTIN + " On ne peut pas facturer.";
+  const { resultat } = appliquer(etatInitial(), texte, sansIA, "ia", undefined, new Date("2026-12-19T15:00:00Z"));
+  assert.ok(resultat.changements.includes("Pas de facture pour cette intervention (règles du gestionnaire)"));
+});
