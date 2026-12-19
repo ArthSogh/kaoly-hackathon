@@ -1,0 +1,80 @@
+[
+  {
+    "numero": "FA2026-079411",
+    "recu_le": "2026-12-19T11:34:55.217Z",
+    "date": "2026-12-19T11:38:55.202Z",
+    "site": "Pausa Café Pantin",
+    "client_ref": "CLI-10012",
+    "intervention_id": "d17976803352174",
+    "lignes": [
+      { "libelle": "Déplacement", "quantite": 1, "prix_unitaire_ht": 0, "total_ht": 0, "motif": "Inclus dans le contrat Premium." },
+      { "libelle": "Main-d'œuvre (2 h)", "quantite": 2, "prix_unitaire_ht": 0, "total_ht": 0, "motif": "Inclus dans le contrat Premium." },
+      { "libelle": "Compresseur hermétique Polarys 114 (COMP-POL-114)", "quantite": 1, "prix_unitaire_ht": 0, "total_ht": 0, "motif": "Pièce incluse (contrat Premium)." }
+    ],
+    "total_ht": 0,
+    "tva": 0,
+    "total_ttc": 0,
+    "surete": 100,
+    "envoi": "2026-12-19T12:00:38.287Z",
+    "cycle": { "etat": "payee", "nb_relances": 0, "maj": "2026-12-19T12:10:17.327Z" }
+  },
+  {
+    "numero": "FA2026-678619",
+    "recu_le": "2026-12-19T11:36:55.157Z",
+    "date": "2026-12-19T11:38:55.135Z",
+    "site": "Pausa Café Saint-Ouen-sur-Seine",
+    "client_ref": "CLI-10008",
+    "intervention_id": "d17976803351883",
+    "lignes": [
+      { "libelle": "Déplacement", "quantite": 1, "prix_unitaire_ht": 79, "total_ht": 79, "motif": "Hors contrat : forfait déplacement." },
+      { "libelle": "Main-d'œuvre (1,5 h)", "quantite": 1.5, "prix_unitaire_ht": 92, "total_ht": 138, "motif": "Hors contrat : main-d'œuvre facturée." },
+      { "libelle": "Ventilateur évaporateur EC Polarys 100 (VEVAP-POL-100)", "quantite": 1, "prix_unitaire_ht": 315.04, "total_ht": 315.04, "motif": "Pièce facturée au prix catalogue." }
+    ],
+    "total_ht": 532.04,
+    "tva": 106.41,
+    "total_ttc": 638.45,
+    "surete": 100,
+    "envoi": "2026-12-19T12:10:27.446Z",
+    "cycle": { "etat": "envoyee", "nb_relances": 0, "maj": "2026-12-19T12:10:27.446Z" }
+  },
+  {
+    "numero": "FA2026-708209",
+    "recu_le": "2026-12-19T11:37:55.121Z",
+    "date": "2026-12-19T11:38:55.106Z",
+    "site": "Pausa Café Issy-les-Moulineaux",
+    "client_ref": "CLI-10011",
+    "intervention_id": "d17976803351211",
+    "lignes": [
+      { "libelle": "Déplacement", "quantite": 1, "prix_unitaire_ht": 0, "total_ht": 0, "motif": "Inclus dans le contrat Confort." },
+      { "libelle": "Main-d'œuvre (1,5 h)", "quantite": 1.5, "prix_unitaire_ht": 0, "total_ht": 0, "motif": "Inclus dans le contrat Confort." },
+      { "libelle": "Condensateur de démarrage  (CONDO-UNI-100)", "quantite": 1, "prix_unitaire_ht": 15.04, "total_ht": 15.04, "motif": "Pièce facturée au prix catalogue." },
+      { "libelle": "Sonde de température NTC  (SONDE-UNI-100)", "quantite": 1, "prix_unitaire_ht": 15.39, "total_ht": 15.39, "motif": "Pièce facturée au prix catalogue." }
+    ],
+    "total_ht": 30.43,
+    "tva": 6.09,
+    "total_ttc": 36.52,
+    "surete": 100,
+    "envoi": null,
+    "cycle": null
+  },
+  {
+    "numero": "FA2026-706116",
+    "recu_le": "2026-12-19T08:00:00.000Z",
+    "date": "2026-12-19T12:52:14.952Z",
+    "site": "Pausa Café Issy-les-Moulineaux",
+    "client_ref": "CLI-10011",
+    "intervention_id": "plan-mxudy326-jldll",
+    "lignes": [
+      { "libelle": "Déplacement", "quantite": 1, "prix_unitaire_ht": 0, "total_ht": 0, "motif": "Inclus dans le contrat Confort." },
+      { "libelle": "Main-d'œuvre (1,5 h)", "quantite": 1.5, "prix_unitaire_ht": 0, "total_ht": 0, "motif": "Inclus dans le contrat Confort." },
+      { "libelle": "Sonde de température NTC  (SONDE-UNI-100)", "quantite": 1, "prix_unitaire_ht": 15.39, "total_ht": 15.39, "motif": "Pièce facturée au prix catalogue." },
+      { "libelle": "Condensateur de démarrage  (CONDO-UNI-100)", "quantite": 1, "prix_unitaire_ht": 15.04, "total_ht": 15.04, "motif": "Pièce facturée au prix catalogue." }
+    ],
+    "total_ht": 30.43,
+    "tva": 6.09,
+    "total_ttc": 36.52,
+    "surete": 100,
+    "envoi": null,
+    "cycle": null
+  }
+]

@@ -1,15 +1,22 @@
 // Démo hackathon : un compte rendu (texte) fait agir l'agent sur l'agenda, le stock et la facturation.
 // Un seul état partagé côté serveur : le téléphone et le PC le voient en même temps.
 // Chaîne : transcription (Whisper, dans le navigateur) -> décision (Claude Haiku, côté serveur,
-// repli par règles si la clé est absente) -> application de la décision à l'état partagé (ici, code).
+// repli par règles si la clé est absente) -> application de la décision à l'état partagé.
+// La facturation passe par le moteur de règles du gestionnaire (traiter, src/lib/post-intervention.ts).
 // Données fictives.
 import stockJson from "@/demo-data/stock.json";
 import catalogueJson from "@/demo-data/catalogue.json";
+import clientsJson from "@/demo-data/clients.json";
+import facturesDemoJson from "@/demo-data/factures-demo.json";
 import { ajouterJours, jourLocal } from "./agenda";
+import { traiter, type Catalogue, type Client } from "./post-intervention";
+import type { LigneFacture } from "./pricing";
 
-export const SITE = "Pausa Café Issy-les-Moulineaux (fictif)";
 export const TECHNICIENS = ["Enzo", "Cédric", "Nadia"] as const;
 export type Technicien = (typeof TECHNICIENS)[number];
+
+// Site de la démo : contrat Confort actif (règles de contrat et de tarif du gestionnaire).
+const CLIENT_DEMO = "CLI-10011";
 
 export type Tache = { id: string; texte: string; fait: boolean };
 export type Intervention = {
@@ -24,7 +31,26 @@ export type Intervention = {
   taches: Tache[];
   compte_rendu: string[];
 };
-export type Facture = { numero: string; site: string; montant_ttc: number; statut: "envoyee"; jour: string };
+
+// Une facture, avec le cycle de la logique du gestionnaire : à valider, envoyée, relancée, payée.
+export type CycleFacture = { etat: "envoyee" | "relance" | "payee"; nb_relances: number; maj: string };
+export type Facture = {
+  numero: string;
+  recu_le: string; // ISO : date de l'intervention
+  date: string; // ISO : date de la facture
+  site: string;
+  client_ref: string;
+  intervention_id: string;
+  lignes: LigneFacture[];
+  total_ht: number;
+  tva: number;
+  total_ttc: number;
+  surete: number;
+  envoi: string | null; // ISO : date d'envoi, null = pas encore envoyée
+  cycle: CycleFacture | null;
+};
+export type ActionFacture = "envoyer" | "relancer" | "paye";
+
 export type Entree = { id: number; heure: string; texte: string };
 export type Choix = { ref: string; libelle: string };
 export type Question = { texte: string; choix: Choix[] };
@@ -51,12 +77,11 @@ export type Decision = {
 };
 export type Resultat = { message: string; changements: string[]; question: Question | null; source: "claude" | "regles" };
 
-const CATALOGUE = catalogueJson as { ref: string; libelle: string }[];
+const CATALOGUE = catalogueJson as Catalogue;
 const STOCK = stockJson as { ref: string; stock_gennevilliers: number; stock_venissieux: number }[];
-export const POMPES = CATALOGUE.filter((p) => /^POMPE-/.test(p.ref));
-
-// Montant fictif d'une revisite réparée : déplacement 79 € HT + 1 h 30 de main-d'œuvre à 92 € HT, TVA 20 %.
-export const MONTANT_REVISITE_TTC = Math.round((79 + 92 * 1.5) * 1.2 * 100) / 100;
+const CLIENTS = clientsJson as unknown as Client[];
+const FACTURES_DEMO = facturesDemoJson as Facture[];
+export const POMPES = CATALOGUE.filter((p) => /^POMPE-/.test(p.ref)).map((p) => ({ ref: p.ref, libelle: p.libelle }));
 
 const heure = () => {
   const d = new Date();
@@ -68,7 +93,8 @@ function ajouterEntree(e: Etat, texte: string): Etat {
   return { ...e, compteur: n, journal: [...e.journal, { id: n, heure: heure(), texte }].slice(-30) };
 }
 
-// État de départ : l'appel de Nadia a déjà créé la tâche urgente pour Enzo.
+// État de départ : l'appel de Nadia a déjà créé la tâche urgente pour Enzo, l'agenda de Cédric est préparé,
+// et les quatre factures fictives déjà enregistrées sont là.
 export function etatInitial(): Etat {
   const aujourdhui = jourLocal(new Date());
   const stock: Record<string, number> = {};
@@ -118,7 +144,7 @@ export function etatInitial(): Etat {
         compte_rendu: [],
       },
     ],
-    factures: [],
+    factures: FACTURES_DEMO.map((f) => ({ ...f })),
     journal: [],
     stock,
     attente: null,
@@ -134,6 +160,14 @@ const norm = (s: string) =>
     .toLowerCase();
 
 export const libellePompe = (ref: string) => POMPES.find((p) => p.ref === ref)?.libelle ?? ref;
+
+// Libellé du statut, comme dans le tableau de gestion (libelleCycle).
+export function libelleFacture(f: Facture): string {
+  if (!f.cycle) return f.envoi ? "Envoyée" : "À valider";
+  if (f.cycle.etat === "payee") return "Payée";
+  if (f.cycle.etat === "relance") return `Relance ${f.cycle.nb_relances} envoyée`;
+  return "Envoyée";
+}
 
 // Décision de secours : mêmes cas que la démo, en règles lisibles (utilisée sans clé API).
 export function decisionParRegles(texte: string, etat: Etat, reponse?: string): Decision {
@@ -172,6 +206,49 @@ export function tachesRevisite(ref: string): string[] {
   return [`Prendre au stock : ${libellePompe(ref)}`, "Réparer la machine à glaçons", "Compléter le compte rendu"];
 }
 
+// Facture d'une intervention close, calculée par le moteur de règles du gestionnaire (contrat, tarif, TVA, numéro).
+function facturer(etat: Etat, ref: string, intervention: Intervention): { facture: Facture | null; surete: number } {
+  const client = CLIENTS.find((c) => c.client_ref === CLIENT_DEMO);
+  if (!client) return { facture: null, surete: 0 };
+  const maintenant = new Date();
+  const r = traiter({
+    feedback: {
+      statut: "terminee_facturable",
+      duree_minutes: 90,
+      pieces: [{ ref, quantite: 1 }],
+      pieces_manquantes: [],
+      notes: intervention.compte_rendu.at(-1) ?? "",
+    },
+    client,
+    region: "IDF",
+    catalogue: CATALOGUE,
+    stock: [],
+    date: maintenant,
+    visiteDeRetour: true, // c'est la revisite déjà planifiée
+  });
+  if (!r.facture) return { facture: null, surete: r.surete.score };
+  return {
+    surete: r.surete.score,
+    facture: {
+      numero: r.facture.numero,
+      recu_le: maintenant.toISOString(),
+      date: r.facture.date_facture,
+      site: client.raison_sociale,
+      client_ref: client.client_ref,
+      intervention_id: intervention.id,
+      lignes: r.facture.lignes,
+      total_ht: r.facture.total_ht,
+      tva: Math.round((r.facture.total_ttc - r.facture.total_ht) * 100) / 100,
+      total_ttc: r.facture.total_ttc,
+      surete: r.surete.score,
+      envoi: maintenant.toISOString(), // envoyée automatiquement : pas de validation humaine dans la démo
+      cycle: { etat: "envoyee", nb_relances: 0, maj: maintenant.toISOString() },
+    },
+  };
+}
+
+const euros = (n: number) => `${n.toFixed(2).replace(".", ",")} €`;
+
 // Applique une décision à l'état partagé. Retourne le nouvel état et ce qui doit apparaître à l'écran.
 export function appliquer(etat: Etat, texte: string, decision: Decision, source: "claude" | "regles", reponse?: string): { etat: Etat; resultat: Resultat } {
   const aucun: Resultat = { message: decision.message, changements: [], question: null, source };
@@ -187,19 +264,22 @@ export function appliquer(etat: Etat, texte: string, decision: Decision, source:
     const ouverte = etat.interventions.find((i) => i.technicien === "Cédric" && i.statut === "a_faire" && i.piece_ref);
     if (!ouverte) return { etat, resultat: { ...aucun, message: "Aucune revisite ouverte à clôturer." } };
     const ref = ouverte.piece_ref as string;
-    const numero = `FA2026-${String(etat.compteur + 1).padStart(6, "0")}`;
-    const facture: Facture = { numero, site: SITE, montant_ttc: MONTANT_REVISITE_TTC, statut: "envoyee", jour: jourLocal(new Date()) };
+    const cloturee: Intervention = { ...ouverte, statut: "terminee", taches: ouverte.taches.map((x) => ({ ...x, fait: true })), compte_rendu: [...ouverte.compte_rendu, texte.trim()] };
     const stock = { ...etat.stock, [ref]: Math.max(0, (etat.stock[ref] ?? 0) - 1) };
-    const interventions = etat.interventions.map((i) =>
-      i.id === ouverte.id ? { ...i, statut: "terminee" as const, taches: i.taches.map((x) => ({ ...x, fait: true })), compte_rendu: [...i.compte_rendu, texte.trim()] } : i,
-    );
-    let apres: Etat = { ...etat, interventions, stock, factures: decision.facture ? [...etat.factures, facture] : etat.factures, attente: null };
-    apres = ajouterEntree(apres, `Cédric : ${libellePompe(ref)} changée. Intervention close${decision.facture ? `, facture ${numero} envoyée (en attente de paiement)` : ""}.`);
+    const interventions = etat.interventions.map((i) => (i.id === ouverte.id ? cloturee : i));
+    const { facture, surete } = facturer(etat, ref, cloturee);
+    let apres: Etat = { ...etat, interventions, stock, factures: facture ? [...etat.factures, facture] : etat.factures, attente: null };
     const changements = [
       "Tâches cochées, intervention close",
       `Stock : ${libellePompe(ref)} retirée (1 pièce)`,
-      ...(decision.facture ? [`Facture ${numero} envoyée : ${MONTANT_REVISITE_TTC.toFixed(2).replace(".", ",")} € TTC, en attente de paiement`] : []),
     ];
+    if (facture) {
+      apres = ajouterEntree(apres, `Cédric : ${libellePompe(ref)} changée. Intervention close, facture ${facture.numero} envoyée (${euros(facture.total_ttc)} TTC, sûreté ${surete} %).`);
+      changements.push(`Facture ${facture.numero} envoyée : ${euros(facture.total_ttc)} TTC, en attente de paiement`);
+    } else {
+      apres = ajouterEntree(apres, `Cédric : ${libellePompe(ref)} changée. Intervention close, pas de facture (règles du gestionnaire).`);
+      changements.push("Pas de facture pour cette intervention (règles du gestionnaire)");
+    }
     return { etat: apres, resultat: { ...aucun, changements } };
   }
 
@@ -230,6 +310,27 @@ export function appliquer(etat: Etat, texte: string, decision: Decision, source:
   // Rien d'actionnable : on le journalise, l'agenda ne bouge pas.
   const apres = ajouterEntree(etat, `Compte rendu sans action sur l'agenda : « ${texte.trim().slice(0, 80)} »`);
   return { etat: { ...apres, attente: null }, resultat: aucun };
+}
+
+// Actions du gestionnaire sur une facture : envoyer, relancer, marquer payée (même cycle que la gestion).
+export function actionFacture(etat: Etat, numero: string, action: ActionFacture): { etat: Etat | null; erreur?: string } {
+  const f = etat.factures.find((x) => x.numero === numero);
+  if (!f) return { etat: null, erreur: "Facture introuvable." };
+  const maintenant = new Date().toISOString();
+  const nb = f.cycle?.nb_relances ?? 0;
+  let maj: Facture;
+  if (action === "envoyer") {
+    if (f.envoi) return { etat: null, erreur: "Facture déjà envoyée." };
+    maj = { ...f, envoi: maintenant, cycle: { etat: "envoyee", nb_relances: 0, maj: maintenant } };
+  } else {
+    if (!f.envoi || f.cycle?.etat === "payee") return { etat: null, erreur: "Action impossible sur cette facture." };
+    maj = action === "relancer" ? { ...f, cycle: { etat: "relance", nb_relances: nb + 1, maj: maintenant } } : { ...f, cycle: { etat: "payee", nb_relances: nb, maj: maintenant } };
+  }
+  const apres = ajouterEntree(
+    { ...etat, factures: etat.factures.map((x) => (x.numero === numero ? maj : x)) },
+    `Facture ${numero} : ${libelleFacture(maj)}.`,
+  );
+  return { etat: apres };
 }
 
 // Chemin complet hors ligne (règles) : utilisé par les tests et en secours.

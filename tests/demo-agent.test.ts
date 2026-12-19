@@ -33,8 +33,10 @@ test("réparation : tâches cochées, intervention close, stock baissé, facture
   assert.equal(revisite.statut, "terminee");
   assert.ok(revisite.taches.every((t) => t.fait));
   assert.equal(etat.stock["POMPE-POL-100"], stockAvant - 1);
-  assert.equal(etat.factures.length, 1);
-  assert.equal(etat.factures[0].statut, "envoyee");
+  const nouvelles = etat.factures.filter((f) => f.intervention_id === revisite.id);
+  assert.equal(nouvelles.length, 1);
+  assert.equal(nouvelles[0].cycle?.etat, "envoyee");
+  assert.ok(nouvelles[0].total_ttc > 0);
 });
 
 test("compte rendu sans action : rien ne bouge", () => {

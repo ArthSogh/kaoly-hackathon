@@ -2,10 +2,11 @@
 
 // Back-office (PC, démo). Un sélecteur en haut choisit l'agenda affiché. Par défaut : Cédric,
 // le seul agenda vivant (connecté au téléphone). Les autres sont fictifs et statiques.
-// En bas : la liste des factures, dans la mise en page de la gestion. Données fictives.
-import { useEffect, useRef, useState } from "react";
+// En bas : la gestion des factures (logique et mise en page de la gestion), alimentée par l'état partagé.
+import { Fragment, useEffect, useRef, useState } from "react";
 import { ajouterJours, jourLocal } from "@/lib/agenda";
-import type { Etat, Facture, Intervention } from "@/lib/demo-agent";
+import { renderFactureHtml } from "@/lib/invoice-template";
+import { libelleFacture, type Etat, type Facture, type Intervention } from "@/lib/demo-agent";
 
 const JOURS = 5;
 const CARTE = { border: "1px solid #d6e3ec", borderRadius: 14, background: "#fff", padding: 14 };
@@ -27,6 +28,9 @@ const JOUR_COURT = (jour: string) => {
   const [a, m, j] = jour.split("-").map(Number);
   return new Date(a, m - 1, j).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "numeric" });
 };
+const DATE_HEURE = (iso: string) => new Date(iso).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const EUR = (n: number) => `${n.toFixed(2).replace(".", ",")} €`;
+const couleurSurete = (s: number) => (s >= 90 ? "#15803d" : s >= 70 ? "#b45309" : "#b91c1c");
 
 function carte(titre: string, heure: string, taches: { id: string; texte: string; fait: boolean }[], etiquette: string, couleur: string, fond: string, nouveau: boolean) {
   return (
@@ -52,11 +56,26 @@ function carte(titre: string, heure: string, taches: { id: string; texte: string
   );
 }
 
+// Facture A4 entière, rendue par le même modèle que la gestion.
+function htmlA4(f: Facture): string {
+  return renderFactureHtml({
+    numero: f.numero,
+    date: new Date(f.date),
+    client: { raison: f.site, adresse: "", reference: f.client_ref },
+    contratId: null,
+    interventionId: f.intervention_id,
+    devis: { lignes: f.lignes, total_ht: f.total_ht, tva: f.tva, total_ttc: f.total_ttc },
+    brouillon: false,
+  });
+}
+
 export default function BackOffice() {
   const [etat, setEtat] = useState<Etat | null>(null);
   const [debut, setDebut] = useState<string | null>(null);
   const [agenda, setAgenda] = useState<string>(CEDRIC);
   const [nouveaux, setNouveaux] = useState<Set<string>>(new Set());
+  const [ouverte, setOuverte] = useState<string | null>(null);
+  const [message, setMessage] = useState("");
   const connus = useRef<Set<string> | null>(null);
 
   useEffect(() => {
@@ -92,6 +111,17 @@ export default function BackOffice() {
     setEtat(data.etat as Etat);
   }
 
+  async function action(numero: string, type: "envoyer" | "relancer" | "paye") {
+    const res = await fetch("/api/demo/facture", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ numero, action: type }) });
+    const data = await res.json();
+    if (!res.ok) {
+      setMessage(data.error ?? "Action impossible.");
+      return;
+    }
+    setMessage("");
+    setEtat(data.etat as Etat);
+  }
+
   if (!etat || debut === null) return null;
 
   const jours = Array.from({ length: JOURS }, (_, i) => ajouterJours(debut, i));
@@ -101,14 +131,14 @@ export default function BackOffice() {
   function contenuJour(index: number, jour: string) {
     if (agenda === CEDRIC) {
       return vivants
-        .filter((i) => i.jour === jour)
+        .filter((i: Intervention) => i.jour === jour)
         .map((i) =>
           carte(i.titre, i.creneau, i.taches, i.statut === "terminee" ? "Terminée, facture envoyée" : i.urgent ? "Urgent" : "À faire", i.statut === "terminee" ? "#2f855a" : i.urgent ? "#b91c1c" : "#2a7fba", i.statut === "terminee" ? "#e3f4ea" : "#fff", nouveaux.has(i.id)),
         );
     }
     return (fictif?.blocs ?? [])
       .filter(([idx]) => idx === index)
-      .map(([, heure, titre, duree]) => carte(titre, heure, [], `${duree} min (fictif)`, "#2a7fba", "#fff", false));
+      .map(([, heure, titre, duree]) => carte(titre, heure, [], `${duree} min`, "#2a7fba", "#fff", false));
   }
 
   return (
@@ -133,7 +163,7 @@ export default function BackOffice() {
               style={{ padding: "6px 12px", borderRadius: 999, cursor: "pointer", border: `1px solid ${actif ? "#2a7fba" : "#d6e3ec"}`, background: actif ? "#2a7fba" : "#fff", color: actif ? "#fff" : "#13293d", fontWeight: actif ? 600 : 400 }}
             >
               {n}
-              {n === CEDRIC ? " (live)" : " (fictif)"}
+              
             </button>
           );
         })}
@@ -166,7 +196,8 @@ export default function BackOffice() {
       </div>
 
       <section style={{ marginTop: 22 }}>
-        <h2 style={{ fontSize: 16, marginBottom: 8 }}>Gestion des factures</h2>
+        <h2 style={{ fontSize: 16, marginBottom: 4 }}>Gestion des factures</h2>
+        {message && <p role="alert" style={{ color: "crimson", fontSize: 13, margin: "4px 0" }}>{message}</p>}
         <div style={{ overflowX: "auto" }}>
           <table style={{ width: "100%", tableLayout: "fixed", borderCollapse: "collapse", fontSize: 12, marginTop: 12 }}>
             <colgroup>
@@ -193,27 +224,77 @@ export default function BackOffice() {
                   </td>
                 </tr>
               )}
-              {[...etat.factures].reverse().map((f: Facture) => (
-                <tr key={f.numero} style={{ borderBottom: "1px solid #eee", verticalAlign: "top" }}>
-                  <td style={{ padding: 5 }}>{f.jour.split("-").reverse().join("/")}</td>
-                  <td style={{ padding: 5 }}>{f.site}</td>
-                  <td style={{ padding: 5 }}>
-                    Envoyée
-                    <div style={{ fontSize: 11, color: "#555" }}>{f.jour.split("-").reverse().join("/")}</div>
-                  </td>
-                  <td style={{ padding: 5 }}>{f.numero}</td>
-                  <td style={{ padding: 5 }}>{f.montant_ttc.toFixed(2).replace(".", ",")} €</td>
-                  <td style={{ padding: 5, color: "#5b7085" }}>-</td>
-                  <td style={{ padding: 5 }}>
-                    <button type="button" disabled title="Non branché dans la démo" style={{ padding: "4px 6px", background: "#b45309", color: "#fff", border: "none", borderRadius: 6, fontSize: 11, opacity: 0.5 }}>
-                      Relancer
-                    </button>
-                    <button type="button" disabled title="Non branché dans la démo" style={{ padding: "4px 6px", marginLeft: 4, background: "#1d4ed8", color: "#fff", border: "none", borderRadius: 6, fontSize: 11, opacity: 0.5 }}>
-                      Paiement reçu
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {[...etat.factures].reverse().map((f: Facture) => {
+                const estOuverte = ouverte === f.numero;
+                return (
+                  <Fragment key={f.numero}>
+                    <tr
+                      onClick={() => setOuverte(estOuverte ? null : f.numero)}
+                      style={{ borderBottom: estOuverte ? "none" : "1px solid #eee", background: estOuverte ? "#eef2ff" : "transparent", cursor: "pointer", verticalAlign: "top" }}
+                    >
+                      <td style={{ padding: 5 }}>{DATE_HEURE(f.recu_le)}</td>
+                      <td style={{ padding: 5 }}>{f.site}</td>
+                      <td style={{ padding: 5 }}>
+                        {libelleFacture(f)}
+                        {f.cycle && <div style={{ fontSize: 11, color: "#555" }}>{DATE_HEURE(f.cycle.maj)}</div>}
+                      </td>
+                      <td style={{ padding: 5 }}>{f.numero}</td>
+                      <td style={{ padding: 5 }}>{EUR(f.total_ttc)}</td>
+                      <td style={{ padding: 5, color: couleurSurete(f.surete), fontWeight: 600, whiteSpace: "nowrap" }}>{f.surete} %</td>
+                      <td style={{ padding: 5 }} onClick={(e) => e.stopPropagation()}>
+                        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4 }}>
+                          {!f.envoi && (
+                            <button type="button" onClick={() => action(f.numero, "envoyer")} style={{ padding: "4px 8px", background: "#15803d", color: "#fff", border: "none", borderRadius: 6, fontSize: 11, whiteSpace: "nowrap" }}>
+                              Envoyer
+                            </button>
+                          )}
+                          {f.envoi && f.cycle?.etat !== "payee" && (
+                            <>
+                              <button type="button" onClick={() => action(f.numero, "relancer")} style={{ padding: "4px 8px", background: "#b45309", color: "#fff", border: "none", borderRadius: 6, fontSize: 11, whiteSpace: "nowrap" }}>
+                                Relancer
+                              </button>
+                              <button type="button" onClick={() => action(f.numero, "paye")} style={{ padding: "4px 8px", background: "#1d4ed8", color: "#fff", border: "none", borderRadius: 6, fontSize: 11, whiteSpace: "nowrap" }}>
+                                Paiement reçu
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                    {estOuverte && (
+                      <tr style={{ borderBottom: "1px solid #d6e3ec" }}>
+                        <td colSpan={7} style={{ padding: "4px 6px 12px", background: "#f3f8fb" }}>
+                          <div style={{ display: "flex", gap: 14, alignItems: "flex-start", flexWrap: "wrap" }}>
+                            <table style={{ flex: "1 1 320px", borderCollapse: "collapse", fontSize: 11 }}>
+                              <thead>
+                                <tr style={{ textAlign: "left", color: "#5b7085" }}>
+                                  <th style={{ padding: 4 }}>Ligne</th>
+                                  <th style={{ padding: 4, textAlign: "right" }}>Qté</th>
+                                  <th style={{ padding: 4, textAlign: "right" }}>PU HT</th>
+                                  <th style={{ padding: 4, textAlign: "right" }}>Total HT</th>
+                                  <th style={{ padding: 4 }}>Motif</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {f.lignes.map((l, i) => (
+                                  <tr key={i} style={{ borderTop: "1px solid #eef3f7" }}>
+                                    <td style={{ padding: 4 }}>{l.libelle}</td>
+                                    <td style={{ padding: 4, textAlign: "right" }}>{l.quantite}</td>
+                                    <td style={{ padding: 4, textAlign: "right" }}>{EUR(l.prix_unitaire_ht)}</td>
+                                    <td style={{ padding: 4, textAlign: "right" }}>{EUR(l.total_ht)}</td>
+                                    <td style={{ padding: 4, color: "#5b7085" }}>{l.motif}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                            <iframe title={`Facture ${f.numero}`} srcDoc={htmlA4(f)} style={{ width: 420, height: 560, border: "1px solid #cbd5e1", borderRadius: 8, background: "#fff" }} />
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
             </tbody>
           </table>
         </div>
