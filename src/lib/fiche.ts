@@ -21,7 +21,7 @@ const norm = (s: string) =>
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
-    .replace(/[-']/g, " ");
+    .replace(/[-'’]/g, " ");
 
 // Retrouve le client dans la base d'après le nom et le lieu dits. Entre plusieurs sites, le client de la démo d'abord.
 export function trouverClient(nom: string, lieu: string): Client | null {
@@ -32,6 +32,13 @@ export function trouverClient(nom: string, lieu: string): Client | null {
     return enseigne !== "" && dit.includes(enseigne) && dit.includes(ville.split(" ")[0]);
   });
   return candidats.find((c) => c.client_ref === "CLI-10011") ?? candidats[0] ?? null;
+}
+
+// Le technicien annonce-t-il une fin d'intervention ? Vérifié par le code, sans dépendre du modèle.
+export function finDite(texte: string): boolean {
+  const t = norm(texte);
+  if (/ne (fonctionne|marche)|pas (repare|termine|fini|pu)|pas en stock|manqu|a commander/.test(t)) return false;
+  return /\b(termine|terminee|fini|finie|changee?|remplacee?|reparee?|fonctionne|refait des glacons|c est bon)\b/.test(t);
 }
 
 // Lecture par règles (sans modèle) de ce que le technicien a dit.

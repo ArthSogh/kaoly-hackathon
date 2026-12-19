@@ -16,7 +16,7 @@ import type { LigneFacture } from "./pricing";
 import { COMPTE_VIDE } from "./compte-rendu";
 import { brouillonDepuis, type Brouillon } from "./facture-edition";
 import { emailFacture } from "./email-facture";
-import { ficheParRegles, manquants, resumeFiche, trouverClient, type Fiche } from "./fiche";
+import { ficheParRegles, finDite, manquants, resumeFiche, trouverClient, type Fiche } from "./fiche";
 
 export const TECHNICIENS = ["Enzo", "Cédric", "Nadia"] as const;
 export type Technicien = (typeof TECHNICIENS)[number];
@@ -316,7 +316,7 @@ export function appliquer(etat: Etat, texte: string, decision: Decision, source:
   // Fin d'intervention : l'intervention passe en terminée, les tâches sont cochées, la pièce posée sort du
   // stock, et le dossier de facture est créé, prêt à envoyer (lignes calculées par les règles du gestionnaire).
   const complement = etat.attente !== null && etat.attente.question.choix.length === 0; // réponse à une demande de précisions
-  if (decision.cloturer_revisite || ((decision.facture || complement) && !decision.creer_revisite)) {
+  if (decision.cloturer_revisite || ((decision.facture || complement || finDite(texte)) && !decision.creer_revisite)) {
     // Rien n'est clos tant que la fiche n'est pas complète : on demande tout ce qui manque en une fois.
     const fiche = decision.fiche ?? ficheParRegles(texte);
     const reste = manquants(fiche);

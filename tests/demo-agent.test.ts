@@ -1,7 +1,7 @@
 // Scénario de démo : pompe manquante (question puis revisite J+2), puis réparation (clôture, stock, facture).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { etatInitial, interpreter } from "../src/lib/demo-agent";
+import { appliquer, etatInitial, interpreter } from "../src/lib/demo-agent";
 
 test("pompe manquante sans référence : l'agent pose une question, sans rien créer", () => {
   const { etat, resultat } = interpreter("Pompe manquante, il faut la commander.", etatInitial());
@@ -71,4 +71,10 @@ test("« j'ai terminé » seul : l'agent demande toutes les informations, puis c
   const second = interpreter("J'ai terminé.\nClient Pausa Café à Issy, condenseur nettoyé, aucune pièce, 45 minutes, pas besoin de repasser.", premier.etat);
   assert.equal(second.resultat.question, null);
   assert.equal(second.etat.boite.length, avant.boite.length + 1);
+});
+
+test("le modèle ne voit rien à faire : « J’ai terminé » déclenche quand même la demande de précisions", () => {
+  const vide = { message: "", question: null, creer_revisite: false, revisite_jours: 2, revisite_creneau: "09:00", piece_ref: null, taches: [], cloturer_revisite: false, facture: false };
+  const { resultat } = appliquer(etatInitial(), "J’ai terminé.", vide, "ia");
+  assert.ok(resultat.question?.texte.includes("nom du client"));
 });
