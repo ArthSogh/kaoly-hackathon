@@ -1,7 +1,7 @@
 // Tests du moteur de facturation. Lancer : node --test tests/pricing.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { devis, type EntreeDevis } from "../lib/pricing.ts";
+import { devis, type EntreeDevis } from "../src/lib/pricing";
 
 const base: EntreeDevis = {
   region: "IDF",

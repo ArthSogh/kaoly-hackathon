@@ -1,10 +1,10 @@
 // Tests du flux post-intervention, sans appel réseau. Lancer : npx --yes tsx --test tests/post-intervention.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import clientsJson from "../demo-data/clients.json";
-import catalogueJson from "../demo-data/catalogue.json";
-import stockJson from "../demo-data/stock.json";
-import { traiter, valider, type Client, type Catalogue, type Stock } from "../lib/post-intervention";
+import clientsJson from "../src/demo-data/clients.json";
+import catalogueJson from "../src/demo-data/catalogue.json";
+import stockJson from "../src/demo-data/stock.json";
+import { traiter, valider, type Client, type Catalogue, type Stock } from "../src/lib/post-intervention";
 
 const clients = clientsJson as unknown as Client[];
 const catalogue = catalogueJson as Catalogue;

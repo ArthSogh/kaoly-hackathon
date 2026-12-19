@@ -1,7 +1,7 @@
 // Tests des champs obligatoires du compte rendu. Lancer : npx --yes tsx --test tests/compte-rendu.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { COMPTE_VIDE, champsManquants, fusionner, type Compte } from "../lib/compte-rendu";
+import { COMPTE_VIDE, champsManquants, fusionner, type Compte } from "../src/lib/compte-rendu";
 
 const complet: Compte = {
   ...COMPTE_VIDE,
