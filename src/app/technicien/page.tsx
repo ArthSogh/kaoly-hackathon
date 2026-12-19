@@ -20,6 +20,13 @@ const JOUR_COURT = (jour: string) => {
   return new Date(a, m - 1, j).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "numeric" });
 };
 
+// Minutes entre deux heures "HH:MM" (fin effective).
+function minutesEntre(debut: string, fin: string): number {
+  const [h1, m1] = debut.split(":").map(Number);
+  const [h2, m2] = fin.split(":").map(Number);
+  return h2 * 60 + m2 - (h1 * 60 + m1);
+}
+
 // Position verticale en pixels à partir de l'heure de début, bornée à la grille.
 function minutesDepuisDebut(creneau: string): number {
   const [h, m] = creneau.split(":").map(Number);
@@ -75,6 +82,9 @@ export default function Planning() {
     const p = planningDe(it);
     const debut = minutesDepuisDebut(p.creneau ?? "00:00");
     const duree = p.duree_prevue_minutes ?? 60;
+    // Fin effective (CR du technicien) : la carte prend la vraie durée.
+    const finEff = p.fin_effective ?? null;
+    const dureeAffichee = finEff && p.creneau ? Math.max(minutesEntre(p.creneau, finEff), 15) : duree;
     const fond = p.annulee ? "#d6e3ec" : p.validee ? "#e3f4ea" : "#eaf3f9";
     const bord = p.annulee ? "#8aa0b3" : p.validee ? "#2f855a" : "#2a7fba";
     return (
@@ -84,7 +94,7 @@ export default function Planning() {
         style={{
           position: "absolute",
           top: (debut / 60) * PAS,
-          height: Math.max((duree / 60) * PAS - 3, 22),
+          height: Math.max((dureeAffichee / 60) * PAS - 3, 22),
           left: 3,
           right: 3,
           background: fond,
@@ -102,7 +112,7 @@ export default function Planning() {
           {p.creneau ?? ""} {it.client.raison_sociale}
         </div>
         <div style={{ color: "#3a5068", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-          {p.duree_prevue_minutes ? `${p.duree_prevue_minutes} min` : ""}
+          {finEff ? `Fin effective ${finEff}` : p.duree_prevue_minutes ? `${p.duree_prevue_minutes} min` : ""}
         </div>
       </div>
     );

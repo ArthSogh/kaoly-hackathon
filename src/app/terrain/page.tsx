@@ -7,8 +7,10 @@ import stockJson from "@/demo-data/stock.json";
 import type { Stock } from "@/lib/post-intervention";
 import { lireMouvements, ecrireMouvements } from "@/lib/stock-pilotage";
 import { COMPTE_VIDE, LIBELLE_CHAMP, champsManquants, type Champ, type Compte } from "@/lib/compte-rendu";
-import { ajouterIntervention, type Intervention } from "@/lib/boite";
-import { ajouterJours, ajouterRevisite, DELAI_REVISITE_JOURS, jourLocal } from "@/lib/agenda";
+import { ajouterOuRemplacer, lireBoite, type Intervention } from "@/lib/boite";
+import { jourDe, planningDe } from "@/lib/planning-technicien";
+import { ajouterJours, ajouterRevisite, DELAI_REVISITE_JOURS, EVENEMENT_AGENDA, jourLocal } from "@/lib/agenda";
+import techniciensJson from "@/demo-data/techniciens.json";
 import { transcrire } from "@/lib/dictee";
 import { brouillonDepuis } from "@/lib/facture-edition";
 import type { Statut } from "@/lib/pricing";
@@ -46,6 +48,13 @@ const SCENARIOS: { titre: string; texte: string }[] = [
 
 const EUR = (n: number) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
 
+// Heure "HH:MM" plus un nombre de minutes.
+function ajouterMinutes(creneau: string, minutes: number): string {
+  const [h, m] = creneau.split(":").map(Number);
+  const total = (h * 60 + m + minutes) % (24 * 60);
+  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+}
+
 export default function Terrain() {
   const [texte, setTexte] = useState("");
   const [enregistrement, setEnregistrement] = useState(false);
@@ -64,6 +73,26 @@ export default function Terrain() {
 
   const enregistreur = useRef<MediaRecorder | null>(null);
   const [transcription, setTranscription] = useState(false);
+  // Lien avec le planning : le technicien choisi et l'intervention planifiée du jour qu'il réalise.
+  const [techId, setTechId] = useState("TEC-01");
+  const [planifiee, setPlanifiee] = useState("");
+  const [planifiees, setPlanifiees] = useState<Intervention[]>([]);
+  const rafraichirPlanifiees = () =>
+    setPlanifiees(
+      lireBoite().filter(
+        (i) =>
+          planningDe(i).origine === "planning" &&
+          !planningDe(i).annulee &&
+          planningDe(i).technicien_id === techId &&
+          jourDe(i) === jourLocal(new Date()),
+      ),
+    );
+  useEffect(() => {
+    rafraichirPlanifiees();
+    window.addEventListener(EVENEMENT_AGENDA, rafraichirPlanifiees);
+    return () => window.removeEventListener(EVENEMENT_AGENDA, rafraichirPlanifiees);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [techId]);
   const [progression, setProgression] = useState<number | null>(null);
   const compteRef = useRef<Compte | null>(null); // lu par les rappels de la dictée, toujours à jour
   const baseRef = useRef("");
@@ -194,6 +223,9 @@ export default function Terrain() {
 
   async function envoyerCompteRendu() {
     if (!compte) return;
+    // Site de l'intervention planifiée choisie, si la dictée ne le nomme pas.
+    const planifieeEnvoi = planifiee ? lireBoite().find((i) => i.id === planifiee) : undefined;
+    const compteEnvoi: Compte = planifieeEnvoi && !compte.lieu_ref ? { ...compte, lieu_ref: planifieeEnvoi.client.client_ref } : compte;
     setEnvoi(true);
     setErreur("");
     setConfirmation("");
@@ -203,7 +235,7 @@ export default function Terrain() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          compte,
+          compte: compteEnvoi,
           stock,
           visite_de_retour: visiteRetour,
           samedi_ou_astreinte: samedi,
@@ -231,9 +263,13 @@ export default function Terrain() {
         }));
       ecrireMouvements([...lireMouvements(), ...mouvementsCr]);
 
+      const prevu = planifiee ? lireBoite().find((i) => i.id === planifiee) : undefined;
+      const creneauPrevu = prevu ? planningDe(prevu).creneau : null;
+      // Fin effective : l'heure dictée, sinon début prévu plus durée de la dictée.
+      const finEffective = compte.heure_fin ?? (creneauPrevu && compte.duree_minutes ? ajouterMinutes(creneauPrevu, compte.duree_minutes) : null);
       const item: Intervention = {
-        id: `${Date.now()}`,
-        date: new Date().toISOString(),
+        id: prevu ? prevu.id : `${Date.now()}`,
+        date: prevu ? prevu.date : new Date().toISOString(),
         client: { ...data.client, region: data.client.region },
         compte,
         statut: compte.statut!,
@@ -256,8 +292,11 @@ export default function Terrain() {
         suite: data.suite,
         localisation: data.localisation,
         envoi: null,
+        planning: prevu ? { ...planningDe(prevu), validee: true, fin_effective: finEffective } : null,
       };
-      ajouterIntervention(item);
+      ajouterOuRemplacer(item);
+      rafraichirPlanifiees();
+      setPlanifiee("");
 
       // À repasser : une revisite est créée à J+2, ou au délai dicté (« revenir dans trois jours »).
       let suiteRevisite = "";
@@ -336,6 +375,59 @@ export default function Terrain() {
           </span>
         )}
         {extraction && <span style={{ color: "#5b7085" }}>Lecture de la dictée…</span>}
+      </div>
+
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "end", marginTop: 12 }}>
+        <label>
+          Technicien
+          <br />
+          <select
+            value={techId}
+            onChange={(e) => {
+              setTechId(e.target.value);
+              setPlanifiee("");
+            }}
+            style={{ padding: 6 }}
+          >
+            {(techniciensJson as { id: string; nom: string }[]).map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.nom}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Intervention planifiée aujourd&apos;hui
+          <br />
+          <select
+            value={planifiee}
+            onChange={(e) => {
+              setPlanifiee(e.target.value);
+              // Le site vient de l'intervention planifiée choisie.
+              const choisie = planifiees.find((i) => i.id === e.target.value);
+              if (choisie && compte) majCompte({ ...compte, lieu_ref: choisie.client.client_ref });
+            }}
+            style={{ padding: 6, minWidth: 260 }}
+          >
+            <option value="">Nouvelle intervention (hors planning)</option>
+            {planifiees.map((i) => (
+              <option key={i.id} value={i.id}>
+                {planningDe(i).creneau ?? "sans heure"} | {i.client.raison_sociale}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Heure de fin effective
+          <br />
+          <input
+            type="time"
+            value={compte?.heure_fin ?? ""}
+            disabled={!compte}
+            onChange={(e) => compte && majCompte({ ...compte, heure_fin: e.target.value || null })}
+            style={{ padding: 6 }}
+          />
+        </label>
       </div>
 
       <label style={{ display: "block", marginTop: 16 }}>

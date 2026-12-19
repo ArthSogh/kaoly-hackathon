@@ -41,6 +41,7 @@ export type PlanningTechnicien = {
   annulee: boolean;
   origine: "terrain" | "planning"; // "planning" = créée depuis le calendrier (suppression possible)
   pieces_prevues?: { ref: string; quantite: number }[]; // pièces nécessaires, saisies par le support (absent des anciennes interventions)
+  fin_effective?: string | null; // heure de fin effective "HH:MM" (CR du technicien, ou fin estimée début + durée)
 };
 
 export function lireBoite(): Intervention[] {
@@ -57,6 +58,13 @@ export function ecrireBoite(items: Intervention[]) {
 
 export function ajouterIntervention(item: Intervention) {
   ecrireBoite([item, ...lireBoite()]);
+}
+
+
+export function ajouterOuRemplacer(item: Intervention) {
+  const existe = lireBoite().some((i) => i.id === item.id);
+  if (existe) enregistrerBoite(lireBoite().map((i) => (i.id === item.id ? item : i)));
+  else ajouterIntervention(item);
 }
 
 export function marquerEnvoye(id: string) {
