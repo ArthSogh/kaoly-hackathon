@@ -5,6 +5,7 @@ import clientsJson from "@/demo-data/clients.json";
 import catalogueJson from "@/demo-data/catalogue.json";
 import stockJson from "@/demo-data/stock.json";
 import type { Stock } from "@/lib/post-intervention";
+import { lireMouvements, ecrireMouvements } from "@/lib/stock-pilotage";
 import { COMPTE_VIDE, LIBELLE_CHAMP, champsManquants, type Champ, type Compte } from "@/lib/compte-rendu";
 import { ajouterIntervention, type Intervention } from "@/lib/boite";
 import { ajouterJours, ajouterRevisite, DELAI_REVISITE_JOURS, jourLocal } from "@/lib/agenda";
@@ -216,6 +217,19 @@ export default function Terrain() {
       // Le stock est mis à jour dans ce navigateur (prototype : pas de base de données).
       setStock(data.stock.stockApres);
       localStorage.setItem(CLE_STOCK, JSON.stringify(data.stock.stockApres));
+      // Journal des mouvements : chaque pièce consommée sur cette intervention.
+      const jourCr = jourLocal(new Date());
+      const mouvementsCr = (data.stock.changements as { ref: string; avant: number; apres: number }[])
+        .filter((c) => c.apres !== c.avant)
+        .map((c, i) => ({
+          id: `cr-${Date.now()}-${i}`,
+          jour: jourCr,
+          ref: c.ref,
+          delta: c.apres - c.avant,
+          origine: "cr" as const,
+          reference: `Intervention ${data.client.raison_sociale}`,
+        }));
+      ecrireMouvements([...lireMouvements(), ...mouvementsCr]);
 
       const item: Intervention = {
         id: `${Date.now()}`,
