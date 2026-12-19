@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useState, type ReactElement } from "react";
-import { lireBoite, marquerEnvoye, modifierBrouillon, CLE_BOITE, type Intervention } from "@/lib/boite";
+import { avancerCycle, lireBoite, libelleCycle, marquerEnvoye, modifierBrouillon, CLE_BOITE, type Intervention } from "@/lib/boite";
 import { renderFactureHtml } from "@/lib/invoice-template";
 import { brouillonDepuis, champsModifies, montantLigne, totaux, versDevis, type Brouillon, type LigneEditable } from "@/lib/facture-edition";
 
@@ -118,6 +118,18 @@ export default function Gestion() {
     setMessage(`Envoi simulé de la facture ${b.numero} à ${b.client.destinataire}. Aucun mail n'est parti : le branchement sur un service d'envoi reste à faire.`);
   }
 
+  function relancer(it: Intervention) {
+    avancerCycle(it.id, "relance");
+    setItems(lireBoite());
+    setMessage(`Relance envoyée (simulée) pour ${it.client.raison_sociale}. Aucun mail n'est parti.`);
+  }
+
+  function paiementRecu(it: Intervention) {
+    avancerCycle(it.id, "paye");
+    setItems(lireBoite());
+    setMessage(`Paiement enregistré pour ${it.client.raison_sociale}.`);
+  }
+
   function majLigne(i: number, patch: Partial<LigneEditable>) {
     if (!saisi) return;
     setSaisi({ ...saisi, lignes: saisi.lignes.map((l, k) => (k === i ? { ...l, ...patch } : l)) });
@@ -190,7 +202,7 @@ export default function Gestion() {
               <tr style={{ textAlign: "left", borderBottom: "1px solid #ccc" }}>
                 <th style={{ padding: 5 }}>Reçu le</th>
                 <th style={{ padding: 5 }}>Site</th>
-                <th style={{ padding: 5 }}>Scénario</th>
+                <th style={{ padding: 5 }}>Statut</th>
                 <th style={{ padding: 5 }}>Facture</th>
                 <th style={{ padding: 5 }}>TTC</th>
                 <th style={{ padding: 5 }}>Sûreté</th>
@@ -222,7 +234,10 @@ export default function Gestion() {
                       >
                         {it.client.raison_sociale}
                       </td>
-                      <td style={{ padding: 5 }}>{STATUT_LIBELLE[it.statut] ?? it.statut}</td>
+                      <td style={{ padding: 5 }}>
+                        {libelleCycle(it)}
+                        {it.cycle && <div style={{ fontSize: 11, color: "#555" }}>{DATE(it.cycle.maj)}</div>}
+                      </td>
                       <td style={{ padding: 5 }}>{b ? b.numero : <span style={{ color: "#555" }}>Pas de facture</span>}</td>
                       <td style={{ padding: 5 }}>{b ? EUR(totaux(b).ttc) : "-"}</td>
                       <td style={{ padding: 5, color: couleur(it.surete.score), fontWeight: 600, whiteSpace: "nowrap" }}>{it.surete.score} %</td>
@@ -231,6 +246,16 @@ export default function Gestion() {
                           <button type="button" onClick={() => envoyer(it, b)} style={{ padding: "4px 6px", background: "#15803d", color: "#fff", border: "none", borderRadius: 6, fontSize: 11 }}>
                             Envoyer
                           </button>
+                        )}
+                        {b && it.envoi && it.cycle?.etat !== "payee" && (
+                          <>
+                            <button type="button" onClick={() => relancer(it)} style={{ padding: "4px 6px", background: "#b45309", color: "#fff", border: "none", borderRadius: 6, fontSize: 11 }}>
+                              Relancer
+                            </button>
+                            <button type="button" onClick={() => paiementRecu(it)} style={{ padding: "4px 6px", marginLeft: 4, background: "#1d4ed8", color: "#fff", border: "none", borderRadius: 6, fontSize: 11 }}>
+                              Paiement reçu
+                            </button>
+                          </>
                         )}
                       </td>
                     </tr>

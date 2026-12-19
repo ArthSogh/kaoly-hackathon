@@ -9,6 +9,8 @@ import { EVENEMENT_AGENDA } from "./agenda";
 export const CLE_BOITE = "brevane-interventions";
 const MAX = 50;
 
+export type CycleFacture = { etat: "envoyee" | "relance" | "payee"; nb_relances: number; maj: string }; // maj : ISO
+
 export type Intervention = {
   id: string;
   date: string; // ISO, moment de l'envoi par le technicien
@@ -24,6 +26,7 @@ export type Intervention = {
   localisation: { latitude: number; longitude: number } | null;
   envoi: { date: string } | null; // mail et facture envoyés par le gestionnaire (simulé)
   brouillon?: Brouillon | null; // facture pré-saisie, modifiable à la main par le gestionnaire
+  cycle?: CycleFacture | null; // suivi après envoi : relances et paiement, horodatés
   planning?: PlanningTechnicien | null; // ajout optionnel : calendrier par technicien (absent des anciennes interventions)
   technicien_id?: string; // technicien qui a réalisé l'intervention (carte de tournée)
   prevu?: { debut: string; duree_minutes: number } | null; // planning : heure prévue de début (ISO) et durée prévue, distincte de la durée réelle
@@ -56,7 +59,29 @@ export function ajouterIntervention(item: Intervention) {
 }
 
 export function marquerEnvoye(id: string) {
-  ecrireBoite(lireBoite().map((i) => (i.id === id ? { ...i, envoi: { date: new Date().toISOString() } } : i)));
+  const maintenant = new Date().toISOString();
+  ecrireBoite(lireBoite().map((i) => (i.id === id ? { ...i, envoi: { date: maintenant }, cycle: { etat: "envoyee", nb_relances: 0, maj: maintenant } } : i)));
+}
+
+// Relance (simulée) ou paiement reçu : met à jour le statut et horodate la modification.
+export function avancerCycle(id: string, action: "relance" | "paye") {
+  const maintenant = new Date().toISOString();
+  ecrireBoite(
+    lireBoite().map((i) => {
+      if (i.id !== id) return i;
+      const nb = i.cycle?.nb_relances ?? 0;
+      if (action === "relance") return { ...i, cycle: { etat: "relance", nb_relances: nb + 1, maj: maintenant } };
+      return { ...i, cycle: { etat: "payee", nb_relances: nb, maj: maintenant } };
+    }),
+  );
+}
+
+// Libellé du statut de la facture, pour le tableau de gestion.
+export function libelleCycle(i: Intervention): string {
+  if (!i.cycle) return i.envoi ? "Envoyée" : "À valider";
+  if (i.cycle.etat === "payee") return "Payée";
+  if (i.cycle.etat === "relance") return `Relance ${i.cycle.nb_relances} envoyée`;
+  return "Envoyée";
 }
 
 export function modifierBrouillon(id: string, brouillon: Brouillon) {
