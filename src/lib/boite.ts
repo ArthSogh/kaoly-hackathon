@@ -3,6 +3,7 @@
 import type { Compte } from "./compte-rendu";
 import type { Devis, Statut } from "./pricing";
 import type { Surete } from "./post-intervention";
+import type { Brouillon } from "./facture-edition";
 
 export const CLE_BOITE = "brevane-interventions";
 const MAX = 50;
@@ -21,6 +22,7 @@ export type Intervention = {
   suite: string;
   localisation: { latitude: number; longitude: number } | null;
   envoi: { date: string } | null; // mail et facture envoyés par le gestionnaire (simulé)
+  brouillon?: Brouillon | null; // facture pré-saisie, modifiable à la main par le gestionnaire
 };
 
 export function lireBoite(): Intervention[] {
@@ -41,4 +43,8 @@ export function ajouterIntervention(item: Intervention) {
 
 export function marquerEnvoye(id: string) {
   ecrireBoite(lireBoite().map((i) => (i.id === id ? { ...i, envoi: { date: new Date().toISOString() } } : i)));
+}
+
+export function modifierBrouillon(id: string, brouillon: Brouillon) {
+  ecrireBoite(lireBoite().map((i) => (i.id === id ? { ...i, brouillon } : i)));
 }

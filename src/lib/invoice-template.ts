@@ -22,6 +22,8 @@ export type DonneesFacture = {
   interventionId: string | null;
   devis: Devis;
   brouillon: boolean;
+  emetteur?: { raison: string; adresse: string; siret: string; tva_intra: string; contact: string }; // pré-saisi, modifiable
+  tauxTva?: number; // en pourcentage, 20 par défaut
 };
 
 export function dateEcheance(date: Date): Date {
@@ -40,6 +42,8 @@ function ligne(l: LigneFacture) {
 }
 
 export function renderFactureHtml(f: DonneesFacture): string {
+  const em = f.emetteur ?? EMETTEUR;
+  const taux = f.tauxTva ?? 20;
   const filigrane = f.brouillon ? `<div class="filigrane">BROUILLON, NON ENVOYÉ</div>` : "";
   return `<!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><title>Facture ${echapper(f.numero)}</title>
@@ -62,11 +66,11 @@ export function renderFactureHtml(f: DonneesFacture): string {
 ${filigrane}
 <div class="haut">
   <div>
-    <h1>${echapper(EMETTEUR.raison)}</h1>
-    <div class="muted">${echapper(EMETTEUR.adresse)}</div>
-    <div class="muted">SIRET ${echapper(EMETTEUR.siret)}</div>
-    <div class="muted">TVA intracommunautaire ${echapper(EMETTEUR.tva_intra)}</div>
-    <div class="muted">${echapper(EMETTEUR.contact)}</div>
+    <h1>${echapper(em.raison)}</h1>
+    <div class="muted">${echapper(em.adresse)}</div>
+    <div class="muted">SIRET ${echapper(em.siret)}</div>
+    <div class="muted">TVA intracommunautaire ${echapper(em.tva_intra)}</div>
+    <div class="muted">${echapper(em.contact)}</div>
   </div>
   <div style="text-align:right">
     <h1>Facture ${echapper(f.numero)}</h1>
@@ -88,7 +92,7 @@ ${filigrane}
 </table>
 <div class="totaux">
   <div><span>Total HT</span><span>${fmtEur(f.devis.total_ht)}</span></div>
-  <div><span>TVA 20 %</span><span>${fmtEur(f.devis.tva)}</span></div>
+  <div><span>TVA ${taux} %</span><span>${fmtEur(f.devis.tva)}</span></div>
   <div class="ttc"><span>Total TTC</span><span>${fmtEur(f.devis.total_ttc)}</span></div>
 </div>
 <div class="mentions">

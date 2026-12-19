@@ -9,6 +9,7 @@ import { COMPTE_VIDE, LIBELLE_CHAMP, champsManquants, type Champ, type Compte } 
 import { ajouterIntervention, type Intervention } from "@/lib/boite";
 import { ajouterJours, ajouterRevisite, DELAI_REVISITE_JOURS, jourLocal } from "@/lib/agenda";
 import { transcrire } from "@/lib/dictee";
+import { brouillonDepuis } from "@/lib/facture-edition";
 import type { Statut } from "@/lib/pricing";
 
 type Site = { client_ref: string; raison_sociale: string; ville: string; contrat: { formule: string } | null };
@@ -229,6 +230,15 @@ export default function Terrain() {
           ? { numero: data.facture.numero, date_facture: data.facture.date_facture, total_ht: data.facture.total_ht, total_ttc: data.facture.total_ttc }
           : null,
         email: data.email,
+        brouillon: data.facture && data.email
+          ? brouillonDepuis({
+              numero: data.facture.numero,
+              date: data.facture.date_facture.slice(0, 10),
+              client: { raison: data.client.raison_sociale, adresse: data.client.adresse, reference: data.client.client_ref },
+              lignes: data.devis.lignes,
+              mail: data.email,
+            })
+          : null,
         suite: data.suite,
         localisation: data.localisation,
         envoi: null,
