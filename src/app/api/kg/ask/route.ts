@@ -125,21 +125,24 @@ function runTool(name: string, a: Record<string, unknown>, seen: Seen): unknown 
   }
 }
 
-async function callModel(messages: Message[], p: Provider, attempt = 0): Promise<Message> {
+async function callModel(messages: Message[], p: Provider, trace: string[], attempt = 0): Promise<Message> {
   const at = cursor[p.name] ?? 0;
+  const started = Date.now();
   const r = await fetch(p.url, {
+    signal: AbortSignal.timeout(25000),
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${p.key}` },
     body: JSON.stringify({ model: p.models[at], messages, tools: TOOLS, tool_choice: "auto", temperature: 0.1, max_tokens: 1200 }),
   });
+  trace.push(`${p.models[at]} ${r.status} ${Date.now() - started}ms`);
   // Free plans allow few requests per second: wait and try again.
   if (r.status === 429 && attempt < 3) {
     await new Promise((done) => setTimeout(done, 1500 * (attempt + 1)));
-    return callModel(messages, p, attempt + 1);
+    return callModel(messages, p, trace, attempt + 1);
   }
   if ((r.status === 403 || r.status === 404) && at < p.models.length - 1) {
     cursor[p.name] = at + 1;
-    return callModel(messages, p, attempt);
+    return callModel(messages, p, trace, attempt);
   }
   if (!r.ok) throw new Error(`${p.name} ${r.status}: ${(await r.text()).slice(0, 200)}`);
   const data = await r.json();
@@ -167,16 +170,18 @@ export async function POST(request: Request) {
   const messages: Message[] = [{ role: "system", content: SYSTEM }, ...history, { role: "user", content: question }];
   const seen: Seen = new Map();
   const steps: { tool: string; args: Record<string, unknown> }[] = [];
+  const trace: string[] = [];
+  const deadline = Date.now() + 45000;
 
   try {
     for (let round = 0; round <= MAX_ROUNDS; round++) {
-      const reply = await callModel(messages, provider);
+      const reply = await callModel(messages, provider, trace);
       const calls = reply.tool_calls ?? [];
-      if (!calls.length || round === MAX_ROUNDS) {
+      if (!calls.length || round === MAX_ROUNDS || Date.now() > deadline) {
         const answer = (typeof reply.content === "string" ? reply.content : "").trim() || "Je n'ai pas trouvé de réponse dans les fiches.";
         // Records the answer names, so the page can show them on the map.
         const cited = [...seen.values()].filter((n) => answer.includes(n.id) || (n.label.length > 5 && answer.includes(n.label))).slice(0, 8);
-        return Response.json({ answer, cited, steps, model: provider.models[cursor[provider.name] ?? 0] });
+        return Response.json({ answer, cited, steps, model: provider.models[cursor[provider.name] ?? 0], trace });
       }
       messages.push({ role: "assistant", content: reply.content ?? "", tool_calls: calls });
       for (const call of calls) {
@@ -194,6 +199,6 @@ export async function POST(request: Request) {
     }
     return Response.json({ error: "Pas de réponse." }, { status: 500 });
   } catch (e) {
-    return Response.json({ error: e instanceof Error ? e.message : String(e) }, { status: 502 });
+    return Response.json({ error: e instanceof Error ? e.message : String(e), steps, trace }, { status: 502 });
   }
 }
