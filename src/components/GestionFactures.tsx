@@ -17,7 +17,7 @@ const A4_H = 1123;
 const EUR = (n: number) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
 const DATE = (iso: string) =>
   new Date(iso).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
-const couleur = (s: number) => (s >= 90 ? "#2f855a" : s >= 70 ? "#b7791f" : "#b91c1c");
+const couleur = (s: number) => (s >= 90 ? "#2f855a" : s >= 70 ? "#b7791f" : "#e40014");
 
 // Brouillon d'une intervention : celui saisi ou pré-saisi, reconstruit si la ligne est ancienne.
 export function brouillonDe(it: Intervention): Brouillon | null {
@@ -154,8 +154,8 @@ export default function GestionFactures({
   if (itMail && brouillonDe(itMail)) {
     const b = brouillonDe(itMail)!;
     droite = (
-      <div style={{ width: "100%", maxWidth: 560, border: "1px solid #d6e3ec", borderRadius: 10, padding: 16, background: "#fff" }}>
-        <div style={{ fontSize: 12, color: "#5b7085" }}>Mail à {b.client.destinataire}</div>
+      <div style={{ width: "100%", maxWidth: 560, border: "1px solid #e5e8ed", borderRadius: 10, padding: 16, background: "#fff" }}>
+        <div style={{ fontSize: 12, color: "#6b7280" }}>Mail à {b.client.destinataire}</div>
         <div style={{ fontSize: 15, fontWeight: 600, marginTop: 4 }}>{b.mail.objet}</div>
         <pre style={{ whiteSpace: "pre-wrap", fontSize: 13, fontFamily: "inherit", marginTop: 10 }}>{b.mail.corps}</pre>
       </div>
@@ -176,24 +176,24 @@ export default function GestionFactures({
   }
 
   return (
-    <div style={{ display: "flex", height: hauteurPx, overflow: "hidden", margin: 0, border: "1px solid #d6e3ec", borderRadius: 14, background: "#fff" }}>
+    <div style={{ display: "flex", height: hauteurPx, overflow: "hidden", margin: 0, border: "1px solid #e5e8ed", borderRadius: 14, background: "#fff" }}>
       <section style={{ width: "56%", height: hauteurPx, overflowY: "auto", overflowX: "auto", padding: "16px 14px", boxSizing: "border-box" }}>
         <h1 style={{ fontSize: 20, fontWeight: 500, marginTop: 0 }}>Gestion des factures</h1>
-        <p style={{ color: "#5b7085", fontSize: 13, marginTop: 4 }}>
+        <p style={{ color: "#6b7280", fontSize: 13, marginTop: 4 }}>
           Une ligne = une intervention. Survolez une ligne pour voir sa facture, survolez le nom du site pour voir le mail, cliquez pour modifier tous les champs.
         </p>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 10 }}>
-          <button type="button" onClick={() => onAction("", "nettoyer_tout")} style={{ padding: "4px 10px", background: "#fff", color: "#b91c1c", border: "1px solid #f1b5b5", borderRadius: 999, fontSize: 11, cursor: "pointer" }}>
+          <button type="button" onClick={() => onAction("", "nettoyer_tout")} style={{ padding: "4px 10px", background: "#fff", color: "#e40014", border: "1px solid #f1b5b5", borderRadius: 999, fontSize: 11, cursor: "pointer" }}>
             Nettoyer tout
           </button>
-          <button type="button" onClick={() => onAction("", "nettoyer_payees")} style={{ padding: "4px 10px", background: "#fff", color: "#3a5068", border: "1px solid #d6e3ec", borderRadius: 999, fontSize: 11, cursor: "pointer" }}>
+          <button type="button" onClick={() => onAction("", "nettoyer_payees")} style={{ padding: "4px 10px", background: "#fff", color: "#4d5761", border: "1px solid #e5e8ed", borderRadius: 999, fontSize: 11, cursor: "pointer" }}>
             Nettoyer les payées
           </button>
-          <button type="button" onClick={() => onAction("", "nettoyer_payees_relancees")} style={{ padding: "4px 10px", background: "#fff", color: "#3a5068", border: "1px solid #d6e3ec", borderRadius: 999, fontSize: 11, cursor: "pointer" }}>
+          <button type="button" onClick={() => onAction("", "nettoyer_payees_relancees")} style={{ padding: "4px 10px", background: "#fff", color: "#4d5761", border: "1px solid #e5e8ed", borderRadius: 999, fontSize: 11, cursor: "pointer" }}>
             Nettoyer les payées et relancées
           </button>
           {annulable && (
-            <button type="button" onClick={() => onAction("", "annuler")} style={{ padding: "4px 10px", background: "#2a7fba", color: "#fff", border: "none", borderRadius: 999, fontSize: 11, cursor: "pointer" }}>
+            <button type="button" onClick={() => onAction("", "annuler")} style={{ padding: "4px 10px", background: "#146aff", color: "#fff", border: "none", borderRadius: 999, fontSize: 11, cursor: "pointer" }}>
               Annuler
             </button>
           )}
@@ -201,7 +201,7 @@ export default function GestionFactures({
         {message && <p style={{ color: "#2f855a", fontSize: 13, marginTop: 6 }}>{message}</p>}
 
         {items.length === 0 ? (
-          <p style={{ marginTop: 24, color: "#5b7085" }}>Aucun compte rendu reçu pour l&apos;instant. Envoyez-en un depuis l&apos;interface technicien.</p>
+          <p style={{ marginTop: 24, color: "#6b7280" }}>Aucun compte rendu reçu pour l&apos;instant. Envoyez-en un depuis l&apos;interface technicien.</p>
         ) : (
           <table style={{ width: "100%", tableLayout: "fixed", borderCollapse: "collapse", fontSize: 12, marginTop: 12 }}>
             <colgroup>
@@ -210,7 +210,7 @@ export default function GestionFactures({
               ))}
             </colgroup>
             <thead>
-              <tr style={{ textAlign: "left", borderBottom: "1px solid #d6e3ec" }}>
+              <tr style={{ textAlign: "left", borderBottom: "1px solid #e5e8ed" }}>
                 <th style={{ padding: 5 }}>Reçu le</th>
                 <th style={{ padding: 5 }}>Site</th>
                 <th style={{ padding: 5 }}>Statut</th>
@@ -230,11 +230,11 @@ export default function GestionFactures({
                       onMouseEnter={() => setSurvolLigne(it.id)}
                       onMouseLeave={() => setSurvolLigne(null)}
                       onClick={() => (estOuvert ? fermer() : ouvrir(it))}
-                      style={{ borderBottom: estOuvert ? "none" : "1px solid #d6e3ec", background: estOuvert ? "#eaf3f9" : "transparent", cursor: "pointer", verticalAlign: "top" }}
+                      style={{ borderBottom: estOuvert ? "none" : "1px solid #e5e8ed", background: estOuvert ? "#eff5ff" : "transparent", cursor: "pointer", verticalAlign: "top" }}
                     >
                       <td style={{ padding: 5 }}>{new Date(it.date).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</td>
                       <td
-                        style={{ padding: 5, textDecoration: "underline dotted #8aa0b3" }}
+                        style={{ padding: 5, textDecoration: "underline dotted #9ca3af" }}
                         onMouseEnter={(e) => {
                           e.stopPropagation();
                           setSurvolMail(it.id);
@@ -246,9 +246,9 @@ export default function GestionFactures({
                       </td>
                       <td style={{ padding: 5 }}>
                         <Pastille it={it} />
-                        {it.cycle && <div style={{ fontSize: 11, color: "#5b7085", marginTop: 3 }}>{DATE(it.cycle.maj)}</div>}
+                        {it.cycle && <div style={{ fontSize: 11, color: "#6b7280", marginTop: 3 }}>{DATE(it.cycle.maj)}</div>}
                       </td>
-                      <td style={{ padding: 5 }}>{b ? b.numero : <span style={{ color: "#5b7085" }}>Pas de facture</span>}</td>
+                      <td style={{ padding: 5 }}>{b ? b.numero : <span style={{ color: "#6b7280" }}>Pas de facture</span>}</td>
                       <td style={{ padding: 5 }}>{b ? EUR(totaux(b).ttc) : "-"}</td>
                       <td style={{ padding: 5, color: couleur(it.surete.score), fontWeight: 600, whiteSpace: "nowrap" }}>{it.surete.score} %</td>
                       <td style={{ padding: 5 }} onClick={(e) => e.stopPropagation()}>
@@ -263,7 +263,7 @@ export default function GestionFactures({
                               <button type="button" onClick={() => relancer(it)} style={{ padding: "4px 8px", background: "#b7791f", color: "#fff", border: "none", borderRadius: 10, fontSize: 11, whiteSpace: "nowrap" }}>
                                 Relancer
                               </button>
-                              <button type="button" onClick={() => paiementRecu(it)} style={{ padding: "4px 8px", background: "#2a7fba", color: "#fff", border: "none", borderRadius: 10, fontSize: 11, whiteSpace: "nowrap" }}>
+                              <button type="button" onClick={() => paiementRecu(it)} style={{ padding: "4px 8px", background: "#146aff", color: "#fff", border: "none", borderRadius: 10, fontSize: 11, whiteSpace: "nowrap" }}>
                                 Paiement reçu
                               </button>
                             </>
@@ -272,8 +272,8 @@ export default function GestionFactures({
                       </td>
                     </tr>
                     {estOuvert && saisi && original && (
-                      <tr style={{ borderBottom: "1px solid #d6e3ec" }}>
-                        <td colSpan={7} style={{ padding: "4px 6px 12px", background: "#f3f8fb" }}>
+                      <tr style={{ borderBottom: "1px solid #e5e8ed" }}>
+                        <td colSpan={7} style={{ padding: "4px 6px 12px", background: "#f9fafb" }}>
                           <Editeur
                             it={it}
                             saisi={saisi}
@@ -298,7 +298,7 @@ export default function GestionFactures({
         )}
       </section>
 
-      <section ref={panneauDroite} style={{ width: "44%", height: hauteurPx, overflow: "hidden", borderLeft: "1px solid #d6e3ec", background: "#f3f8fb", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: 12, boxSizing: "border-box" }}>
+      <section ref={panneauDroite} style={{ width: "44%", height: hauteurPx, overflow: "hidden", borderLeft: "1px solid #e5e8ed", background: "#f9fafb", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: 12, boxSizing: "border-box" }}>
         {droite}
       </section>
     </div>
@@ -334,7 +334,7 @@ function Editeur(p: {
       />
     </label>
   );
-  const titre = (t: string) => <div style={{ fontSize: 12, fontWeight: 600, marginTop: 10, borderTop: "1px solid #d6e3ec", paddingTop: 6 }}>{t}</div>;
+  const titre = (t: string) => <div style={{ fontSize: 12, fontWeight: 600, marginTop: 10, borderTop: "1px solid #e5e8ed", paddingTop: 6 }}>{t}</div>;
   return (
     <div onClick={(e) => e.stopPropagation()}>
       <div style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
@@ -419,8 +419,8 @@ function Pastille({ it }: { it: Intervention }) {
     : libelle.startsWith("Relance")
       ? { fond: "#fdf3dc", texte: "#8a5a14", point: "#b7791f" }
       : libelle === "Envoyée"
-        ? { fond: "#eaf3f9", texte: "#1f5f8f", point: "#2a7fba" }
-        : { fond: "#eef2f5", texte: "#3a5068", point: "#8aa0b3" };
+        ? { fond: "#eff5ff", texte: "#0f55d1", point: "#146aff" }
+        : { fond: "#f0f2f5", texte: "#4d5761", point: "#9ca3af" };
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "2px 10px", borderRadius: 999, background: style.fond, color: style.texte, fontSize: 11, fontWeight: 600, whiteSpace: "nowrap" }}>
       <span style={{ width: 6, height: 6, borderRadius: 999, background: style.point }} />
@@ -432,9 +432,9 @@ function Pastille({ it }: { it: Intervention }) {
 function Jauge({ titre, valeur }: { titre: string; valeur: number | null }) {
   return (
     <div style={{ width: 130 }}>
-      <div style={{ fontSize: 11, color: "#5b7085" }}>{titre}</div>
-      <div style={{ fontSize: 15, fontWeight: 600, color: valeur === null ? "#5b7085" : couleur(valeur) }}>{valeur === null ? "Non mesurée" : `${valeur} %`}</div>
-      <div style={{ height: 6, background: "#d6e3ec", borderRadius: 10, marginTop: 3 }}>
+      <div style={{ fontSize: 11, color: "#6b7280" }}>{titre}</div>
+      <div style={{ fontSize: 15, fontWeight: 600, color: valeur === null ? "#6b7280" : couleur(valeur) }}>{valeur === null ? "Non mesurée" : `${valeur} %`}</div>
+      <div style={{ height: 6, background: "#e5e8ed", borderRadius: 10, marginTop: 3 }}>
         {valeur !== null && <div style={{ width: `${valeur}%`, height: 6, background: couleur(valeur), borderRadius: 10 }} />}
       </div>
     </div>

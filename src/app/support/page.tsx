@@ -32,8 +32,8 @@ const CATALOGUE = catalogueJson as { ref: string; libelle: string }[];
 type Piece = { ref: string; quantite: string };
 
 const CHAMP = { padding: 6, width: "100%", boxSizing: "border-box" as const, borderRadius: 8, border: "1px solid #cbd5e1" };
-const BOUTON = { padding: "6px 12px", cursor: "pointer", borderRadius: 8, border: "1px solid #2a7fba", background: "#2a7fba", color: "#ffffff" };
-const BOUTON_SECONDAIRE = { padding: "6px 12px", cursor: "pointer", borderRadius: 8, border: "1px solid #d6e3ec", background: "#ffffff", color: "#13293d" };
+const BOUTON = { padding: "6px 12px", cursor: "pointer", borderRadius: 8, border: "1px solid #146aff", background: "#146aff", color: "#ffffff" };
+const BOUTON_SECONDAIRE = { padding: "6px 12px", cursor: "pointer", borderRadius: 8, border: "1px solid #e5e8ed", background: "#ffffff", color: "#1e2939" };
 
 const JOUR = (jour: string) => {
   const [a, m, j] = jour.split("-").map(Number);
@@ -110,14 +110,14 @@ export default function Support() {
   return (
     <main style={{ padding: 16, maxWidth: 1100, margin: "0 auto" }}>
       <h1 style={{ marginBottom: 4 }}>Support : saisie des interventions</h1>
-      <p style={{ color: "#5b7085", marginTop: 0 }}>
+      <p style={{ color: "#6b7280", marginTop: 0 }}>
         Données fictives. Après un appel reçu (Aircall), créez l&apos;intervention, fixez son heure et les pièces nécessaires. Le planning des techniciens affiche le résultat.
       </p>
       <p>
         <a href="/technicien">Planning des techniciens</a>
       </p>
 
-      <section style={{ border: "1px solid #d6e3ec", borderRadius: 10, padding: 14, background: "#ffffff", marginBottom: 18 }}>
+      <section style={{ border: "1px solid #e5e8ed", borderRadius: 10, padding: 14, background: "#ffffff", marginBottom: 18 }}>
         <h2 style={{ marginTop: 0, fontSize: 18 }}>Nouvelle intervention</h2>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 10 }}>
           <label>
@@ -155,7 +155,7 @@ export default function Support() {
         </div>
 
         <h3 style={{ fontSize: 15, marginBottom: 6, marginTop: 16 }}>Pièces nécessaires</h3>
-        {pieces.length === 0 && <p style={{ color: "#5b7085", fontSize: 13, marginTop: 0 }}>Aucune pièce prévue.</p>}
+        {pieces.length === 0 && <p style={{ color: "#6b7280", fontSize: 13, marginTop: 0 }}>Aucune pièce prévue.</p>}
         {pieces.map((p, i) => (
           <div key={i} style={{ display: "grid", gridTemplateColumns: "1fr 90px auto", gap: 8, marginBottom: 6 }}>
             <select value={p.ref} onChange={(e) => majPiece(i, { ref: e.target.value })} style={CHAMP}>
@@ -195,15 +195,15 @@ export default function Support() {
 
       <section>
         <h2 style={{ fontSize: 18 }}>Interventions créées au support ({creees.length})</h2>
-        {creees.length === 0 && <p style={{ color: "#5b7085" }}>Aucune intervention créée pour l&apos;instant.</p>}
+        {creees.length === 0 && <p style={{ color: "#6b7280" }}>Aucune intervention créée pour l&apos;instant.</p>}
         {creees.map((it) => {
           const p = planningDe(it);
           return (
-            <div key={it.id} style={{ border: "1px solid #d6e3ec", borderRadius: 10, padding: 10, marginBottom: 8, background: "#ffffff" }}>
+            <div key={it.id} style={{ border: "1px solid #e5e8ed", borderRadius: 10, padding: 10, marginBottom: 8, background: "#ffffff" }}>
               <div style={{ fontWeight: 600 }}>
                 {JOUR(jourDe(it))} | {p.creneau ?? "sans heure"} | {it.client.raison_sociale}
               </div>
-              <div style={{ fontSize: 13, color: "#3a5068" }}>
+              <div style={{ fontSize: 13, color: "#4d5761" }}>
                 {libelleTech(p.technicien_id)}
                 {p.duree_prevue_minutes ? ` | ${p.duree_prevue_minutes} min` : ""}
                 {p.annulee ? " | Annulée" : ""}

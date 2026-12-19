@@ -33,8 +33,8 @@ import {
 const STOCK_INITIAL = stockJson as Stock;
 const LIBELLE = new Map((catalogueJson as { ref: string; libelle: string }[]).map((c) => [c.ref, c.libelle]));
 
-const BOUTON = { padding: "6px 12px", cursor: "pointer", borderRadius: 999, border: "1px solid #2a7fba", background: "#2a7fba", color: "#fff" };
-const CARTE = { border: "1px solid #d6e3ec", borderRadius: 14, background: "#fff", padding: 14, marginBottom: 16 };
+const BOUTON = { padding: "6px 12px", cursor: "pointer", borderRadius: 999, border: "1px solid #146aff", background: "#146aff", color: "#fff" };
+const CARTE = { border: "1px solid #e5e8ed", borderRadius: 14, background: "#fff", padding: 14, marginBottom: 16 };
 
 // Mini graphe des 7 derniers jours (valeur en fin de journée).
 function Courbe({ valeurs }: { valeurs: number[] }) {
@@ -47,8 +47,8 @@ function Courbe({ valeurs }: { valeurs: number[] }) {
   const points = valeurs.map((v, i) => `${(i * pas).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
   return (
     <svg width={L} height={H} role="img" aria-label={`Évolution : ${valeurs.join(", ")}`}>
-      <polyline points={points} fill="none" stroke="#2a7fba" strokeWidth={2} />
-      <circle cx={(valeurs.length - 1) * pas} cy={y(valeurs[valeurs.length - 1])} r={3} fill="#2a7fba" />
+      <polyline points={points} fill="none" stroke="#146aff" strokeWidth={2} />
+      <circle cx={(valeurs.length - 1) * pas} cy={y(valeurs[valeurs.length - 1])} r={3} fill="#146aff" />
     </svg>
   );
 }
@@ -154,7 +154,7 @@ export default function Stock_() {
   return (
     <main style={{ padding: 16, maxWidth: 1200, margin: "0 auto" }}>
       <h1 style={{ marginBottom: 4 }}>Gestion des stocks</h1>
-      <p style={{ color: "#5b7085", marginTop: 0 }}>
+      <p style={{ color: "#6b7280", marginTop: 0 }}>
         Données fictives. Fixez la quantité à avoir pour chaque matériel. Le stock baisse à chaque pièce consommée en compte rendu, et monte à la réception d&apos;une commande.
       </p>
 
@@ -167,7 +167,7 @@ export default function Stock_() {
       <section style={CARTE}>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center", marginBottom: 10 }}>
           <strong>Demande fournisseur</strong>
-          <span style={{ color: "#5b7085", fontSize: 14 }}>
+          <span style={{ color: "#6b7280", fontSize: 14 }}>
             {aDemander.length === 0 ? "Aucun manque à commander." : `${aDemander.length} matériel(s) sous l'objectif.`}
           </span>
           <button type="button" style={{ ...BOUTON, marginLeft: "auto", opacity: aDemander.length === 0 ? 0.5 : 1 }} disabled={aDemander.length === 0} onClick={demander}>
@@ -175,7 +175,7 @@ export default function Stock_() {
           </button>
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-          <select value={filtre} onChange={(e) => setFiltre(e.target.value as typeof filtre)} style={{ padding: 6, borderRadius: 10, border: "1px solid #d6e3ec" }}>
+          <select value={filtre} onChange={(e) => setFiltre(e.target.value as typeof filtre)} style={{ padding: 6, borderRadius: 10, border: "1px solid #e5e8ed" }}>
             <option value="sous">Sous l&apos;objectif</option>
             <option value="mouvement">Avec mouvement sur 7 jours</option>
             <option value="tous">Tous les matériels</option>
@@ -185,16 +185,16 @@ export default function Stock_() {
             placeholder="Rechercher une référence ou un libellé"
             value={recherche}
             onChange={(e) => setRecherche(e.target.value)}
-            style={{ padding: 6, borderRadius: 10, border: "1px solid #d6e3ec", minWidth: 280 }}
+            style={{ padding: 6, borderRadius: 10, border: "1px solid #e5e8ed", minWidth: 280 }}
           />
-          <span style={{ color: "#5b7085", fontSize: 13 }}>{visibles.length} matériel(s) affiché(s)</span>
+          <span style={{ color: "#6b7280", fontSize: 13 }}>{visibles.length} matériel(s) affiché(s)</span>
         </div>
       </section>
 
       <section style={{ ...CARTE, padding: 0, overflowX: "auto" }}>
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
           <thead>
-            <tr style={{ textAlign: "left", background: "#f3f8fb" }}>
+            <tr style={{ textAlign: "left", background: "#f9fafb" }}>
               <th style={{ padding: 8 }}>Matériel</th>
               <th style={{ padding: 8, textAlign: "right" }}>En stock</th>
               <th style={{ padding: 8, textAlign: "right" }}>Objectif</th>
@@ -206,10 +206,10 @@ export default function Stock_() {
           </thead>
           <tbody>
             {visibles.slice(0, 200).map((l) => (
-              <tr key={l.ref} style={{ borderTop: "1px solid #d6e3ec" }}>
+              <tr key={l.ref} style={{ borderTop: "1px solid #e5e8ed" }}>
                 <td style={{ padding: 8 }}>
                   <div style={{ fontWeight: 600 }}>{l.libelle}</div>
-                  <div style={{ color: "#5b7085", fontSize: 12 }}>{l.ref}</div>
+                  <div style={{ color: "#6b7280", fontSize: 12 }}>{l.ref}</div>
                 </td>
                 <td style={{ padding: 8, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{l.total}</td>
                 <td style={{ padding: 8, textAlign: "right" }}>
@@ -220,17 +220,17 @@ export default function Stock_() {
                     key={`${l.ref}-${l.objectif}`}
                     onBlur={(e) => majObjectif(l.ref, e.target.value)}
                     aria-label={`Objectif pour ${l.libelle}`}
-                    style={{ width: 70, padding: 4, borderRadius: 8, border: "1px solid #d6e3ec", textAlign: "right" }}
+                    style={{ width: 70, padding: 4, borderRadius: 8, border: "1px solid #e5e8ed", textAlign: "right" }}
                   />
                 </td>
-                <td style={{ padding: 8, textAlign: "right", fontWeight: 600, color: l.ecart > 0 ? "#b91c1c" : "#256b48" }}>
+                <td style={{ padding: 8, textAlign: "right", fontWeight: 600, color: l.ecart > 0 ? "#e40014" : "#256b48" }}>
                   {l.ecart > 0 ? `-${l.ecart}` : `+${-l.ecart}`}
                 </td>
-                <td style={{ padding: 8, textAlign: "right", color: "#5b7085" }}>{l.enCours}</td>
-                <td style={{ padding: 8, textAlign: "right", fontWeight: 600, color: l.aCommander > 0 ? "#b7791f" : "#5b7085" }}>{l.aCommander}</td>
+                <td style={{ padding: 8, textAlign: "right", color: "#6b7280" }}>{l.enCours}</td>
+                <td style={{ padding: 8, textAlign: "right", fontWeight: 600, color: l.aCommander > 0 ? "#b7791f" : "#6b7280" }}>{l.aCommander}</td>
                 <td style={{ padding: 8 }}>
                   <Courbe valeurs={l.hist} />
-                  <div style={{ fontSize: 11, color: "#5b7085" }}>
+                  <div style={{ fontSize: 11, color: "#6b7280" }}>
                     min {Math.min(...l.hist)} | max {Math.max(...l.hist)}
                   </div>
                 </td>
@@ -239,25 +239,25 @@ export default function Stock_() {
           </tbody>
         </table>
         {visibles.length > 200 && (
-          <p style={{ padding: 8, color: "#5b7085", fontSize: 12, margin: 0 }}>200 premiers affichés : précisez la recherche.</p>
+          <p style={{ padding: 8, color: "#6b7280", fontSize: 12, margin: 0 }}>200 premiers affichés : précisez la recherche.</p>
         )}
       </section>
 
       <section style={CARTE}>
         <h2 style={{ marginTop: 0, fontSize: 18 }}>Commandes en attente de réception ({ouvertes.length})</h2>
-        {ouvertes.length === 0 && <p style={{ color: "#5b7085" }}>Aucune commande en attente.</p>}
+        {ouvertes.length === 0 && <p style={{ color: "#6b7280" }}>Aucune commande en attente.</p>}
         {ouvertes.map((c) => (
-          <div key={c.numero} style={{ border: "1px solid #d6e3ec", borderRadius: 10, padding: 10, marginBottom: 10 }}>
+          <div key={c.numero} style={{ border: "1px solid #e5e8ed", borderRadius: 10, padding: 10, marginBottom: 10 }}>
             <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
               <strong>Commande n°{c.numero}</strong>
-              <span style={{ color: "#5b7085", fontSize: 13 }}>envoyée le {c.jour}</span>
+              <span style={{ color: "#6b7280", fontSize: 13 }}>envoyée le {c.jour}</span>
               <button type="button" style={{ ...BOUTON, marginLeft: "auto" }} onClick={() => valider(c)}>
                 Valider la réception
               </button>
             </div>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, marginTop: 8 }}>
               <thead>
-                <tr style={{ textAlign: "left", color: "#5b7085" }}>
+                <tr style={{ textAlign: "left", color: "#6b7280" }}>
                   <th style={{ padding: 4 }}>Matériel</th>
                   <th style={{ padding: 4, textAlign: "right" }}>Demandé</th>
                   <th style={{ padding: 4, textAlign: "right" }}>Déjà reçu</th>
@@ -269,7 +269,7 @@ export default function Stock_() {
                   const cle = `${c.numero}|${l.ref}`;
                   const reste = quantiteRestante(l);
                   return (
-                    <tr key={l.ref} style={{ borderTop: "1px solid #eef3f7" }}>
+                    <tr key={l.ref} style={{ borderTop: "1px solid #f0f2f5" }}>
                       <td style={{ padding: 4 }}>{l.libelle}</td>
                       <td style={{ padding: 4, textAlign: "right" }}>{l.quantite_demandee}</td>
                       <td style={{ padding: 4, textAlign: "right" }}>{l.quantite_recue}</td>
@@ -282,7 +282,7 @@ export default function Stock_() {
                           value={saisies[cle] ?? String(reste)}
                           onChange={(e) => setSaisies({ ...saisies, [cle]: e.target.value })}
                           aria-label={`Quantité reçue pour ${l.libelle}`}
-                          style={{ width: 70, padding: 4, borderRadius: 8, border: "1px solid #d6e3ec", textAlign: "right" }}
+                          style={{ width: 70, padding: 4, borderRadius: 8, border: "1px solid #e5e8ed", textAlign: "right" }}
                         />
                       </td>
                     </tr>
@@ -296,7 +296,7 @@ export default function Stock_() {
 
       <section style={CARTE}>
         <h2 style={{ marginTop: 0, fontSize: 18 }}>Derniers mouvements</h2>
-        {mouvements.length === 0 && <p style={{ color: "#5b7085" }}>Aucun mouvement pour l&apos;instant.</p>}
+        {mouvements.length === 0 && <p style={{ color: "#6b7280" }}>Aucun mouvement pour l&apos;instant.</p>}
         <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13 }}>
           {mouvements.slice(-15).reverse().map((m) => (
             <li key={m.id}>

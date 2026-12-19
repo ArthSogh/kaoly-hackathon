@@ -57,8 +57,8 @@ function villeDuSite(ref: string): string {
 }
 
 const COULEUR_STATUT: Record<StatutPassage, string> = {
-  a_venir: "#8aa0b3",
-  en_cours: "#2a7fba",
+  a_venir: "#9ca3af",
+  en_cours: "#146aff",
   terminee: "#2f855a",
 };
 
@@ -138,7 +138,7 @@ export default function TourneePage() {
   const technicien = TECHNICIENS.find((x) => x.id === techId);
 
   return (
-    <main style={{ maxWidth: 1100, margin: "0 auto", padding: "20px 16px", fontFamily: "system-ui, sans-serif", color: "#13293d" }}>
+    <main style={{ maxWidth: 1100, margin: "0 auto", padding: "20px 16px", color: "#1e2939" }}>
       <h1 style={{ fontSize: 22, margin: "0 0 6px" }}>Position estimée du technicien</h1>
       <div
         style={{ background: "#fdf3dc", border: "1px solid #fdf3dc", borderRadius: 14, padding: "8px 12px", fontSize: 13, marginBottom: 14 }}
@@ -153,7 +153,7 @@ export default function TourneePage() {
           <select
             value={techId}
             onChange={(e) => setTechId(e.target.value)}
-            style={{ padding: "6px 8px", borderRadius: 10, border: "1px solid #d6e3ec", minWidth: 240 }}
+            style={{ padding: "6px 8px", borderRadius: 10, border: "1px solid #e5e8ed", minWidth: 240 }}
           >
             {TECHNICIENS.map((x) => (
               <option key={x.id} value={x.id}>
@@ -168,7 +168,7 @@ export default function TourneePage() {
             type="date"
             value={jour}
             onChange={(e) => e.target.value && setJour(e.target.value)}
-            style={{ padding: "6px 8px", borderRadius: 10, border: "1px solid #d6e3ec" }}
+            style={{ padding: "6px 8px", borderRadius: 10, border: "1px solid #e5e8ed" }}
           />
         </label>
         <label style={{ display: "grid", gap: 4, fontSize: 13, flex: "1 1 260px" }}>
@@ -185,7 +185,7 @@ export default function TourneePage() {
         <button
           type="button"
           onClick={maintenant}
-          style={{ padding: "7px 14px", borderRadius: 10, border: "1px solid #2a7fba", background: "#2a7fba", color: "#fff", cursor: "pointer" }}
+          style={{ padding: "7px 14px", borderRadius: 10, border: "1px solid #146aff", background: "#146aff", color: "#fff", cursor: "pointer" }}
         >
           Maintenant
         </button>
@@ -201,7 +201,7 @@ export default function TourneePage() {
             viewBox={`0 0 ${LARGEUR} ${HAUTEUR}`}
             role="img"
             aria-label={`Carte des interventions de ${technicien?.nom ?? "ce technicien"}`}
-            style={{ width: "100%", height: "auto", background: "#f3f8fb", border: "1px solid #d6e3ec", borderRadius: 10 }}
+            style={{ width: "100%", height: "auto", background: "#f9fafb", border: "1px solid #e5e8ed", borderRadius: 10 }}
           >
             <defs>
               <clipPath id="cadre-carte">
@@ -214,8 +214,8 @@ export default function TourneePage() {
               ))}
             <path
               d={cheminContour(CONTOUR_IDF_APPROX, projeter)}
-              fill={fondReel ? "none" : "#f3f8fb"}
-              stroke={fondReel ? "#5b7085" : "#d6e3ec"}
+              fill={fondReel ? "none" : "#f9fafb"}
+              stroke={fondReel ? "#6b7280" : "#e5e8ed"}
               strokeWidth={1}
               clipPath="url(#cadre-carte)"
             />
@@ -235,7 +235,7 @@ export default function TourneePage() {
                   y1={pa.y}
                   x2={pb.x}
                   y2={pb.y}
-                  stroke={actif ? "#dc2626" : "#2a7fba"}
+                  stroke={actif ? "#e40014" : "#146aff"}
                   strokeWidth={actif ? 4 : 2.5}
                   
                 />
@@ -252,17 +252,17 @@ export default function TourneePage() {
                 const p2 = projeter(dernier);
                 return (
                   <g>
-                    <line x1={d.x} y1={d.y} x2={p1.x} y2={p1.y} stroke="#2a7fba" strokeWidth={2.5} />
-                    <line x1={p2.x} y1={p2.y} x2={d.x} y2={d.y} stroke="#2a7fba" strokeWidth={2.5} />
+                    <line x1={d.x} y1={d.y} x2={p1.x} y2={p1.y} stroke="#146aff" strokeWidth={2.5} />
+                    <line x1={p2.x} y1={p2.y} x2={d.x} y2={d.y} stroke="#146aff" strokeWidth={2.5} />
                   </g>
                 );
               })()}
             <g>
-              <rect x={projeter(ENTREPOT.coord).x - 12} y={projeter(ENTREPOT.coord).y - 12} width={24} height={24} rx={4} fill="#13293d" stroke="#fff" strokeWidth={2} />
+              <rect x={projeter(ENTREPOT.coord).x - 12} y={projeter(ENTREPOT.coord).y - 12} width={24} height={24} rx={4} fill="#1e2939" stroke="#fff" strokeWidth={2} />
               <text x={projeter(ENTREPOT.coord).x} y={projeter(ENTREPOT.coord).y} dy="0.35em" textAnchor="middle" fill="#fff" fontSize={12} fontWeight={700}>
                 0
               </text>
-              <text x={projeter(ENTREPOT.coord).x + 16} y={projeter(ENTREPOT.coord).y - 10} fill="#13293d" fontSize={11} fontWeight={600}>
+              <text x={projeter(ENTREPOT.coord).x + 16} y={projeter(ENTREPOT.coord).y - 10} fill="#1e2939" fontSize={11} fontWeight={600}>
                 Entrepôt
               </text>
             </g>
@@ -276,11 +276,11 @@ export default function TourneePage() {
                   <text x={q.x} y={q.y} dy="0.35em" textAnchor="middle" fill="#fff" fontSize={12} fontWeight={700}>
                     {p.ordre}
                   </text>
-                  <text x={q.x + 15} y={q.y - 10} fill="#13293d" fontSize={11}>
+                  <text x={q.x + 15} y={q.y - 10} fill="#1e2939" fontSize={11}>
                     {villeDuSite(p.site_ref)}
                   </text>
                   {p.retard_min > 0 && (
-                    <text x={q.x + 15} y={q.y + 6} fill="#dc2626" fontSize={12} fontWeight={700}>
+                    <text x={q.x + 15} y={q.y + 6} fill="#e40014" fontSize={12} fontWeight={700}>
                       {p.retard_min} min retard
                     </text>
                   )}
@@ -291,12 +291,12 @@ export default function TourneePage() {
             {marqueur && (
               <g>
                 <circle cx={marqueur.x} cy={marqueur.y} r={17} fill="none" stroke="#b7791f" strokeWidth={2} strokeDasharray="3 3" />
-                <circle cx={marqueur.x} cy={marqueur.y} r={8} fill="#b7791f" stroke="#13293d" strokeWidth={2} />
+                <circle cx={marqueur.x} cy={marqueur.y} r={8} fill="#b7791f" stroke="#1e2939" strokeWidth={2} />
               </g>
             )}
           </svg>
-          {fondReel && <div style={{ fontSize: 11, color: "#5b7085", marginTop: 4 }}>Fond de carte : &copy; OpenStreetMap contributors</div>}
-          <div style={{ fontSize: 12, color: "#5b7085", marginTop: 6, lineHeight: 1.6 }}>
+          {fondReel && <div style={{ fontSize: 11, color: "#6b7280", marginTop: 4 }}>Fond de carte : &copy; OpenStreetMap contributors</div>}
+          <div style={{ fontSize: 12, color: "#6b7280", marginTop: 6, lineHeight: 1.6 }}>
             Points numérotés : sites de la journée, dans l&apos;ordre. Couleur : gris (à venir), bleu (en cours), vert (terminée).
             Trait plein rouge : trajet en cours. Pointillés : trajets à venir. Anneau orange : position estimée.
             Contour d&apos;Île-de-France approximatif.
@@ -306,8 +306,8 @@ export default function TourneePage() {
         <section style={{ flex: "1 1 320px", minWidth: 300 }}>
           <div
             style={{
-              background: position.etat === "hors_journee" ? "#f3f8fb" : "#eaf3f9",
-              border: "1px solid #d6e3ec",
+              background: position.etat === "hors_journee" ? "#f9fafb" : "#eff5ff",
+              border: "1px solid #e5e8ed",
               borderRadius: 14,
               padding: 10,
               fontSize: 14,
@@ -318,20 +318,20 @@ export default function TourneePage() {
           </div>
 
           {tournee.length === 0 ? (
-            <p style={{ fontSize: 14, color: "#5b7085" }}>Aucune intervention planifiée pour ce technicien ce jour-là.</p>
+            <p style={{ fontSize: 14, color: "#6b7280" }}>Aucune intervention planifiée pour ce technicien ce jour-là.</p>
           ) : (
             <ol style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 8 }}>
               {tournee.map((p) => {
                 const statut = statutPassage(p, t);
                 return (
-                  <li key={p.id} style={{ border: "1px solid #d6e3ec", borderRadius: 14, padding: 10, background: "#fff" }}>
+                  <li key={p.id} style={{ border: "1px solid #e5e8ed", borderRadius: 14, padding: 10, background: "#fff" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "baseline" }}>
                       <strong style={{ fontSize: 14 }}>
                         {p.ordre}. {nomDuSite(p.site_ref)}
                       </strong>
-                      <span style={{ fontSize: 12, color: "#3a5068", whiteSpace: "nowrap" }}>{LIBELLE_STATUT[statut]}</span>
+                      <span style={{ fontSize: 12, color: "#4d5761", whiteSpace: "nowrap" }}>{LIBELLE_STATUT[statut]}</span>
                     </div>
-                    <div style={{ fontSize: 12, color: "#5b7085" }}>{villeDuSite(p.site_ref)}</div>
+                    <div style={{ fontSize: 12, color: "#6b7280" }}>{villeDuSite(p.site_ref)}</div>
                     <div style={{ fontSize: 13, marginTop: 4 }}>
                       Prévu : {heureParis(p.debut_prevu)} à {heureParis(p.fin_prevue)}
                     </div>
@@ -339,7 +339,7 @@ export default function TourneePage() {
                       Réel : début {heureParis(p.debut_reel)}, CR livré à {heureParis(p.fin_reelle)}
                     </div>
                     {p.retard_min > 0 && (
-                      <div style={{ color: "#dc2626", fontWeight: 700, fontSize: 13, marginTop: 4 }}>{p.retard_min} min retard</div>
+                      <div style={{ color: "#e40014", fontWeight: 700, fontSize: 13, marginTop: 4 }}>{p.retard_min} min retard</div>
                     )}
                   </li>
                 );
@@ -348,7 +348,7 @@ export default function TourneePage() {
           )}
 
           {sansPlanning > 0 && (
-            <p style={{ fontSize: 12, color: "#5b7085", marginTop: 10 }}>
+            <p style={{ fontSize: 12, color: "#6b7280", marginTop: 10 }}>
               {sansPlanning} intervention(s) sans planning : non affichée(s) sur la carte.
             </p>
           )}

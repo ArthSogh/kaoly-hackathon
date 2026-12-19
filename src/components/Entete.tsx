@@ -1,0 +1,36 @@
+"use client";
+
+// En-tête fixe de l'application : marque, accès aux écrans, bouton vers la démo. Absent de la carte /kg.
+import { usePathname } from "next/navigation";
+
+const LIENS = [
+  { href: "/terrain", nom: "Compte rendu" },
+  { href: "/support", nom: "Support" },
+  { href: "/technicien", nom: "Planning" },
+  { href: "/tournee", nom: "Carte" },
+  { href: "/gestion", nom: "Facturation" },
+  { href: "/stock", nom: "Stocks" },
+];
+
+export default function Entete() {
+  const chemin = usePathname();
+  if (chemin.startsWith("/kg")) return null;
+  return (
+    <header className="entete">
+      <a href="/" className="marque">
+        <span aria-hidden="true">B</span>
+        Brévane
+      </a>
+      <nav aria-label="Écrans">
+        {LIENS.map((l) => (
+          <a key={l.href} href={l.href} aria-current={chemin === l.href ? "page" : undefined}>
+            {l.nom}
+          </a>
+        ))}
+      </nav>
+      <a href="/demo/bo" className="bouton-plein">
+        Ouvrir la démo
+      </a>
+    </header>
+  );
+}
