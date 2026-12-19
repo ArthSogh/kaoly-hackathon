@@ -7,16 +7,38 @@
     "client_ref": "CLI-10012",
     "intervention_id": "d17976803352174",
     "lignes": [
-      { "libelle": "Déplacement", "quantite": 1, "prix_unitaire_ht": 0, "total_ht": 0, "motif": "Inclus dans le contrat Premium." },
-      { "libelle": "Main-d'œuvre (2 h)", "quantite": 2, "prix_unitaire_ht": 0, "total_ht": 0, "motif": "Inclus dans le contrat Premium." },
-      { "libelle": "Compresseur hermétique Polarys 114 (COMP-POL-114)", "quantite": 1, "prix_unitaire_ht": 0, "total_ht": 0, "motif": "Pièce incluse (contrat Premium)." }
+      {
+        "libelle": "Déplacement",
+        "quantite": 1,
+        "prix_unitaire_ht": 0,
+        "total_ht": 0,
+        "motif": "Inclus dans le contrat Premium."
+      },
+      {
+        "libelle": "Main-d'œuvre (2 h)",
+        "quantite": 2,
+        "prix_unitaire_ht": 0,
+        "total_ht": 0,
+        "motif": "Inclus dans le contrat Premium."
+      },
+      {
+        "libelle": "Compresseur hermétique Polarys 114 (COMP-POL-114)",
+        "quantite": 1,
+        "prix_unitaire_ht": 0,
+        "total_ht": 0,
+        "motif": "Pièce incluse (contrat Premium)."
+      }
     ],
     "total_ht": 0,
     "tva": 0,
     "total_ttc": 0,
     "surete": 100,
     "envoi": "2026-12-19T12:00:38.287Z",
-    "cycle": { "etat": "payee", "nb_relances": 0, "maj": "2026-12-19T12:10:17.327Z" }
+    "cycle": {
+      "etat": "payee",
+      "nb_relances": 0,
+      "maj": "2026-12-19T12:10:17.327Z"
+    }
   },
   {
     "numero": "FA2026-678619",
@@ -26,16 +48,38 @@
     "client_ref": "CLI-10008",
     "intervention_id": "d17976803351883",
     "lignes": [
-      { "libelle": "Déplacement", "quantite": 1, "prix_unitaire_ht": 79, "total_ht": 79, "motif": "Hors contrat : forfait déplacement." },
-      { "libelle": "Main-d'œuvre (1,5 h)", "quantite": 1.5, "prix_unitaire_ht": 92, "total_ht": 138, "motif": "Hors contrat : main-d'œuvre facturée." },
-      { "libelle": "Ventilateur évaporateur EC Polarys 100 (VEVAP-POL-100)", "quantite": 1, "prix_unitaire_ht": 315.04, "total_ht": 315.04, "motif": "Pièce facturée au prix catalogue." }
+      {
+        "libelle": "Déplacement",
+        "quantite": 1,
+        "prix_unitaire_ht": 79,
+        "total_ht": 79,
+        "motif": "Hors contrat : forfait déplacement."
+      },
+      {
+        "libelle": "Main-d'œuvre (1,5 h)",
+        "quantite": 1.5,
+        "prix_unitaire_ht": 92,
+        "total_ht": 138,
+        "motif": "Hors contrat : main-d'œuvre facturée."
+      },
+      {
+        "libelle": "Ventilateur évaporateur EC Polarys 100 (VEVAP-POL-100)",
+        "quantite": 1,
+        "prix_unitaire_ht": 315.04,
+        "total_ht": 315.04,
+        "motif": "Pièce facturée au prix catalogue."
+      }
     ],
     "total_ht": 532.04,
     "tva": 106.41,
     "total_ttc": 638.45,
     "surete": 100,
     "envoi": "2026-12-19T12:10:27.446Z",
-    "cycle": { "etat": "envoyee", "nb_relances": 0, "maj": "2026-12-19T12:10:27.446Z" }
+    "cycle": {
+      "etat": "envoyee",
+      "nb_relances": 0,
+      "maj": "2026-12-19T12:10:27.446Z"
+    }
   },
   {
     "numero": "FA2026-708209",
@@ -45,10 +89,34 @@
     "client_ref": "CLI-10011",
     "intervention_id": "d17976803351211",
     "lignes": [
-      { "libelle": "Déplacement", "quantite": 1, "prix_unitaire_ht": 0, "total_ht": 0, "motif": "Inclus dans le contrat Confort." },
-      { "libelle": "Main-d'œuvre (1,5 h)", "quantite": 1.5, "prix_unitaire_ht": 0, "total_ht": 0, "motif": "Inclus dans le contrat Confort." },
-      { "libelle": "Condensateur de démarrage  (CONDO-UNI-100)", "quantite": 1, "prix_unitaire_ht": 15.04, "total_ht": 15.04, "motif": "Pièce facturée au prix catalogue." },
-      { "libelle": "Sonde de température NTC  (SONDE-UNI-100)", "quantite": 1, "prix_unitaire_ht": 15.39, "total_ht": 15.39, "motif": "Pièce facturée au prix catalogue." }
+      {
+        "libelle": "Déplacement",
+        "quantite": 1,
+        "prix_unitaire_ht": 0,
+        "total_ht": 0,
+        "motif": "Inclus dans le contrat Confort."
+      },
+      {
+        "libelle": "Main-d'œuvre (1,5 h)",
+        "quantite": 1.5,
+        "prix_unitaire_ht": 0,
+        "total_ht": 0,
+        "motif": "Inclus dans le contrat Confort."
+      },
+      {
+        "libelle": "Condensateur de démarrage  (CONDO-UNI-100)",
+        "quantite": 1,
+        "prix_unitaire_ht": 15.04,
+        "total_ht": 15.04,
+        "motif": "Pièce facturée au prix catalogue."
+      },
+      {
+        "libelle": "Sonde de température NTC  (SONDE-UNI-100)",
+        "quantite": 1,
+        "prix_unitaire_ht": 15.39,
+        "total_ht": 15.39,
+        "motif": "Pièce facturée au prix catalogue."
+      }
     ],
     "total_ht": 30.43,
     "tva": 6.09,
@@ -65,10 +133,34 @@
     "client_ref": "CLI-10011",
     "intervention_id": "plan-mxudy326-jldll",
     "lignes": [
-      { "libelle": "Déplacement", "quantite": 1, "prix_unitaire_ht": 0, "total_ht": 0, "motif": "Inclus dans le contrat Confort." },
-      { "libelle": "Main-d'œuvre (1,5 h)", "quantite": 1.5, "prix_unitaire_ht": 0, "total_ht": 0, "motif": "Inclus dans le contrat Confort." },
-      { "libelle": "Sonde de température NTC  (SONDE-UNI-100)", "quantite": 1, "prix_unitaire_ht": 15.39, "total_ht": 15.39, "motif": "Pièce facturée au prix catalogue." },
-      { "libelle": "Condensateur de démarrage  (CONDO-UNI-100)", "quantite": 1, "prix_unitaire_ht": 15.04, "total_ht": 15.04, "motif": "Pièce facturée au prix catalogue." }
+      {
+        "libelle": "Déplacement",
+        "quantite": 1,
+        "prix_unitaire_ht": 0,
+        "total_ht": 0,
+        "motif": "Inclus dans le contrat Confort."
+      },
+      {
+        "libelle": "Main-d'œuvre (1,5 h)",
+        "quantite": 1.5,
+        "prix_unitaire_ht": 0,
+        "total_ht": 0,
+        "motif": "Inclus dans le contrat Confort."
+      },
+      {
+        "libelle": "Sonde de température NTC  (SONDE-UNI-100)",
+        "quantite": 1,
+        "prix_unitaire_ht": 15.39,
+        "total_ht": 15.39,
+        "motif": "Pièce facturée au prix catalogue."
+      },
+      {
+        "libelle": "Condensateur de démarrage  (CONDO-UNI-100)",
+        "quantite": 1,
+        "prix_unitaire_ht": 15.04,
+        "total_ht": 15.04,
+        "motif": "Pièce facturée au prix catalogue."
+      }
     ],
     "total_ht": 30.43,
     "tva": 6.09,
@@ -76,5 +168,585 @@
     "surete": 100,
     "envoi": null,
     "cycle": null
+  },
+  {
+    "numero": "FA2026-335388",
+    "recu_le": "2026-12-10T08:00:00.000Z",
+    "date": "2026-12-10T08:00:00.000Z",
+    "site": "Pausa Café Saint-Germain-en-Laye",
+    "client_ref": "CLI-10026",
+    "intervention_id": "fact-FA2026-335388",
+    "lignes": [
+      {
+        "libelle": "Déplacement",
+        "quantite": 1,
+        "prix_unitaire_ht": 0,
+        "total_ht": 0,
+        "motif": "Inclus dans le contrat Confort."
+      },
+      {
+        "libelle": "Main-d'œuvre (1 h)",
+        "quantite": 1,
+        "prix_unitaire_ht": 0,
+        "total_ht": 0,
+        "motif": "Inclus dans le contrat Confort."
+      },
+      {
+        "libelle": "Compresseur hermétique Polarys 100 (COMP-POL-100)",
+        "quantite": 1,
+        "prix_unitaire_ht": 1005.38,
+        "total_ht": 1005.38,
+        "motif": "Pièce facturée au prix catalogue."
+      },
+      {
+        "libelle": "Compresseur hermétique Glacéo 107 (COMP-GLA-107)",
+        "quantite": 1,
+        "prix_unitaire_ht": 886.19,
+        "total_ht": 886.19,
+        "motif": "Pièce facturée au prix catalogue."
+      }
+    ],
+    "total_ht": 1891.57,
+    "tva": 378.31,
+    "total_ttc": 2269.88,
+    "surete": 100,
+    "envoi": "2026-12-10T09:00:00.000Z",
+    "cycle": {
+      "etat": "payee",
+      "nb_relances": 0,
+      "maj": "2026-12-13T08:00:00.000Z"
+    },
+    "notes": "Intervention fictive : compresseur hermétique polarys 100 et compresseur hermétique glacéo 107 remplacés."
+  },
+  {
+    "numero": "FA2026-242751",
+    "recu_le": "2026-12-11T09:00:00.000Z",
+    "date": "2026-12-11T09:00:00.000Z",
+    "site": "Pausa Café Colombes",
+    "client_ref": "CLI-10089",
+    "intervention_id": "fact-FA2026-242751",
+    "lignes": [
+      {
+        "libelle": "Déplacement",
+        "quantite": 1,
+        "prix_unitaire_ht": 0,
+        "total_ht": 0,
+        "motif": "Inclus dans le contrat Confort."
+      },
+      {
+        "libelle": "Main-d'œuvre (1,5 h)",
+        "quantite": 1.5,
+        "prix_unitaire_ht": 0,
+        "total_ht": 0,
+        "motif": "Inclus dans le contrat Confort."
+      },
+      {
+        "libelle": "Ventilateur condenseur Glacéo 100 (VCOND-GLA-100)",
+        "quantite": 1,
+        "prix_unitaire_ht": 127.5,
+        "total_ht": 127.5,
+        "motif": "Pièce facturée au prix catalogue."
+      },
+      {
+        "libelle": "Régulateur électronique / carte de commande Polarys 128 (REGUL-POL-128)",
+        "quantite": 1,
+        "prix_unitaire_ht": 439.17,
+        "total_ht": 439.17,
+        "motif": "Pièce facturée au prix catalogue."
+      }
+    ],
+    "total_ht": 566.67,
+    "tva": 113.33,
+    "total_ttc": 680,
+    "surete": 100,
+    "envoi": "2026-12-11T10:00:00.000Z",
+    "cycle": {
+      "etat": "payee",
+      "nb_relances": 0,
+      "maj": "2026-12-14T09:00:00.000Z"
+    },
+    "notes": "Intervention fictive : ventilateur condenseur glacéo 100 et régulateur électronique / carte de commande polarys 128 remplacés."
+  },
+  {
+    "numero": "FA2026-731079",
+    "recu_le": "2026-12-12T10:00:00.000Z",
+    "date": "2026-12-12T10:00:00.000Z",
+    "site": "Fournil Morand Gennevilliers",
+    "client_ref": "CLI-10150",
+    "intervention_id": "fact-FA2026-731079",
+    "lignes": [
+      {
+        "libelle": "Déplacement",
+        "quantite": 1,
+        "prix_unitaire_ht": 0,
+        "total_ht": 0,
+        "motif": "Inclus dans le contrat Confort."
+      },
+      {
+        "libelle": "Main-d'œuvre (2 h)",
+        "quantite": 2,
+        "prix_unitaire_ht": 0,
+        "total_ht": 0,
+        "motif": "Inclus dans le contrat Confort."
+      },
+      {
+        "libelle": "Régulateur électronique / carte de commande Vulcane 100 (REGUL-VUL-100)",
+        "quantite": 1,
+        "prix_unitaire_ht": 362.63,
+        "total_ht": 362.63,
+        "motif": "Pièce facturée au prix catalogue."
+      },
+      {
+        "libelle": "Résistance de dégivrage Thermaline 100 (RESIS-THE-100)",
+        "quantite": 1,
+        "prix_unitaire_ht": 59.25,
+        "total_ht": 59.25,
+        "motif": "Pièce facturée au prix catalogue."
+      }
+    ],
+    "total_ht": 421.88,
+    "tva": 84.38,
+    "total_ttc": 506.26,
+    "surete": 100,
+    "envoi": "2026-12-12T11:00:00.000Z",
+    "cycle": {
+      "etat": "payee",
+      "nb_relances": 0,
+      "maj": "2026-12-15T10:00:00.000Z"
+    },
+    "notes": "Intervention fictive : régulateur électronique / carte de commande vulcane 100 et résistance de dégivrage thermaline 100 remplacés."
+  },
+  {
+    "numero": "FA2026-107733",
+    "recu_le": "2026-12-13T11:00:00.000Z",
+    "date": "2026-12-13T11:00:00.000Z",
+    "site": "Bao Factory Paris-17e",
+    "client_ref": "CLI-10208",
+    "intervention_id": "fact-FA2026-107733",
+    "lignes": [
+      {
+        "libelle": "Déplacement",
+        "quantite": 1,
+        "prix_unitaire_ht": 0,
+        "total_ht": 0,
+        "motif": "Inclus dans le contrat Premium."
+      },
+      {
+        "libelle": "Main-d'œuvre (2,5 h)",
+        "quantite": 2.5,
+        "prix_unitaire_ht": 0,
+        "total_ht": 0,
+        "motif": "Inclus dans le contrat Premium."
+      },
+      {
+        "libelle": "Résistance de dégivrage Thermaline 128 (RESIS-THE-128)",
+        "quantite": 1,
+        "prix_unitaire_ht": 0,
+        "total_ht": 0,
+        "motif": "Pièce incluse (contrat Premium)."
+      },
+      {
+        "libelle": "Filtre déshydrateur  (FILTR-UNI-135)",
+        "quantite": 1,
+        "prix_unitaire_ht": 0,
+        "total_ht": 0,
+        "motif": "Pièce incluse (contrat Premium)."
+      }
+    ],
+    "total_ht": 0,
+    "tva": 0,
+    "total_ttc": 0,
+    "surete": 100,
+    "envoi": "2026-12-13T12:00:00.000Z",
+    "cycle": {
+      "etat": "relance",
+      "nb_relances": 1,
+      "maj": "2026-12-16T11:00:00.000Z"
+    },
+    "notes": "Intervention fictive : résistance de dégivrage thermaline 128 et filtre déshydrateur  remplacés."
+  },
+  {
+    "numero": "FA2026-581178",
+    "recu_le": "2026-12-14T12:00:00.000Z",
+    "date": "2026-12-14T12:00:00.000Z",
+    "site": "Pausa Café Montrouge",
+    "client_ref": "CLI-10050",
+    "intervention_id": "fact-FA2026-581178",
+    "lignes": [
+      {
+        "libelle": "Déplacement",
+        "quantite": 1,
+        "prix_unitaire_ht": 79,
+        "total_ht": 79,
+        "motif": "Hors contrat : forfait déplacement."
+      },
+      {
+        "libelle": "Main-d'œuvre (1 h)",
+        "quantite": 1,
+        "prix_unitaire_ht": 92,
+        "total_ht": 92,
+        "motif": "Hors contrat : main-d'œuvre facturée."
+      },
+      {
+        "libelle": "Détendeur thermostatique Vulcane 100 (DETEN-VUL-100)",
+        "quantite": 1,
+        "prix_unitaire_ht": 123.5,
+        "total_ht": 123.5,
+        "motif": "Pièce facturée au prix catalogue."
+      },
+      {
+        "libelle": "Contacteur / relais  (CONTA-UNI-149)",
+        "quantite": 1,
+        "prix_unitaire_ht": 29.9,
+        "total_ht": 29.9,
+        "motif": "Pièce facturée au prix catalogue."
+      }
+    ],
+    "total_ht": 324.4,
+    "tva": 64.88,
+    "total_ttc": 389.28,
+    "surete": 100,
+    "envoi": "2026-12-14T13:00:00.000Z",
+    "cycle": {
+      "etat": "relance",
+      "nb_relances": 2,
+      "maj": "2026-12-17T12:00:00.000Z"
+    },
+    "notes": "Intervention fictive : détendeur thermostatique vulcane 100 et contacteur / relais  remplacés."
+  },
+  {
+    "numero": "FA2026-132578",
+    "recu_le": "2026-12-15T13:00:00.000Z",
+    "date": "2026-12-15T13:00:00.000Z",
+    "site": "Pausa Café Paris-8e 30",
+    "client_ref": "CLI-10090",
+    "intervention_id": "fact-FA2026-132578",
+    "lignes": [
+      {
+        "libelle": "Déplacement",
+        "quantite": 1,
+        "prix_unitaire_ht": 79,
+        "total_ht": 79,
+        "motif": "Hors contrat : forfait déplacement."
+      },
+      {
+        "libelle": "Main-d'œuvre (1,5 h)",
+        "quantite": 1.5,
+        "prix_unitaire_ht": 92,
+        "total_ht": 138,
+        "motif": "Hors contrat : main-d'œuvre facturée."
+      },
+      {
+        "libelle": "Électrovanne d'arrivée d'eau Thermaline 100 (ELECV-THE-100)",
+        "quantite": 1,
+        "prix_unitaire_ht": 41.27,
+        "total_ht": 41.27,
+        "motif": "Pièce facturée au prix catalogue."
+      },
+      {
+        "libelle": "Surchauffeur / chaudière Glacéo 142 (SURCH-GLA-142)",
+        "quantite": 1,
+        "prix_unitaire_ht": 358.07,
+        "total_ht": 358.07,
+        "motif": "Pièce facturée au prix catalogue."
+      }
+    ],
+    "total_ht": 616.34,
+    "tva": 123.27,
+    "total_ttc": 739.61,
+    "surete": 100,
+    "envoi": "2026-12-15T14:00:00.000Z",
+    "cycle": {
+      "etat": "relance",
+      "nb_relances": 1,
+      "maj": "2026-12-18T13:00:00.000Z"
+    },
+    "notes": "Intervention fictive : électrovanne d'arrivée d'eau thermaline 100 et surchauffeur / chaudière glacéo 142 remplacés."
+  },
+  {
+    "numero": "FA2026-635084",
+    "recu_le": "2026-12-16T08:00:00.000Z",
+    "date": "2026-12-16T08:00:00.000Z",
+    "site": "Fournil Morand Ivry-sur-Seine",
+    "client_ref": "CLI-10116",
+    "intervention_id": "fact-FA2026-635084",
+    "lignes": [
+      {
+        "libelle": "Déplacement",
+        "quantite": 1,
+        "prix_unitaire_ht": 79,
+        "total_ht": 79,
+        "motif": "Hors contrat : forfait déplacement."
+      },
+      {
+        "libelle": "Main-d'œuvre (2 h)",
+        "quantite": 2,
+        "prix_unitaire_ht": 92,
+        "total_ht": 184,
+        "motif": "Hors contrat : main-d'œuvre facturée."
+      },
+      {
+        "libelle": "Bras de lavage / rinçage Frigonord 142 (BRAS-FRI-142)",
+        "quantite": 1,
+        "prix_unitaire_ht": 68.87,
+        "total_ht": 68.87,
+        "motif": "Pièce facturée au prix catalogue."
+      },
+      {
+        "libelle": "Charnière / ferme-porte  (CHARN-UNI-114)",
+        "quantite": 1,
+        "prix_unitaire_ht": 27.36,
+        "total_ht": 27.36,
+        "motif": "Pièce facturée au prix catalogue."
+      }
+    ],
+    "total_ht": 359.23,
+    "tva": 71.85,
+    "total_ttc": 431.08,
+    "surete": 100,
+    "envoi": "2026-12-16T09:00:00.000Z",
+    "cycle": {
+      "etat": "relance",
+      "nb_relances": 1,
+      "maj": "2026-12-19T08:00:00.000Z"
+    },
+    "notes": "Intervention fictive : bras de lavage / rinçage frigonord 142 et charnière / ferme-porte  remplacés."
+  },
+  {
+    "numero": "FA2026-050039",
+    "recu_le": "2026-12-17T09:00:00.000Z",
+    "date": "2026-12-17T09:00:00.000Z",
+    "site": "Fournil Morand Paris-8e 22",
+    "client_ref": "CLI-10168",
+    "intervention_id": "fact-FA2026-050039",
+    "lignes": [
+      {
+        "libelle": "Déplacement",
+        "quantite": 1,
+        "prix_unitaire_ht": 79,
+        "total_ht": 79,
+        "motif": "Hors contrat : forfait déplacement."
+      },
+      {
+        "libelle": "Main-d'œuvre (2,5 h)",
+        "quantite": 2.5,
+        "prix_unitaire_ht": 92,
+        "total_ht": 230,
+        "motif": "Hors contrat : main-d'œuvre facturée."
+      },
+      {
+        "libelle": "Surchauffeur / chaudière Thermaline 114 (SURCH-THE-114)",
+        "quantite": 1,
+        "prix_unitaire_ht": 327.08,
+        "total_ht": 327.08,
+        "motif": "Pièce facturée au prix catalogue."
+      },
+      {
+        "libelle": "Compresseur hermétique Inoxa 107 (COMP-INO-107)",
+        "quantite": 1,
+        "prix_unitaire_ht": 1009.26,
+        "total_ht": 1009.26,
+        "motif": "Pièce facturée au prix catalogue."
+      }
+    ],
+    "total_ht": 1645.34,
+    "tva": 329.07,
+    "total_ttc": 1974.41,
+    "surete": 100,
+    "envoi": "2026-12-17T10:00:00.000Z",
+    "cycle": {
+      "etat": "envoyee",
+      "nb_relances": 0,
+      "maj": "2026-12-17T10:00:00.000Z"
+    },
+    "notes": "Intervention fictive : surchauffeur / chaudière thermaline 114 et compresseur hermétique inoxa 107 remplacés."
+  },
+  {
+    "numero": "FA2026-129610",
+    "recu_le": "2026-12-18T10:00:00.000Z",
+    "date": "2026-12-18T10:00:00.000Z",
+    "site": "Pausa Café Paris-13e",
+    "client_ref": "CLI-10027",
+    "intervention_id": "fact-FA2026-129610",
+    "lignes": [
+      {
+        "libelle": "Déplacement",
+        "quantite": 1,
+        "prix_unitaire_ht": 0,
+        "total_ht": 0,
+        "motif": "Inclus dans le contrat Confort."
+      },
+      {
+        "libelle": "Main-d'œuvre (1 h)",
+        "quantite": 1,
+        "prix_unitaire_ht": 0,
+        "total_ht": 0,
+        "motif": "Inclus dans le contrat Confort."
+      },
+      {
+        "libelle": "Générateur de vapeur / résistance four Thermaline 135 (GENVA-THE-135)",
+        "quantite": 1,
+        "prix_unitaire_ht": 390.25,
+        "total_ht": 390.25,
+        "motif": "Pièce facturée au prix catalogue."
+      },
+      {
+        "libelle": "Régulateur électronique / carte de commande Glacéo 114 (REGUL-GLA-114)",
+        "quantite": 1,
+        "prix_unitaire_ht": 473.31,
+        "total_ht": 473.31,
+        "motif": "Pièce facturée au prix catalogue."
+      }
+    ],
+    "total_ht": 863.56,
+    "tva": 172.71,
+    "total_ttc": 1036.27,
+    "surete": 100,
+    "envoi": "2026-12-18T11:00:00.000Z",
+    "cycle": {
+      "etat": "envoyee",
+      "nb_relances": 0,
+      "maj": "2026-12-18T11:00:00.000Z"
+    },
+    "notes": "Intervention fictive : générateur de vapeur / résistance four thermaline 135 et régulateur électronique / carte de commande glacéo 114 remplacés."
+  },
+  {
+    "numero": "FA2026-957322",
+    "recu_le": "2026-12-10T11:00:00.000Z",
+    "date": "2026-12-10T11:00:00.000Z",
+    "site": "Fournil Morand Argenteuil",
+    "client_ref": "CLI-10123",
+    "intervention_id": "fact-FA2026-957322",
+    "lignes": [
+      {
+        "libelle": "Déplacement",
+        "quantite": 1,
+        "prix_unitaire_ht": 0,
+        "total_ht": 0,
+        "motif": "Inclus dans le contrat Confort."
+      },
+      {
+        "libelle": "Main-d'œuvre (1,5 h)",
+        "quantite": 1.5,
+        "prix_unitaire_ht": 0,
+        "total_ht": 0,
+        "motif": "Inclus dans le contrat Confort."
+      },
+      {
+        "libelle": "Moteur d'extraction Kalda 121 (MOTEX-KAL-121)",
+        "quantite": 1,
+        "prix_unitaire_ht": 298.84,
+        "total_ht": 298.84,
+        "motif": "Pièce facturée au prix catalogue."
+      },
+      {
+        "libelle": "Résistance de dégivrage Inoxa 114 (RESIS-INO-114)",
+        "quantite": 1,
+        "prix_unitaire_ht": 80.85,
+        "total_ht": 80.85,
+        "motif": "Pièce facturée au prix catalogue."
+      }
+    ],
+    "total_ht": 379.69,
+    "tva": 75.94,
+    "total_ttc": 455.63,
+    "surete": 100,
+    "envoi": "2026-12-10T12:00:00.000Z",
+    "cycle": {
+      "etat": "envoyee",
+      "nb_relances": 0,
+      "maj": "2026-12-10T12:00:00.000Z"
+    },
+    "notes": "Intervention fictive : moteur d'extraction kalda 121 et résistance de dégivrage inoxa 114 remplacés."
+  },
+  {
+    "numero": "FA2026-670195",
+    "recu_le": "2026-12-11T12:00:00.000Z",
+    "date": "2026-12-11T12:00:00.000Z",
+    "site": "Fournil Morand Paris-6e",
+    "client_ref": "CLI-10159",
+    "intervention_id": "fact-FA2026-670195",
+    "lignes": [
+      {
+        "libelle": "Déplacement",
+        "quantite": 1,
+        "prix_unitaire_ht": 0,
+        "total_ht": 0,
+        "motif": "Inclus dans le contrat Confort."
+      },
+      {
+        "libelle": "Main-d'œuvre (2 h)",
+        "quantite": 2,
+        "prix_unitaire_ht": 0,
+        "total_ht": 0,
+        "motif": "Inclus dans le contrat Confort."
+      },
+      {
+        "libelle": "Ventilateur condenseur Polarys 107 (VCOND-POL-107)",
+        "quantite": 1,
+        "prix_unitaire_ht": 202.78,
+        "total_ht": 202.78,
+        "motif": "Pièce facturée au prix catalogue."
+      },
+      {
+        "libelle": "Recharge fluide frigorigène (kg)  (FLUID-UNI-114)",
+        "quantite": 1,
+        "prix_unitaire_ht": 87.88,
+        "total_ht": 87.88,
+        "motif": "Pièce facturée au prix catalogue."
+      }
+    ],
+    "total_ht": 290.66,
+    "tva": 58.13,
+    "total_ttc": 348.79,
+    "surete": 100,
+    "envoi": null,
+    "cycle": null,
+    "notes": "Intervention fictive : ventilateur condenseur polarys 107 et recharge fluide frigorigène (kg)  remplacés."
+  },
+  {
+    "numero": "FA2026-460624",
+    "recu_le": "2026-12-12T13:00:00.000Z",
+    "date": "2026-12-12T13:00:00.000Z",
+    "site": "Pausa Café Saint-Ouen-sur-Seine",
+    "client_ref": "CLI-10008",
+    "intervention_id": "fact-FA2026-460624",
+    "lignes": [
+      {
+        "libelle": "Déplacement",
+        "quantite": 1,
+        "prix_unitaire_ht": 79,
+        "total_ht": 79,
+        "motif": "Hors contrat : forfait déplacement."
+      },
+      {
+        "libelle": "Main-d'œuvre (2,5 h)",
+        "quantite": 2.5,
+        "prix_unitaire_ht": 92,
+        "total_ht": 230,
+        "motif": "Hors contrat : main-d'œuvre facturée."
+      },
+      {
+        "libelle": "Régulateur électronique / carte de commande Thermaline 100 (REGUL-THE-100)",
+        "quantite": 1,
+        "prix_unitaire_ht": 371.86,
+        "total_ht": 371.86,
+        "motif": "Pièce facturée au prix catalogue."
+      },
+      {
+        "libelle": "Condensateur de démarrage  (CONDO-UNI-142)",
+        "quantite": 1,
+        "prix_unitaire_ht": 9.79,
+        "total_ht": 9.79,
+        "motif": "Pièce facturée au prix catalogue."
+      }
+    ],
+    "total_ht": 690.65,
+    "tva": 138.13,
+    "total_ttc": 828.78,
+    "surete": 100,
+    "envoi": null,
+    "cycle": null,
+    "notes": "Intervention fictive : régulateur électronique / carte de commande thermaline 100 et condensateur de démarrage  remplacés."
   }
 ]

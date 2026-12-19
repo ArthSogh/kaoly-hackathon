@@ -38,7 +38,7 @@ export type Intervention = {
   compte_rendu: string[];
 };
 
-export type ActionDossier = "enregistrer" | "envoyer" | "relancer" | "paye";
+export type ActionDossier = "enregistrer" | "envoyer" | "relancer" | "paye" | "nettoyer_tout" | "nettoyer_payees" | "nettoyer_payees_relancees" | "annuler";
 export type Entree = { id: number; heure: string; texte: string };
 export type Choix = { ref: string; libelle: string };
 export type Question = { texte: string; choix: Choix[] };
@@ -49,6 +49,7 @@ export type Etat = {
   stock: Record<string, number>; // stock total par référence (pompes)
   attente: { question: Question; texte: string } | null; // question posée au technicien, en attente de sa réponse
   compteur: number;
+  annulable: Dossier[] | null; // gestion : dossiers avant le dernier nettoyage, pour « Annuler »
 };
 
 // Ce que décide l'agent (Claude Haiku, ou les règles de secours). Le code applique, il ne décide pas.
@@ -82,6 +83,7 @@ const FACTURES_DEMO = facturesDemoJson as {
   surete: number;
   envoi: string | null;
   cycle: Dossier["cycle"];
+  notes?: string;
 }[];
 export const POMPES = CATALOGUE.filter((p) => /^POMPE-/.test(p.ref)).map((p) => ({ ref: p.ref, libelle: p.libelle }));
 
@@ -171,7 +173,7 @@ function dossiersDemo(): Dossier[] {
       pieces: [],
       envoi: f.envoi,
       cycle: f.cycle,
-      notes: CR_FICTIFS[f.numero],
+      notes: CR_FICTIFS[f.numero] ?? f.notes,
     });
   });
 }
@@ -246,6 +248,7 @@ export function etatInitial(): Etat {
     stock,
     attente: null,
     compteur: 0,
+    annulable: null,
   };
   etat.interventions = etat.interventions.map((i) => (CR_FICTIFS[i.id] ? { ...i, compte_rendu: [CR_FICTIFS[i.id]] } : i));
   return ajouterEntree(etat, "Appel de Nadia : « machine à glaçons en panne ». Tâche urgente créée et attribuée à Enzo.");
@@ -392,8 +395,32 @@ export function appliquer(etat: Etat, texte: string, decision: Decision, source:
   return { etat: { ...apres, attente: null }, resultat: aucun };
 }
 
+// Nettoyage de la gestion : retire les dossiers payés (et relancés au moins une fois). Sauvegarde l'état pour « Annuler ».
+export function nettoyerDossiers(etat: Etat, mode: "tout" | "payees" | "payees_relancees"): { etat: Etat; retires: number } {
+  const retire = (d: Dossier) => {
+    if (mode === "tout") return true;
+    if (d.cycle?.etat === "payee") return true;
+    return mode === "payees_relancees" && d.cycle?.etat === "relance";
+  };
+  const garde = etat.boite.filter((d) => !retire(d));
+  const retires = etat.boite.length - garde.length;
+  const apres = ajouterEntree({ ...etat, boite: garde, annulable: etat.boite }, `Gestion : nettoyage (${retires} dossier(s) retiré(s)).`);
+  return { etat: apres, retires };
+}
+
+// Annule le dernier nettoyage : rétablit les dossiers retirés.
+export function annulerNettoyage(etat: Etat): { etat: Etat | null; erreur?: string } {
+  if (!etat.annulable) return { etat: null, erreur: "Rien à annuler." };
+  return { etat: ajouterEntree({ ...etat, boite: etat.annulable, annulable: null }, "Gestion : nettoyage annulé.") };
+}
+
+// Actions de la gestion sur un dossier
 // Actions de la gestion sur un dossier : enregistrer la facture modifiée, envoyer, relancer, marquer payée.
 export function actionDossier(etat: Etat, id: string, action: ActionDossier, brouillon?: Brouillon): { etat: Etat | null; erreur?: string } {
+  if (action === "nettoyer_tout" || action === "nettoyer_payees" || action === "nettoyer_payees_relancees") {
+    return { etat: nettoyerDossiers(etat, action === "nettoyer_tout" ? "tout" : action === "nettoyer_payees" ? "payees" : "payees_relancees").etat };
+  }
+  if (action === "annuler") return annulerNettoyage(etat);
   const d = etat.boite.find((x) => x.id === id);
   if (!d) return { etat: null, erreur: "Dossier introuvable." };
   const maintenant = new Date().toISOString();
@@ -410,7 +437,7 @@ export function actionDossier(etat: Etat, id: string, action: ActionDossier, bro
     maj = action === "relancer" ? { ...d, cycle: { etat: "relance", nb_relances: nb + 1, maj: maintenant } } : { ...d, cycle: { etat: "payee", nb_relances: nb, maj: maintenant } };
   }
   const numero = d.facture?.numero ?? d.id;
-  const apres = ajouterEntree({ ...etat, boite: etat.boite.map((x) => (x.id === id ? maj : x)) }, `Facture ${numero} : ${action === "enregistrer" ? "modifiée à la main" : action}.`);
+  const apres = ajouterEntree({ ...etat, boite: etat.boite.map((x) => (x.id === id ? maj : x)), annulable: null }, `Facture ${numero} : ${action === "enregistrer" ? "modifiée à la main" : action}.`);
   return { etat: apres };
 }
 

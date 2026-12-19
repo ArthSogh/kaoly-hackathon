@@ -4,12 +4,20 @@
 // partagée avec le back-office de la démo.
 import { useEffect, useState } from "react";
 import GestionFactures, { type ActionFacture } from "@/components/GestionFactures";
-import { avancerCycle, CLE_BOITE, lireBoite, marquerEnvoye, modifierBrouillon, type Intervention } from "@/lib/boite";
+import { avancerCycle, CLE_BOITE, enregistrerBoite, lireBoite, marquerEnvoye, modifierBrouillon, type Intervention } from "@/lib/boite";
 import type { Brouillon } from "@/lib/facture-edition";
+
+// Dossiers retirés par un nettoyage : même règle que le back-office.
+function retire(i: Intervention, mode: ActionFacture): boolean {
+  if (mode === "nettoyer_tout") return true;
+  if (i.cycle?.etat === "payee") return true;
+  return mode === "nettoyer_payees_relancees" && i.cycle?.etat === "relance";
+}
 
 export default function Gestion() {
   const [items, setItems] = useState<Intervention[]>([]);
   const [hauteur, setHauteur] = useState(700);
+  const [avantNettoyage, setAvantNettoyage] = useState<Intervention[] | null>(null);
 
   useEffect(() => {
     const charger = () => setItems(lireBoite());
@@ -28,6 +36,20 @@ export default function Gestion() {
   }, []);
 
   function action(id: string, type: ActionFacture, brouillon?: Brouillon) {
+    if (type === "annuler") {
+      if (avantNettoyage) enregistrerBoite(avantNettoyage);
+      setAvantNettoyage(null);
+      setItems(lireBoite());
+      return;
+    }
+    if (type === "nettoyer_tout" || type === "nettoyer_payees" || type === "nettoyer_payees_relancees") {
+      const actuels = lireBoite();
+      setAvantNettoyage(actuels);
+      enregistrerBoite(actuels.filter((i) => !retire(i, type)));
+      setItems(lireBoite());
+      return;
+    }
+    setAvantNettoyage(null);
     if (type === "enregistrer" && brouillon) modifierBrouillon(id, brouillon);
     if (type === "envoyer") marquerEnvoye(id);
     if (type === "relancer") avancerCycle(id, "relance");
@@ -37,7 +59,7 @@ export default function Gestion() {
 
   return (
     <main style={{ margin: 0, padding: 8 }}>
-      <GestionFactures items={items} hauteurPx={hauteur} onAction={action} />
+      <GestionFactures items={items} hauteurPx={hauteur} onAction={action} annulable={avantNettoyage !== null} />
     </main>
   );
 }

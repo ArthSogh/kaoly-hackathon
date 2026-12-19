@@ -289,7 +289,7 @@ export default function BackOffice() {
       {message && <p role="alert" style={{ color: "#2f855a", fontSize: 13, margin: "8px 0 0" }}>{message}</p>}
 
       <div style={{ marginTop: 22 }}>
-        <GestionFactures items={etat.boite} hauteurPx={HAUTEUR_GESTION} onAction={action} />
+        <GestionFactures items={etat.boite} hauteurPx={HAUTEUR_GESTION} onAction={action} annulable={etat.annulable !== null} />
       </div>
     </main>
   );
