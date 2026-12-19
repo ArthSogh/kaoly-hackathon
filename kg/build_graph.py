@@ -5,7 +5,7 @@ Deterministic: joins on IDs, rules for the Lyon quirks, regex for free text. No 
 Standard library only.
 
 Usage: python3 kg/build_graph.py [data_dir] [out.sqlite]
-Defaults: _kaoly/data  ->  kg/out/graph.sqlite
+Defaults: _kaoly/data  ->  kg/graph/graph.sqlite
 
 Tables
   nodes(id, type, label, site, date, props)   one row per entity; props is JSON
@@ -24,7 +24,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 DATA = Path(sys.argv[1] if len(sys.argv) > 1 else "_kaoly/data")
-OUT = Path(sys.argv[2] if len(sys.argv) > 2 else "kg/out/graph.sqlite")
+OUT = Path(sys.argv[2] if len(sys.argv) > 2 else "kg/graph/graph.sqlite")
 LYON_FILES = {"clients_lyon_ebp", "factures_lyon_ebp", "interventions_lyon"}
 PARIS, LYON = "Paris", "Lyon"
 

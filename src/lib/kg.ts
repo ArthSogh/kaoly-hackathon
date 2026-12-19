@@ -1,4 +1,4 @@
-// Read-only access to the company knowledge graph (kg/out/graph.sqlite.gz, built by kg/build_graph.py).
+// Read-only access to the company knowledge graph (kg/graph/graph.sqlite.gz, built by kg/build_graph.py).
 // These five functions are the tools an agent calls: resolve, getNode, neighbors, timeline, searchMessages.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -22,7 +22,7 @@ let cached: Db | null = null;
 
 function db(): Db {
   if (cached) return cached;
-  const dir = path.join(process.cwd(), "kg", "out");
+  const dir = path.join(process.cwd(), "kg", "graph");
   let file = path.join(dir, "graph.sqlite");
   if (!existsSync(file)) {
     // Serverless: only the .gz is deployed. Unpack it once per cold start into the temp folder.
