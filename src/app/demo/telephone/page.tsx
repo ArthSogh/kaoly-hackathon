@@ -3,8 +3,42 @@
 // Téléphone du technicien (démo) : on dicte ou on écrit le compte rendu, l'agent agit, et pose ses questions.
 import { useRef, useState } from "react";
 import type { Question, Resultat } from "@/lib/demo-agent";
+import { ficheParRegles, type Fiche } from "@/lib/fiche";
 
 const BOUTON = { padding: "12px 16px", borderRadius: 14, border: "none", fontSize: 16, cursor: "pointer", width: "100%" };
+
+// Les éléments attendus dans un compte rendu professionnel.
+const ATTENDUS: { nom: string; donne: (f: Fiche) => boolean }[] = [
+  { nom: "le nom du client", donne: (f) => f.client !== "" },
+  { nom: "la localisation (ville ou adresse)", donne: (f) => f.lieu !== "" },
+  { nom: "l'intervention réalisée", donne: (f) => f.travaux !== "" },
+  { nom: "les pièces posées (ou « aucune pièce »)", donne: (f) => f.pieces !== "" },
+  { nom: "la durée passée sur place", donne: (f) => f.duree_minutes > 0 },
+  { nom: "s'il faut repasser (oui ou non)", donne: (f) => f.repasser !== "" },
+];
+
+function AsTuPrecise({ texte }: { texte: string }) {
+  const fiche = ficheParRegles(texte);
+  return (
+    <section aria-label="Éléments du compte rendu" style={{ border: "1px solid #e5e8ed", background: "#fff", borderRadius: 14, padding: 14, marginTop: 10 }}>
+      <strong style={{ fontSize: 15 }}>As-tu précisé ?</strong>
+      <ul style={{ listStyle: "none", padding: 0, margin: "8px 0 0", fontSize: 14, lineHeight: 1.7 }}>
+        {ATTENDUS.map((a) => {
+          const ok = a.donne(fiche);
+          return (
+            <li key={a.nom} style={{ color: ok ? "#2f855a" : "#1e2939" }}>
+              <span aria-hidden="true" style={{ display: "inline-block", width: 22, fontWeight: 700, color: ok ? "#2f855a" : "#b7791f" }}>
+                {ok ? "✓" : "○"}
+              </span>
+              {a.nom}
+              <span style={{ position: "absolute", left: -9999 }}>{ok ? " : précisé" : " : à préciser"}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
 
 export default function Telephone() {
 
@@ -126,6 +160,7 @@ export default function Telephone() {
             placeholder={question ? "Ou écrivez les précisions ici" : "Ou écrivez le compte rendu ici"}
             style={{ width: "100%", padding: 10, borderRadius: 10, border: "1px solid #e5e8ed", boxSizing: "border-box", fontSize: 15 }}
           />
+          {!question && texte.trim() !== "" && <AsTuPrecise texte={texte} />}
           <button
             type="button"
             disabled={enCours || texte.trim() === ""}

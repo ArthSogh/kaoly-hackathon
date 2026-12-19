@@ -52,8 +52,8 @@ export function ficheParRegles(texte: string): Fiche {
   const travail = texte.split(/[.!\n]/).find((p) => /(remplac|chang|nettoy|repar|controle|entret|pose|detartr|debouch|regl)/.test(norm(p)));
   const heures = t.match(/(\d+)\s*(?:h|heures?)\b\s*(\d{1,2})?/);
   const minutes = t.match(/(\d+)\s*(?:minutes?|min)\b/);
-  const duree = heures ? Number(heures[1]) * 60 + Number(heures[2] ?? 0) : minutes ? Number(minutes[1]) : /une heure/.test(t) ? 60 : 0;
-  const pieces = /aucune piece|pas de piece/.test(t) ? "aucune" : (texte.match(/POMPE-[A-Z]+-\d+/gi)?.join(", ") ?? (/pompe/.test(t) ? "pompe" : ""));
+  const duree = heures ? Number(heures[1]) * 60 + Number(heures[2] ?? 0) : minutes ? Number(minutes[1]) : /une heure/.test(t) ? 60 : /deux heures/.test(t) ? 120 : /trois heures/.test(t) ? 180 : /demi heure/.test(t) ? 30 : 0;
+  const pieces = /aucune piece|pas de piece/.test(t) ? "aucune" : (texte.match(/POMPE-[A-Z]+-\d+/gi)?.join(", ") ?? (t.match(/pompe|filtre|sonde|condensateur|joint|ventilateur|compresseur|resistance|thermostat/)?.[0] ?? ""));
   const repasser = /pas (besoin |la peine )?(de )?repasser|pas a repasser|inutile de repasser|aucune revisite|rien a prevoir/.test(t)
     ? "non"
     : /repasser|revenir|revisite/.test(t)
