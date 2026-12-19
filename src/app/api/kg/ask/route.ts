@@ -13,7 +13,7 @@ const PROVIDERS = [
     name: "gemini",
     key: process.env.GEMINI_API_KEY ?? process.env.GOOGLE_API_KEY ?? process.env.GOOGLE_GENERATIVE_AI_API_KEY,
     url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-    models: list(process.env.GEMINI_MODEL, "gemini-3.8-flash", "gemini-flash-latest", "gemini-flash-lite-latest"),
+    models: list(process.env.GEMINI_MODEL, "gemini-flash-lite-latest", "gemini-3.8-flash", "gemini-flash-latest"),
   },
   {
     name: "mistral",
@@ -220,7 +220,7 @@ async function callModel(messages: Message[], p: Provider, trace: string[]): Pro
       try {
         r = await fetch(p.url, {
           method: "POST",
-          signal: AbortSignal.timeout(18000),
+          signal: AbortSignal.timeout(12000),
           headers: { "content-type": "application/json", authorization: `Bearer ${p.key}` },
           body: JSON.stringify({ model: p.models[at], messages, tools: TOOLS, tool_choice: "auto", temperature: 0.1, max_tokens: 1200 }),
         });
