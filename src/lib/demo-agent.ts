@@ -8,6 +8,7 @@ import stockJson from "@/demo-data/stock.json";
 import catalogueJson from "@/demo-data/catalogue.json";
 import clientsJson from "@/demo-data/clients.json";
 import facturesDemoJson from "@/demo-data/factures-demo.json";
+import { compteRendu } from "@/demo-data/comptes-rendus";
 import { ajouterJours, jourLocal } from "./agenda";
 import { traiter, type Catalogue, type Client } from "./post-intervention";
 import type { Intervention as Dossier } from "./boite";
@@ -173,16 +174,13 @@ function dossiersDemo(): Dossier[] {
       pieces: [],
       envoi: f.envoi,
       cycle: f.cycle,
-      notes: CR_FICTIFS[f.numero] ?? f.notes,
+      notes: CR_FACTURES[f.numero] ?? f.notes,
     });
   });
 }
 
-// Comptes rendus fictifs, pour chaque intervention déjà saisie (agenda et factures).
-const CR_FICTIFS: Record<string, string> = {
-  "urgence-enzo": "Diagnostic sur place : pompe de vidange hors service. Pièce à commander, revisite nécessaire.",
-  "cedric-preventive": "Préventive : condenseur nettoyé, pression contrôlée, RAS. Durée prévue 2 h 15.",
-  "cedric-controle": "Contrôle d'étanchéité : aucune fuite détectée sur les raccords.",
+// Comptes rendus fictifs des factures déjà enregistrées.
+const CR_FACTURES: Record<string, string> = {
   "FA2026-079411": "Compresseur remplacé. Contrat Premium, rien à facturer.",
   "FA2026-678619": "Ventilateur évaporateur EC remplacé. Hors contrat : déplacement et main-d'œuvre facturés.",
   "FA2026-708209": "Condensateur de démarrage et sonde NTC remplacés. Tout fonctionne.",
@@ -250,7 +248,7 @@ export function etatInitial(): Etat {
     compteur: 0,
     annulable: null,
   };
-  etat.interventions = etat.interventions.map((i) => (CR_FICTIFS[i.id] ? { ...i, compte_rendu: [CR_FICTIFS[i.id]] } : i));
+  etat.interventions = etat.interventions.map((i) => (compteRendu(i.id) ? { ...i, compte_rendu: [compteRendu(i.id)] } : i));
   return ajouterEntree(etat, "Appel de Nadia : « machine à glaçons en panne ». Tâche urgente créée et attribuée à Enzo.");
 }
 
