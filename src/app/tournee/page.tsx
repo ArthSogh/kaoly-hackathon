@@ -1,0 +1,322 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import clientsJson from "@/demo-data/clients.json";
+import techniciensJson from "@/demo-data/techniciens.json";
+import passagesDemoJson from "@/demo-data/tournees-demo.json";
+import { lireBoite } from "@/lib/boite";
+import {
+  calculerTournee,
+  distanceKm,
+  formaterMinutes,
+  heureParis,
+  instantDuJour,
+  jourEtMinutesParis,
+  passageDepuisIntervention,
+  positionALinstant,
+  prevuDe,
+  statutPassage,
+  type Coord,
+  type Passage,
+  type PassageCalcule,
+  type Position,
+  type StatutPassage,
+} from "@/lib/tournee";
+import { CONTOUR_IDF_APPROX, COORDS_VILLES, cheminContour, creerProjection } from "@/lib/tournee-geo";
+
+type Client = { client_ref: string; raison_sociale: string; ville: string };
+type Technicien = { id: string; nom: string; libelle: string; secteur: string };
+
+const CLIENTS = clientsJson as Client[];
+const TECHNICIENS = techniciensJson as Technicien[];
+const PASSAGES_DEMO = passagesDemoJson as Passage[];
+
+// Journée de démonstration et plage du curseur (en minutes depuis minuit, heure de Paris).
+const JOUR_DEMO = "2026-12-19";
+const MIN_CURSEUR = 6 * 60;
+const MAX_CURSEUR = 20 * 60;
+const HEURE_INITIALE = 10 * 60;
+
+const LARGEUR = 600;
+const HAUTEUR = 420;
+
+const CLIENT_PAR_REF = new Map(CLIENTS.map((c) => [c.client_ref, c]));
+
+// Coordonnées approximatives (communes) du site ; null si le site ou sa ville est inconnu.
+function coordDuSite(ref: string): Coord | null {
+  const client = CLIENT_PAR_REF.get(ref);
+  return client ? (COORDS_VILLES[client.ville] ?? null) : null;
+}
+
+function nomDuSite(ref: string): string {
+  return CLIENT_PAR_REF.get(ref)?.raison_sociale ?? ref;
+}
+
+function villeDuSite(ref: string): string {
+  return CLIENT_PAR_REF.get(ref)?.ville ?? "";
+}
+
+const COULEUR_STATUT: Record<StatutPassage, string> = {
+  a_venir: "#94a3b8",
+  en_cours: "#1d4ed8",
+  terminee: "#16a34a",
+};
+
+const LIBELLE_STATUT: Record<StatutPassage, string> = {
+  a_venir: "À venir",
+  en_cours: "En cours",
+  terminee: "Terminée",
+};
+
+function texteDePosition(pos: Position): string {
+  switch (pos.etat) {
+    case "hors_journee":
+      if (pos.cause === "aucune_intervention") return "Aucune intervention planifiée ce jour : pas de position estimée.";
+      if (pos.cause === "avant_premiere") return "Avant la première intervention de la journée : pas de position estimée.";
+      return "Après la dernière intervention de la journée : pas de position estimée.";
+    case "sur_site":
+      return `Sur site : ${nomDuSite(pos.passage.site_ref)} (intervention n°${pos.passage.ordre}).`;
+    case "en_route": {
+      const a = coordDuSite(pos.depuis.site_ref);
+      const b = coordDuSite(pos.vers.site_ref);
+      const km = a && b ? ` ${distanceKm(a, b).toFixed(1)} km à vol d'oiseau.` : "";
+      return `En route de ${nomDuSite(pos.depuis.site_ref)} vers ${nomDuSite(pos.vers.site_ref)} : ${Math.round(
+        pos.fraction * 100,
+      )} % du trajet.${km}`;
+    }
+    case "sans_coordonnees":
+      return `Coordonnées inconnues pour le site ${pos.site_ref} : position non calculable.`;
+  }
+}
+
+export default function TourneePage() {
+  const [techId, setTechId] = useState(TECHNICIENS[0]?.id ?? "");
+  const [jour, setJour] = useState(JOUR_DEMO);
+  const [minutes, setMinutes] = useState(HEURE_INITIALE);
+  const [boite, setBoite] = useState<Passage[]>([]);
+
+  // Interventions de la boîte (navigateur) : seulement celles qui portent un technicien.
+  useEffect(() => {
+    setBoite(
+      lireBoite()
+        .map((i) => passageDepuisIntervention(i))
+        .filter((p): p is Passage => p !== null),
+    );
+  }, []);
+
+  const toutes = useMemo(() => [...PASSAGES_DEMO, ...boite], [boite]);
+  const duTechnicien = useMemo(() => toutes.filter((p) => p.technicien_id === techId), [toutes, techId]);
+  const sansPlanning = duTechnicien.filter((p) => !p.prevu).length;
+
+  // Seules les interventions planifiées du jour choisi entrent dans la carte.
+  const duJour = duTechnicien.filter((p) => {
+    const prevu = prevuDe(p);
+    return prevu !== null && jourEtMinutesParis(prevu.debut).jour === jour;
+  });
+  const tournee: PassageCalcule[] = calculerTournee(duJour);
+
+  const t = instantDuJour(jour, minutes);
+  const position = positionALinstant(tournee, coordDuSite, t);
+
+  const projeter = creerProjection(
+    tournee.map((p) => coordDuSite(p.site_ref)).filter((c): c is Coord => c !== null),
+    LARGEUR,
+    HAUTEUR,
+  );
+  const marqueur = position.etat === "sur_site" || position.etat === "en_route" ? projeter(position.coord) : null;
+
+  const maintenant = () => {
+    const { jour: aujourdhui, minutes: maintenantMin } = jourEtMinutesParis(Date.now());
+    setJour(aujourdhui);
+    setMinutes(Math.min(Math.max(maintenantMin, MIN_CURSEUR), MAX_CURSEUR));
+  };
+
+  const technicien = TECHNICIENS.find((x) => x.id === techId);
+
+  return (
+    <main style={{ maxWidth: 1100, margin: "0 auto", padding: "20px 16px", fontFamily: "system-ui, sans-serif", color: "#0f172a" }}>
+      <h1 style={{ fontSize: 22, margin: "0 0 6px" }}>Position estimée du technicien</h1>
+      <div
+        style={{ background: "#fef9c3", border: "1px solid #fde047", borderRadius: 8, padding: "8px 12px", fontSize: 13, marginBottom: 14 }}
+      >
+        Données de démonstration : techniciens fictifs. Positions estimées à partir des villes (coordonnées approximatives
+        de communes, non des adresses exactes), trajets à vol d&apos;oiseau. Heures de Paris.
+      </div>
+
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "end", marginBottom: 14 }}>
+        <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
+          Technicien
+          <select
+            value={techId}
+            onChange={(e) => setTechId(e.target.value)}
+            style={{ padding: "6px 8px", borderRadius: 6, border: "1px solid #cbd5e1", minWidth: 240 }}
+          >
+            {TECHNICIENS.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.nom}, secteur {x.secteur}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
+          Jour
+          <input
+            type="date"
+            value={jour}
+            onChange={(e) => e.target.value && setJour(e.target.value)}
+            style={{ padding: "6px 8px", borderRadius: 6, border: "1px solid #cbd5e1" }}
+          />
+        </label>
+        <label style={{ display: "grid", gap: 4, fontSize: 13, flex: "1 1 260px" }}>
+          Heure affichée : <strong style={{ fontSize: 16 }}>{formaterMinutes(minutes)}</strong>
+          <input
+            type="range"
+            min={MIN_CURSEUR}
+            max={MAX_CURSEUR}
+            step={1}
+            value={minutes}
+            onChange={(e) => setMinutes(Number(e.target.value))}
+          />
+        </label>
+        <button
+          type="button"
+          onClick={maintenant}
+          style={{ padding: "7px 14px", borderRadius: 6, border: "1px solid #1d4ed8", background: "#1d4ed8", color: "#fff", cursor: "pointer" }}
+        >
+          Maintenant
+        </button>
+      </div>
+
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 20, alignItems: "flex-start" }}>
+        <section style={{ flex: "1 1 520px", maxWidth: LARGEUR }}>
+          <svg
+            viewBox={`0 0 ${LARGEUR} ${HAUTEUR}`}
+            role="img"
+            aria-label={`Carte des interventions de ${technicien?.nom ?? "ce technicien"}`}
+            style={{ width: "100%", height: "auto", background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 10 }}
+          >
+            <defs>
+              <clipPath id="cadre-carte">
+                <rect x={0} y={0} width={LARGEUR} height={HAUTEUR} />
+              </clipPath>
+            </defs>
+            <path
+              d={cheminContour(CONTOUR_IDF_APPROX, projeter)}
+              fill="#eef2f7"
+              stroke="#cbd5e1"
+              strokeWidth={1}
+              clipPath="url(#cadre-carte)"
+            />
+
+            {tournee.slice(0, -1).map((a, i) => {
+              const b = tournee[i + 1];
+              const ca = coordDuSite(a.site_ref);
+              const cb = coordDuSite(b.site_ref);
+              if (!ca || !cb) return null;
+              const pa = projeter(ca);
+              const pb = projeter(cb);
+              const actif = position.etat === "en_route" && position.depuis.id === a.id;
+              return (
+                <line
+                  key={`trajet-${a.id}`}
+                  x1={pa.x}
+                  y1={pa.y}
+                  x2={pb.x}
+                  y2={pb.y}
+                  stroke={actif ? "#dc2626" : "#64748b"}
+                  strokeWidth={actif ? 3 : 1.5}
+                  strokeDasharray={actif ? undefined : "6 5"}
+                />
+              );
+            })}
+
+            {tournee.map((p) => {
+              const c = coordDuSite(p.site_ref);
+              if (!c) return null;
+              const q = projeter(c);
+              return (
+                <g key={p.id}>
+                  <circle cx={q.x} cy={q.y} r={12} fill={COULEUR_STATUT[statutPassage(p, t)]} stroke="#fff" strokeWidth={2} />
+                  <text x={q.x} y={q.y} dy="0.35em" textAnchor="middle" fill="#fff" fontSize={12} fontWeight={700}>
+                    {p.ordre}
+                  </text>
+                  <text x={q.x + 15} y={q.y - 10} fill="#0f172a" fontSize={11}>
+                    {villeDuSite(p.site_ref)}
+                  </text>
+                  {p.retard_min > 0 && (
+                    <text x={q.x + 15} y={q.y + 6} fill="#dc2626" fontSize={12} fontWeight={700}>
+                      {p.retard_min} min retard
+                    </text>
+                  )}
+                </g>
+              );
+            })}
+
+            {marqueur && (
+              <g>
+                <circle cx={marqueur.x} cy={marqueur.y} r={17} fill="none" stroke="#f59e0b" strokeWidth={2} strokeDasharray="3 3" />
+                <circle cx={marqueur.x} cy={marqueur.y} r={8} fill="#f59e0b" stroke="#111827" strokeWidth={2} />
+              </g>
+            )}
+          </svg>
+          <div style={{ fontSize: 12, color: "#475569", marginTop: 6, lineHeight: 1.6 }}>
+            Points numérotés : sites de la journée, dans l&apos;ordre. Couleur : gris (à venir), bleu (en cours), vert (terminée).
+            Trait plein rouge : trajet en cours. Pointillés : trajets à venir. Anneau orange : position estimée.
+            Contour d&apos;Île-de-France approximatif.
+          </div>
+        </section>
+
+        <section style={{ flex: "1 1 320px", minWidth: 300 }}>
+          <div
+            style={{
+              background: position.etat === "hors_journee" ? "#f1f5f9" : "#eff6ff",
+              border: "1px solid #cbd5e1",
+              borderRadius: 8,
+              padding: 10,
+              fontSize: 14,
+              marginBottom: 12,
+            }}
+          >
+            <strong>Position à {formaterMinutes(minutes)} :</strong> {texteDePosition(position)}
+          </div>
+
+          {tournee.length === 0 ? (
+            <p style={{ fontSize: 14, color: "#475569" }}>Aucune intervention planifiée pour ce technicien ce jour-là.</p>
+          ) : (
+            <ol style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 8 }}>
+              {tournee.map((p) => {
+                const statut = statutPassage(p, t);
+                return (
+                  <li key={p.id} style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: 10, background: "#fff" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "baseline" }}>
+                      <strong style={{ fontSize: 14 }}>
+                        {p.ordre}. {nomDuSite(p.site_ref)}
+                      </strong>
+                      <span style={{ fontSize: 12, color: "#334155", whiteSpace: "nowrap" }}>{LIBELLE_STATUT[statut]}</span>
+                    </div>
+                    <div style={{ fontSize: 12, color: "#475569" }}>{villeDuSite(p.site_ref)}</div>
+                    <div style={{ fontSize: 13, marginTop: 4 }}>
+                      Prévu : {heureParis(p.debut_prevu)} à {heureParis(p.fin_prevue)}
+                    </div>
+                    <div style={{ fontSize: 13 }}>
+                      Réel : début {heureParis(p.debut_reel)}, CR livré à {heureParis(p.fin_reelle)}
+                    </div>
+                    {p.retard_min > 0 && (
+                      <div style={{ color: "#dc2626", fontWeight: 700, fontSize: 13, marginTop: 4 }}>{p.retard_min} min retard</div>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+
+          {sansPlanning > 0 && (
+            <p style={{ fontSize: 12, color: "#475569", marginTop: 10 }}>
+              {sansPlanning} intervention(s) sans planning : non affichée(s) sur la carte.
+            </p>
+          )}
+        </section>
+      </div>
+    </main>
+  );
+}

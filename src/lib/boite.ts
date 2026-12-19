@@ -25,6 +25,8 @@ export type Intervention = {
   envoi: { date: string } | null; // mail et facture envoyés par le gestionnaire (simulé)
   brouillon?: Brouillon | null; // facture pré-saisie, modifiable à la main par le gestionnaire
   planning?: PlanningTechnicien | null; // ajout optionnel : calendrier par technicien (absent des anciennes interventions)
+  technicien_id?: string; // technicien qui a réalisé l'intervention (carte de tournée)
+  prevu?: { debut: string; duree_minutes: number } | null; // planning : heure prévue de début (ISO) et durée prévue, distincte de la durée réelle
 };
 
 // Planning par technicien (page /technicien). Tout est optionnel : une intervention dictée sur le terrain n'a pas de planning.
