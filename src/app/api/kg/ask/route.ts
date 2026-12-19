@@ -38,6 +38,7 @@ Règles :
 - Commence par "resolve" pour trouver la fiche dont on parle (personne, client, machine, pièce, facture), puis "neighbors" ou "timeline" pour voir ce qui y est lié.
 - Les prénoms et les noms sont dans les libellés : "Arnaud" peut être un nom de famille.
 - Un lien avec une confiance inférieure à 1 est incertain : dis-le clairement ("à confirmer").
+- Avant de citer une fiche pour un jour précis, vérifie que sa date est bien ce jour-là. Si aucune fiche ne correspond au jour demandé, dis-le au lieu de citer un autre jour.
 - Si plusieurs fiches répondent à la question (plusieurs visites le même jour, plusieurs factures), cite-les toutes, sans en choisir une seule.
 - Si plusieurs fiches correspondent, cite-les et demande laquelle. Si tu ne trouves rien, dis-le et propose quoi préciser.
 - Donne d'abord la réponse, puis les détails utiles : qui, quel client, quelle machine, quelle date, quel numéro de fiche.
@@ -159,7 +160,7 @@ function runTool(name: string, a: Record<string, unknown>, seen: Seen): unknown 
       };
     }
     case "timeline":
-      return timeline(s("id"), s("from"), s("to") || "9999", 30).map((e) => {
+      return timeline(s("id"), s("from"), s("to") ? `${s("to")}~` : "9999", 30).map((e) => {
         if (e.id) seen.set(e.id, { id: e.id, type: e.kind, label: e.label });
         return { date: e.date, type: e.kind, id: e.id || undefined, label: e.label, lien: meaning(e.rel, "in") };
       });
