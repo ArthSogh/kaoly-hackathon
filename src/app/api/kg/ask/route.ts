@@ -47,6 +47,7 @@ Règles :
 - Donne d'abord la réponse, puis les détails utiles : qui, quel client, quelle machine, quelle date, quel numéro de fiche.
 - Ne donne jamais de numéro de téléphone ni d'adresse e-mail d'une personne, sauf si on te le demande explicitement.
 - La date du jour est le mardi 1er décembre 2026. Le planning couvre la semaine du 1er au 5 décembre 2026. "Mardi dernier" veut dire le 24 novembre 2026.
+- Calendrier de la semaine : lundi 30 novembre, mardi 1er décembre, mercredi 2 décembre, jeudi 3 décembre, vendredi 4 décembre, samedi 5 décembre 2026. Utilise ces dates exactes dans les outils (format 2026-12-04 pour vendredi).
 
 Types de fiche : client, employee (salarié), equipment (machine), visit (intervention faite), planned_visit (visite prévue), invoice (facture), quote (devis), contract (contrat), part (pièce), email, teams_message, warranty_claim (demande de garantie).`;
 
