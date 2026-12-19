@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import GestionFactures, { type ActionFacture } from "@/components/GestionFactures";
 import { compteRendu } from "@/demo-data/comptes-rendus";
 import { ajouterJours, jourLocal } from "@/lib/agenda";
+import { envolerFiche } from "@/lib/vol";
 import type { Brouillon } from "@/lib/facture-edition";
 import type { Etat, Intervention } from "@/lib/demo-agent";
 
@@ -174,6 +175,7 @@ function bloc(key: string, creneau: string, duree: number, titre: string, sous: 
   return (
     <div
       key={key}
+      data-cle={key}
       title={`${creneau} | ${titre}`}
       role="button"
       tabIndex={0}
@@ -224,7 +226,7 @@ function Grille({ jours, contenu }: { jours: string[]; contenu: (index: number, 
     <div style={{ display: "grid", gridTemplateColumns: `40px repeat(7, minmax(0, 1fr))`, gap: 0 }}>
       <div />
       {jours.map((jour) => (
-        <div key={jour} style={{ fontWeight: 600, fontSize: 12, textAlign: "center", padding: "4px 0", borderBottom: "1px solid #e5e8ed" }}>
+        <div key={jour} data-entete={jour} style={{ fontWeight: 600, fontSize: 12, textAlign: "center", padding: "4px 0", borderBottom: "1px solid #e5e8ed" }}>
           {JOUR_COURT(jour)}
         </div>
       ))}
@@ -260,6 +262,54 @@ export default function BackOffice() {
   const [survole, setSurvole] = useState<string | null>(null); // intervention sous la souris
   const [clique, setClique] = useState<string | null>(null); // dernière intervention cliquée
   const connus = useRef<Set<string> | null>(null);
+
+  // À chaque compte rendu reçu, une fiche glisse vers l'agenda ; la nouvelle intervention suit la sienne.
+  const vu = useRef<number | null>(null);
+  const file = useRef<Promise<void>>(Promise.resolve());
+  const panneau = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!etat) return;
+    const n = etat.recu?.n ?? 0;
+    const premier = vu.current === null;
+    if (n === vu.current) return;
+    vu.current = n;
+    const recu = etat.recu;
+    if (premier || !recu) return;
+    // Attend que l'agenda demandé soit affiché, puis retrouve l'élément visé.
+    const viser = async (jour: string, selecteur: string) => {
+      setAgenda(CEDRIC);
+      setSemaine(jour);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      await new Promise((fini) => setTimeout(fini, 450));
+      return document.querySelector<HTMLElement>(selecteur);
+    };
+    file.current = file.current
+      .then(async () => {
+        const clos = etat.interventions.find((i) => i.id === recu.clos);
+        const nouvelle = etat.interventions.find((i) => i.id === recu.nouvelle);
+        const jourCR = clos?.jour ?? jourLocal(new Date());
+        const cible = await viser(jourCR, clos ? `[data-cle="${clos.id}"]` : `[data-entete="${jourCR}"]`);
+        if (cible && panneau.current) {
+          await envolerFiche({ depart: panneau.current, cible, surtitre: "Compte rendu reçu", titre: clos?.titre ?? "Compte rendu de Cédric", lignes: recu.lignes, couleur: "#15803d" });
+          if (clos) setClique(clos.id);
+        }
+        if (!nouvelle) return;
+        const place = await viser(nouvelle.jour, `[data-cle="${nouvelle.id}"]`);
+        if (place && panneau.current) {
+          await envolerFiche({
+            depart: panneau.current,
+            cible: place,
+            surtitre: "Nouvelle intervention",
+            titre: `${JOUR_COURT(nouvelle.jour)} ${nouvelle.creneau} | ${nouvelle.titre}`,
+            lignes: nouvelle.attendu ?? [],
+            couleur: "#7c3aed",
+            masquerCible: true,
+          });
+          setClique(nouvelle.id);
+        }
+      })
+      .catch(() => {});
+  }, [etat]);
 
   useEffect(() => {
     const aujourdhuiLocal = jourLocal(new Date());
@@ -426,7 +476,7 @@ export default function BackOffice() {
           </ul>
         </section>
 
-        <section style={{ ...CARTE, flex: "0 0 38%", height: HAUTEUR_GRILLE + 90, overflowY: "auto" }}>
+        <section ref={panneau} style={{ ...CARTE, flex: "0 0 38%", height: HAUTEUR_GRILLE + 90, overflowY: "auto" }}>
           <h2 style={{ fontSize: 16, marginTop: 0 }}>Compte rendu</h2>
           {affiches.length === 0 && (
             <p style={{ color: "#6b7280", fontSize: 13 }}>

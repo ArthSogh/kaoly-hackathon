@@ -52,6 +52,7 @@ export type Etat = {
   stock: Record<string, number>; // stock total par référence (pompes)
   attente: { question: Question; texte: string } | null; // question posée au technicien, en attente de sa réponse
   compteur: number;
+  recu?: { n: number; lignes: string[]; clos: string | null; nouvelle: string | null }; // dernier compte rendu appliqué (animation du BO)
   annulable: Dossier[] | null; // gestion : dossiers avant le dernier nettoyage, pour « Annuler »
 };
 
@@ -396,7 +397,8 @@ export function appliquer(etat: Etat, texte: string, decision: Decision, source:
       apres = ajouterEntree(apres, `Cédric : ${objet}. Intervention close, pas de facture (règles du gestionnaire).`);
       changements.push("Pas de facture pour cette intervention (règles du gestionnaire)");
     }
-    return { etat: { ...apres, boite }, resultat: { ...aucun, changements } };
+    const recu = { n: apres.compteur, lignes: synthese.split("\n"), clos: cloturee.id, nouvelle: null };
+    return { etat: { ...apres, boite, recu }, resultat: { ...aucun, changements } };
   }
 
   // Revisite : créée à J+N pour Cédric, avec les tâches.
@@ -428,7 +430,8 @@ export function appliquer(etat: Etat, texte: string, decision: Decision, source:
     let apres: Etat = { ...etat, compteur: n, interventions: [...etat.interventions, intervention], attente: null };
     apres = ajouterEntree(apres, `Enzo : ${libellePompe(decision.piece_ref)} manquante. Revisite créée pour Cédric le ${jour.split("-").reverse().join("/")} à ${creneau}.`);
     const changements = [`Revisite créée pour Cédric le ${jour.split("-").reverse().join("/")} à ${creneau} (J+${decision.revisite_jours})`, ...taches.map((x) => `Tâche : ${x}`)];
-    return { etat: apres, resultat: { message: decision.message || "Revisite planifiée.", changements, question: null, source } };
+    const recu = { n: apres.compteur, lignes: [`« ${texte.trim()} »`], clos: null, nouvelle: intervention.id };
+    return { etat: { ...apres, recu }, resultat: { message: decision.message || "Revisite planifiée.", changements, question: null, source } };
   }
 
   // Rien d'actionnable : on le journalise, l'agenda ne bouge pas.
