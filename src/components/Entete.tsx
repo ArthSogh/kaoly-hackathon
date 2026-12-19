@@ -2,6 +2,7 @@
 
 // En-tête fixe de l'application : marque, accès aux écrans, bouton vers la démo. Absent de la carte /kg.
 import { usePathname } from "next/navigation";
+import Logo from "@/components/Logo";
 
 const LIENS = [
   { href: "/terrain", nom: "Compte rendu" },
@@ -10,6 +11,7 @@ const LIENS = [
   { href: "/tournee", nom: "Carte" },
   { href: "/gestion", nom: "Facturation" },
   { href: "/stock", nom: "Stocks" },
+  { href: "/kg", nom: "Graphe" },
 ];
 
 export default function Entete() {
@@ -18,8 +20,8 @@ export default function Entete() {
   return (
     <header className="entete">
       <a href="/" className="marque">
-        <span aria-hidden="true">B</span>
-        Brévane
+        <Logo taille={32} />
+        Brévane <em>2.0</em>
       </a>
       <nav aria-label="Écrans">
         {LIENS.map((l) => (

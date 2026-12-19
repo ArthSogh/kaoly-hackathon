@@ -148,7 +148,9 @@ function statutDe(jour: string, creneau: string, duree: number, echec: boolean, 
   return finie ? "passe" : "futur";
 }
 
-const NOMS = FICTIFS.map((f) => f.nom);
+// Agendas réels : visites planifiées de techniciens Brévane (Paris et Lyon), lues dans le graphe de l'entreprise.
+type AgendaReel = { nom: string; matricule: string; site: string | null; blocs: [number, string, string, number][]; notes: Record<string, string>; attente: string[] };
+const SEMAINE_REELLE = "2026-12-01";
 
 const JOUR_COURT = (jour: string) => {
   const [a, m, j] = jour.split("-").map(Number);
@@ -261,6 +263,13 @@ export default function BackOffice() {
   const [message, setMessage] = useState("");
   const [survole, setSurvole] = useState<string | null>(null); // intervention sous la souris
   const [clique, setClique] = useState<string | null>(null); // dernière intervention cliquée
+  const [reelsKg, setReelsKg] = useState<AgendaReel[]>([]);
+  useEffect(() => {
+    fetch("/api/kg/agenda")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setReelsKg((d?.agendas as AgendaReel[]) ?? []))
+      .catch(() => {});
+  }, []);
   const connus = useRef<Set<string> | null>(null);
 
   // À chaque compte rendu reçu, une fiche glisse vers l'agenda ; la nouvelle intervention suit la sienne.
@@ -372,7 +381,10 @@ export default function BackOffice() {
   const debut = lundiDe(semaine);
   const jours = Array.from({ length: 7 }, (_, i) => ajouterJours(debut, i));
   const fin = jours[6];
-  const fictif = FICTIFS.find((f) => f.nom === agenda);
+  // Cédric porte le scénario du téléphone ; les autres agendas viennent des données Brévane.
+  const reel = reelsKg.find((f) => f.nom === agenda);
+  const fictif = reel ? (debut === lundiDe(SEMAINE_REELLE) ? reel : undefined) : FICTIFS.find((f) => f.nom === agenda);
+  const NOMS = reelsKg.length > 0 ? [CEDRIC, ...reelsKg.map((f) => f.nom)] : FICTIFS.map((f) => f.nom);
 
   const suivies = etat.interventions.filter((i) => i.technicien === agenda);
   const selection = (cle: string): Selection => ({
@@ -405,13 +417,13 @@ export default function BackOffice() {
       });
     const fixes = (fictif?.blocs ?? [])
       .filter(([idx]) => idx === index)
-      .map(([, heure, titre, duree]) => bloc(`${agenda}-${heure}-${titre}`, heure, duree, titre, "", statutDe(jour, heure, duree, ECHECS.has(`${agenda}|${index}|${heure}`), titre.startsWith("Revisite")), false, selection(`${agenda}-${index}-${heure}`), duJour.some((i) => chevauche(i.creneau, i.duree_minutes, heure, duree)) ? "gauche" : undefined));
+      .map(([, heure, titre, duree]) => bloc(`${agenda}-${heure}-${titre}`, heure, duree, titre, "", statutDe(jour, heure, duree, !reel && ECHECS.has(`${agenda}|${index}|${heure}`), titre.startsWith("Revisite")), false, selection(`${agenda}-${index}-${heure}`), duJour.some((i) => chevauche(i.creneau, i.duree_minutes, heure, duree)) ? "gauche" : undefined));
     return [...fixes, ...reels];
   }
 
   // Comptes rendus de la semaine affichée, pour les rendez-vous de l'agenda choisi.
   const crs: CR[] = [
-    ...(fictif?.blocs ?? []).map(([idx, heure, titre]) => ({ id: `${agenda}-${idx}-${heure}`, cle: `${agenda}-${idx}-${heure}`, jour: jours[idx], heure, titre, auteur: agenda, texte: compteRendu(`${agenda}|${idx}|${heure}`) })),
+    ...(fictif?.blocs ?? []).map(([idx, heure, titre]) => ({ id: `${agenda}-${idx}-${heure}`, cle: `${agenda}-${idx}-${heure}`, jour: jours[idx], heure, titre, auteur: agenda, texte: reel ? (reel.notes[`${idx}|${heure}`] ?? "") : compteRendu(`${agenda}|${idx}|${heure}`) })),
     ...suivies.flatMap((i) => i.compte_rendu.map((texte, k) => ({ id: `${i.id}-${k}`, cle: i.id, jour: i.jour, heure: i.creneau, titre: i.titre, auteur: i.technicien, texte }))),
     // Intervention à venir : pas encore de compte rendu, mais ce qu'on en attend.
     ...suivies
@@ -440,10 +452,15 @@ export default function BackOffice() {
               key={n}
               type="button"
               aria-pressed={actif}
-              onClick={() => setAgenda(n)}
+              onClick={() => {
+                setAgenda(n);
+                // Un agenda réel s'ouvre sur sa semaine dans les données (1er au 5 décembre 2026).
+                setSemaine(reelsKg.some((f) => f.nom === n) ? SEMAINE_REELLE : aujourdhui);
+              }}
               style={{ padding: "6px 12px", borderRadius: 999, cursor: "pointer", border: `1px solid ${actif ? "#146aff" : "#e5e8ed"}`, background: actif ? "#146aff" : "#fff", color: actif ? "#fff" : "#1e2939", fontWeight: actif ? 600 : 400 }}
             >
               {n}
+              {reelsKg.find((f) => f.nom === n)?.site ? ` · ${reelsKg.find((f) => f.nom === n)?.site}` : ""}
             </button>
           );
         })}
@@ -455,6 +472,11 @@ export default function BackOffice() {
             <h2 style={{ fontSize: 16, margin: 0, marginRight: "auto" }}>
               Agenda de {agenda} : semaine du {JOUR_COURT(debut)} au {JOUR_COURT(fin)}
             </h2>
+            {reel && (
+              <a href={`/kg?id=${reel.matricule}`} style={{ fontSize: 12, color: "#146aff" }}>
+                Données Brévane ({reel.matricule}) : voir dans le graphe
+              </a>
+            )}
             <button type="button" aria-label="Semaine précédente" onClick={() => setSemaine(ajouterJours(debut, -7))} style={BOUTON_NAV}>
               ←
             </button>

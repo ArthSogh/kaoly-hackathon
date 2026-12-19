@@ -6,8 +6,8 @@ import "./theme.css";
 const geist = Geist({ subsets: ["latin"] });
 
 export const metadata = {
-  title: "Kaoly Hackathon",
-  description: "Projet du Kaoly Hackathon, Paris, 19 décembre 2026",
+  title: "Brévane 2.0 : rien ne se perd entre l'appel et la facture",
+  description: "L'appel du client et le compte rendu vocal du technicien deviennent des actions : rendez-vous, pièce, revisite, facture. Kaoly Hackathon 2026.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

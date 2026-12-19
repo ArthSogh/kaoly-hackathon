@@ -119,7 +119,8 @@ export default function KnowledgeMapPage() {
     if (!canvas.current) return;
     const e = new MapEngine(canvas.current, COLORS, (id) => select(id));
     engine.current = e;
-    openMap();
+    // /kg?id=E098 opens straight on one record (used by the back-office links).
+    openMap(new URLSearchParams(window.location.search).get("id") ?? undefined);
     return () => e.destroy();
   }, [openMap, select]);
 
