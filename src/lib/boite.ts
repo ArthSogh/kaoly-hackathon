@@ -40,6 +40,7 @@ export type PlanningTechnicien = {
   validee: boolean; // intervention faite et validée dans le planning
   annulee: boolean;
   origine: "terrain" | "planning"; // "planning" = créée depuis le calendrier (suppression possible)
+  pieces_prevues?: { ref: string; quantite: number }[]; // pièces nécessaires, saisies par le support (absent des anciennes interventions)
 };
 
 export function lireBoite(): Intervention[] {

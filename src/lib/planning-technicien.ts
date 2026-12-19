@@ -135,6 +135,7 @@ export type DonneesCreation = {
   duree_prevue_minutes: number | null;
   statut: Statut;
   notes: string;
+  pieces?: { ref: string; quantite: number }[]; // pièces nécessaires, saisies par le support
 };
 
 // Crée une intervention planifiée pour un technicien (ajoutée en fin de liste).
@@ -179,6 +180,7 @@ export function creerIntervention(items: Intervention[], d: DonneesCreation): Re
       validee: false,
       annulee: false,
       origine: "planning",
+      pieces_prevues: d.pieces ?? [],
     },
   };
   return { ok: true, items: [...items, nouvelle] };
