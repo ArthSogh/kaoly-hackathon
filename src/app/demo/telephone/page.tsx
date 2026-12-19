@@ -86,16 +86,16 @@ export default function Telephone() {
   }
 
   return (
-    <main style={{ maxWidth: 480, margin: "0 auto", padding: 16, fontFamily: "system-ui, sans-serif", color: "#13293d" }}>
+    <main style={{ maxWidth: 480, margin: "0 auto", padding: 16, color: "#1e2939" }}>
       <h1 style={{ fontSize: 22, marginBottom: 4 }}>Bonjour Cédric</h1>
-      <p style={{ color: "#5b7085", fontSize: 13, marginTop: 0 }}>Données fictives. Dictez ce qui s&apos;est passé, l&apos;agent s&apos;occupe du reste.</p>
+      <p style={{ color: "#6b7280", fontSize: 13, marginTop: 0 }}>Données fictives. Dictez ce qui s&apos;est passé, l&apos;agent s&apos;occupe du reste.</p>
 
       {!question && (
         <>
           <button
             type="button"
             onClick={enregistrement ? arreter : demarrer}
-            style={{ ...BOUTON, background: enregistrement ? "#b91c1c" : "#2a7fba", color: "#fff", marginBottom: 10 }}
+            style={{ ...BOUTON, background: enregistrement ? "#e40014" : "#146aff", color: "#fff", marginBottom: 10 }}
           >
             {enregistrement ? "Arrêter l'enregistrement" : "Dicter le compte rendu"}
           </button>
@@ -104,13 +104,13 @@ export default function Telephone() {
             onChange={(e) => setTexte(e.target.value)}
             rows={5}
             placeholder="Ou écrivez le compte rendu ici"
-            style={{ width: "100%", padding: 10, borderRadius: 10, border: "1px solid #d6e3ec", boxSizing: "border-box", fontSize: 15 }}
+            style={{ width: "100%", padding: 10, borderRadius: 10, border: "1px solid #e5e8ed", boxSizing: "border-box", fontSize: 15 }}
           />
           <button
             type="button"
             disabled={enCours || texte.trim() === ""}
             onClick={() => envoyer({ texte })}
-            style={{ ...BOUTON, background: "#2f855a", color: "#fff", marginTop: 10, opacity: enCours || texte.trim() === "" ? 0.5 : 1 }}
+            style={{ ...BOUTON, background: "#1e2939", color: "#fff", marginTop: 10, opacity: enCours || texte.trim() === "" ? 0.5 : 1 }}
           >
             {enCours ? "L'agent travaille…" : "Envoyer le compte rendu"}
           </button>
@@ -127,7 +127,7 @@ export default function Telephone() {
               type="button"
               disabled={enCours}
               onClick={() => envoyer({ reponse: c.ref })}
-              style={{ ...BOUTON, background: "#fff", color: "#13293d", border: "1px solid #d6e3ec", marginBottom: 8 }}
+              style={{ ...BOUTON, background: "#fff", color: "#1e2939", border: "1px solid #e5e8ed", marginBottom: 8 }}
             >
               {c.libelle} ({c.ref})
             </button>
@@ -143,7 +143,7 @@ export default function Telephone() {
               <li key={c}>{c}</li>
             ))}
           </ul>
-          <p style={{ fontSize: 12, color: "#5b7085", marginBottom: 0 }}>Regardez l&apos;agenda sur le PC.</p>
+          <p style={{ fontSize: 12, color: "#6b7280", marginBottom: 0 }}>Regardez l&apos;agenda sur le PC.</p>
         </section>
       )}
 

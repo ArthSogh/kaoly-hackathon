@@ -15,8 +15,8 @@ const HEURE_FIN = 20;
 const PAS = 36; // hauteur d'une heure, en pixels : fixe, quel que soit l'agenda (agenda réduit de 30 %)
 const HAUTEUR_GRILLE = (HEURE_FIN - HEURE_DEBUT) * PAS;
 const HAUTEUR_GESTION = 720;
-const CARTE = { border: "1px solid #d6e3ec", borderRadius: 14, background: "#fff", padding: 14 };
-const BOUTON_NAV = { padding: "4px 12px", borderRadius: 999, border: "1px solid #d6e3ec", background: "#fff", cursor: "pointer", fontSize: 14 };
+const CARTE = { border: "1px solid #e5e8ed", borderRadius: 14, background: "#fff", padding: 14 };
+const BOUTON_NAV = { padding: "4px 12px", borderRadius: 999, border: "1px solid #e5e8ed", background: "#fff", cursor: "pointer", fontSize: 14 };
 
 // Agendas statiques : [index du jour (0 = lundi), heure, titre, durée en minutes, compte rendu].
 const FICTIFS: { nom: string; blocs: [number, string, string, number, string][] }[] = [
@@ -111,7 +111,7 @@ function bloc(key: string, creneau: string, duree: number, titre: string, sous: 
         height: hauteur,
         overflow: "hidden",
         boxSizing: "border-box",
-        border: "1px solid #d6e3ec",
+        border: "1px solid #e5e8ed",
         borderLeft: `3px solid ${couleur}`,
         borderRadius: 6,
         padding: "2px 4px",
@@ -125,7 +125,7 @@ function bloc(key: string, creneau: string, duree: number, titre: string, sous: 
       <div style={{ fontWeight: 600 }}>
         {creneau} {titre}
       </div>
-      {sous && <div style={{ color: "#5b7085" }}>{sous}</div>}
+      {sous && <div style={{ color: "#6b7280" }}>{sous}</div>}
     </div>
   );
 }
@@ -137,21 +137,21 @@ function Grille({ jours, contenu }: { jours: string[]; contenu: (index: number, 
     <div style={{ display: "grid", gridTemplateColumns: `40px repeat(7, minmax(0, 1fr))`, gap: 0 }}>
       <div />
       {jours.map((jour) => (
-        <div key={jour} style={{ fontWeight: 600, fontSize: 12, textAlign: "center", padding: "4px 0", borderBottom: "1px solid #d6e3ec" }}>
+        <div key={jour} style={{ fontWeight: 600, fontSize: 12, textAlign: "center", padding: "4px 0", borderBottom: "1px solid #e5e8ed" }}>
           {JOUR_COURT(jour)}
         </div>
       ))}
       <div style={{ position: "relative", height: HAUTEUR_GRILLE }}>
         {heures.map((h) => (
-          <div key={h} style={{ position: "absolute", top: (h - HEURE_DEBUT) * PAS - 6, right: 4, fontSize: 10, color: "#5b7085" }}>
+          <div key={h} style={{ position: "absolute", top: (h - HEURE_DEBUT) * PAS - 6, right: 4, fontSize: 10, color: "#6b7280" }}>
             {String(h).padStart(2, "0")}:00
           </div>
         ))}
       </div>
       {jours.map((jour, index) => (
-        <div key={jour} style={{ position: "relative", height: HAUTEUR_GRILLE, borderLeft: "1px solid #e6eef4" }}>
+        <div key={jour} style={{ position: "relative", height: HAUTEUR_GRILLE, borderLeft: "1px solid #f0f2f5" }}>
           {heures.map((h) => (
-            <div key={h} style={{ position: "absolute", top: (h - HEURE_DEBUT) * PAS, left: 0, right: 0, borderTop: "1px solid #eef3f7" }} />
+            <div key={h} style={{ position: "absolute", top: (h - HEURE_DEBUT) * PAS, left: 0, right: 0, borderTop: "1px solid #f0f2f5" }} />
           ))}
           {contenu(index, jour)}
         </div>
@@ -250,14 +250,14 @@ export default function BackOffice() {
             i.duree_minutes,
             i.titre,
             fait ? "Terminée, à valider" : `${faites}/${i.taches.length} tâches`,
-            fait ? "#2f855a" : i.urgent ? "#b91c1c" : "#2a7fba",
+            fait ? "#2f855a" : i.urgent ? "#e40014" : "#146aff",
             fait ? "#e3f4ea" : "#fff",
           nouveaux.has(i.id),
         );
       });
     const fixes = (fictif?.blocs ?? [])
       .filter(([idx]) => idx === index)
-      .map(([, heure, titre, duree]) => bloc(`${agenda}-${heure}-${titre}`, heure, duree, titre, "", "#2a7fba", "#fff", false));
+      .map(([, heure, titre, duree]) => bloc(`${agenda}-${heure}-${titre}`, heure, duree, titre, "", "#146aff", "#fff", false));
     return [...fixes, ...reels];
   }
 
@@ -270,10 +270,10 @@ export default function BackOffice() {
     .sort((a, b) => (a.jour + a.heure < b.jour + b.heure ? -1 : 1));
 
   return (
-    <main style={{ padding: 16, maxWidth: 1500, margin: "0 auto", color: "#13293d" }}>
+    <main style={{ padding: 16, maxWidth: 1500, margin: "0 auto", color: "#1e2939" }}>
       <header style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
         <h1 style={{ fontSize: 22, margin: "0 8px 0 0" }}>Back-office : agenda et agent</h1>
-        <button type="button" onClick={reinitialiser} style={{ marginLeft: "auto", padding: "6px 12px", borderRadius: 999, border: "1px solid #d6e3ec", background: "#fff", cursor: "pointer" }}>
+        <button type="button" onClick={reinitialiser} style={{ marginLeft: "auto", padding: "6px 12px", borderRadius: 999, border: "1px solid #e5e8ed", background: "#fff", cursor: "pointer" }}>
           Réinitialiser la démo
         </button>
       </header>
@@ -287,7 +287,7 @@ export default function BackOffice() {
               type="button"
               aria-pressed={actif}
               onClick={() => setAgenda(n)}
-              style={{ padding: "6px 12px", borderRadius: 999, cursor: "pointer", border: `1px solid ${actif ? "#2a7fba" : "#d6e3ec"}`, background: actif ? "#2a7fba" : "#fff", color: actif ? "#fff" : "#13293d", fontWeight: actif ? 600 : 400 }}
+              style={{ padding: "6px 12px", borderRadius: 999, cursor: "pointer", border: `1px solid ${actif ? "#146aff" : "#e5e8ed"}`, background: actif ? "#146aff" : "#fff", color: actif ? "#fff" : "#1e2939", fontWeight: actif ? 600 : 400 }}
             >
               {n}
             </button>
@@ -316,13 +316,13 @@ export default function BackOffice() {
 
         <section style={{ ...CARTE, flex: "0 0 300px", height: HAUTEUR_GRILLE + 60, overflowY: "auto" }}>
           <h2 style={{ fontSize: 16, marginTop: 0 }}>Comptes rendus</h2>
-          {crs.length === 0 && <p style={{ color: "#5b7085", fontSize: 13 }}>Aucun compte rendu cette semaine.</p>}
+          {crs.length === 0 && <p style={{ color: "#6b7280", fontSize: 13 }}>Aucun compte rendu cette semaine.</p>}
           {crs.map((c) => (
-            <div key={c.id + c.texte} style={{ borderTop: "1px solid #eef3f7", padding: "8px 0", fontSize: 12 }}>
+            <div key={c.id + c.texte} style={{ borderTop: "1px solid #f0f2f5", padding: "8px 0", fontSize: 12 }}>
               <div style={{ fontWeight: 600 }}>
                 {JOUR_COURT(c.jour)} {c.heure} | {c.titre}
               </div>
-              <div style={{ color: "#5b7085", fontSize: 11 }}>{c.auteur}</div>
+              <div style={{ color: "#6b7280", fontSize: 11 }}>{c.auteur}</div>
               <div style={{ marginTop: 3, lineHeight: 1.4 }}>{c.texte}</div>
             </div>
           ))}

@@ -22,8 +22,8 @@ export default function Gestion() {
   useEffect(() => {
     const charger = () => setItems(lireBoite());
     charger();
-    setHauteur(window.innerHeight - 16);
-    const surRedimension = () => setHauteur(window.innerHeight - 16);
+    setHauteur(window.innerHeight - 80);
+    const surRedimension = () => setHauteur(window.innerHeight - 80);
     const surStockage = (e: StorageEvent) => {
       if (e.key === CLE_BOITE) charger();
     };
