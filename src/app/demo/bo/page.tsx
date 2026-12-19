@@ -97,13 +97,26 @@ const lundiDe = (jour: string) => {
 };
 
 // Un bloc positionné selon son heure de début et sa durée, comme dans un agenda.
-function bloc(key: string, creneau: string, duree: number, titre: string, sous: string, couleur: string, fond: string, nouveau: boolean) {
+type Selection = { choisi: boolean; survoler: (dessus: boolean) => void; cliquer: () => void };
+
+function bloc(key: string, creneau: string, duree: number, titre: string, sous: string, couleur: string, fond: string, nouveau: boolean, sel: Selection) {
   const haut = Math.max(0, minutesDepuisDebut(creneau)) * (PAS / 60);
   const hauteur = Math.max(duree, 30) * (PAS / 60) - 3;
   return (
     <div
       key={key}
       title={`${creneau} | ${titre}`}
+      role="button"
+      tabIndex={0}
+      aria-pressed={sel.choisi}
+      onMouseEnter={() => sel.survoler(true)}
+      onMouseLeave={() => sel.survoler(false)}
+      onFocus={() => sel.survoler(true)}
+      onBlur={() => sel.survoler(false)}
+      onClick={sel.cliquer}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") sel.cliquer();
+      }}
       style={{
         position: "absolute",
         left: 2,
@@ -120,6 +133,8 @@ function bloc(key: string, creneau: string, duree: number, titre: string, sous: 
         lineHeight: 1.25,
         background: nouveau ? "#fdf3dc" : fond,
         transition: "background 0.6s",
+        cursor: "pointer",
+        outline: sel.choisi ? "2px solid #146aff" : "none",
       }}
     >
       {nouveau && <div style={{ fontSize: 9, fontWeight: 700, color: "#b7791f" }}>NOUVEAU</div>}
@@ -162,7 +177,7 @@ function Grille({ jours, contenu }: { jours: string[]; contenu: (index: number, 
 }
 
 // Un compte rendu affiché à droite de l'agenda.
-type CR = { id: string; jour: string; heure: string; titre: string; auteur: string; texte: string };
+type CR = { id: string; cle: string; jour: string; heure: string; titre: string; auteur: string; texte: string };
 
 export default function BackOffice() {
   const [etat, setEtat] = useState<Etat | null>(null);
@@ -171,6 +186,8 @@ export default function BackOffice() {
   const [agenda, setAgenda] = useState<string>(CEDRIC);
   const [nouveaux, setNouveaux] = useState<Set<string>>(new Set());
   const [message, setMessage] = useState("");
+  const [survole, setSurvole] = useState<string | null>(null); // intervention sous la souris
+  const [clique, setClique] = useState<string | null>(null); // dernière intervention cliquée
   const connus = useRef<Set<string> | null>(null);
 
   useEffect(() => {
@@ -237,6 +254,11 @@ export default function BackOffice() {
   const fictif = FICTIFS.find((f) => f.nom === agenda);
 
   const suivies = etat.interventions.filter((i) => i.technicien === agenda);
+  const selection = (cle: string): Selection => ({
+    choisi: clique === cle,
+    survoler: (dessus) => setSurvole(dessus ? cle : null),
+    cliquer: () => setClique(cle),
+  });
 
   function contenuJour(index: number, jour: string) {
     // Rendez-vous suivis par l'agent (tâches, clôture) : affichés dans l'agenda de leur technicien.
@@ -254,21 +276,24 @@ export default function BackOffice() {
             fait ? "#2f855a" : i.urgent ? "#e40014" : "#146aff",
             fait ? "#e3f4ea" : "#fff",
           nouveaux.has(i.id),
+          selection(i.id),
         );
       });
     const fixes = (fictif?.blocs ?? [])
       .filter(([idx]) => idx === index)
-      .map(([, heure, titre, duree]) => bloc(`${agenda}-${heure}-${titre}`, heure, duree, titre, "", "#146aff", "#fff", false));
+      .map(([, heure, titre, duree]) => bloc(`${agenda}-${heure}-${titre}`, heure, duree, titre, "", "#146aff", "#fff", false, selection(`${agenda}-${index}-${heure}`)));
     return [...fixes, ...reels];
   }
 
   // Comptes rendus de la semaine affichée, pour les rendez-vous de l'agenda choisi.
   const crs: CR[] = [
-    ...(fictif?.blocs ?? []).map(([idx, heure, titre]) => ({ id: `${agenda}-${idx}-${heure}`, jour: jours[idx], heure, titre, auteur: agenda, texte: compteRendu(`${agenda}|${idx}|${heure}`) })),
-    ...suivies.flatMap((i) => i.compte_rendu.map((texte, k) => ({ id: `${i.id}-${k}`, jour: i.jour, heure: i.creneau, titre: i.titre, auteur: i.technicien, texte }))),
+    ...(fictif?.blocs ?? []).map(([idx, heure, titre]) => ({ id: `${agenda}-${idx}-${heure}`, cle: `${agenda}-${idx}-${heure}`, jour: jours[idx], heure, titre, auteur: agenda, texte: compteRendu(`${agenda}|${idx}|${heure}`) })),
+    ...suivies.flatMap((i) => i.compte_rendu.map((texte, k) => ({ id: `${i.id}-${k}`, cle: i.id, jour: i.jour, heure: i.creneau, titre: i.titre, auteur: i.technicien, texte }))),
   ]
     .filter((c) => c.jour >= debut && c.jour <= fin)
     .sort((a, b) => (a.jour + a.heure < b.jour + b.heure ? -1 : 1));
+  // Le survol l'emporte ; sinon la dernière intervention cliquée.
+  const affiches = crs.filter((c) => c.cle === (survole ?? clique));
 
   return (
     <main style={{ padding: 16, maxWidth: 1500, margin: "0 auto", color: "#1e2939" }}>
@@ -316,9 +341,13 @@ export default function BackOffice() {
         </section>
 
         <section style={{ ...CARTE, flex: "0 0 38%", height: HAUTEUR_GRILLE + 60, overflowY: "auto" }}>
-          <h2 style={{ fontSize: 16, marginTop: 0 }}>Comptes rendus</h2>
-          {crs.length === 0 && <p style={{ color: "#6b7280", fontSize: 13 }}>Aucun compte rendu cette semaine.</p>}
-          {crs.map((c) => (
+          <h2 style={{ fontSize: 16, marginTop: 0 }}>Compte rendu</h2>
+          {affiches.length === 0 && (
+            <p style={{ color: "#6b7280", fontSize: 13 }}>
+              {survole ? "Pas encore de compte rendu pour cette intervention." : "Survolez ou cliquez une intervention pour lire son compte rendu."}
+            </p>
+          )}
+          {affiches.map((c) => (
             <div key={c.id + c.texte} style={{ borderTop: "1px solid #f0f2f5", padding: "8px 0", fontSize: 12 }}>
               <div style={{ fontWeight: 600 }}>
                 {JOUR_COURT(c.jour)} {c.heure} | {c.titre}
