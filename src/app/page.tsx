@@ -9,8 +9,8 @@ const ETAPES = [
     n: "1",
     titre: "Le client appelle",
     texte: "L'appel est transcrit. Le rendez-vous, le technicien et la pièce attendue sont proposés au support, qui valide.",
-    href: "/support",
-    lien: "Voir la prise d'appel",
+    href: "/demo/bo",
+    lien: "Ouvrir le back-office",
   },
   {
     n: "2",
@@ -37,13 +37,9 @@ const CHIFFRES = [
 ];
 
 const ECRANS: Ecran[] = [
-  { titre: "Compte rendu technicien", icone: "🛠️", description: "Dicter l'intervention, vérifier les champs, envoyer le compte rendu.", href: "/terrain", qui: "Technicien" },
-  { titre: "Saisie des interventions", icone: "📞", description: "Recevoir l'appel, créer l'intervention, fixer l'heure et les pièces nécessaires.", href: "/support", qui: "Support" },
-  { titre: "Planning des techniciens", icone: "📅", description: "Calendrier semaine par technicien, revisites et interventions à repasser.", href: "/technicien", qui: "Planning" },
-  { titre: "Carte des techniciens", icone: "🗺️", description: "Position estimée de chaque technicien, retards et trajets entre les sites.", href: "/tournee", qui: "Dispatch" },
-  { titre: "Facturation", icone: "🧾", description: "Factures et mails pré-saisis, modifiables à la main, à valider puis envoyer.", href: "/gestion", qui: "Gestion" },
-  { titre: "Gestion des stocks", icone: "📦", description: "Objectif par pièce, évolution sur 7 jours, demande fournisseur et réception.", href: "/stock", qui: "Magasin" },
-  { titre: "Graphe de l'entreprise", icone: "🕸️", description: "Toute l'entreprise reliée, Paris et Lyon. Posez une question en français.", href: "/kg", qui: "Mémoire" },
+  { titre: "Le back-office", icone: "🖥️", description: "L'agenda, les comptes rendus et les factures se mettent à jour en direct.", href: "/demo/bo", qui: "Sur un PC" },
+  { titre: "Le téléphone du technicien", icone: "📱", description: "Dictez un compte rendu en français et regardez le back-office réagir.", href: "/demo/telephone", qui: "Sur un téléphone" },
+  { titre: "Le graphe de l'entreprise", icone: "🕸️", description: "Toute l'entreprise reliée, Paris et Lyon. Posez une question en français.", href: "/kg", qui: "La mémoire" },
 ];
 
 export default function Accueil() {
@@ -102,7 +98,7 @@ export default function Accueil() {
 
       <section className="scene" aria-labelledby="ecrans">
         <h2 id="ecrans" style={{ color: "#fff", margin: "0 0 20px", fontSize: 28 }}>
-          Un écran par métier
+          Essayez la démo
         </h2>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(280px, 100%), 1fr))", gap: 16 }}>
           {ECRANS.map((e) => (

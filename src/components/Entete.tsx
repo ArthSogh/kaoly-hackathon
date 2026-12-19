@@ -4,15 +4,8 @@
 import { usePathname } from "next/navigation";
 import Logo from "@/components/Logo";
 
-const LIENS = [
-  { href: "/terrain", nom: "Compte rendu" },
-  { href: "/support", nom: "Support" },
-  { href: "/technicien", nom: "Planning" },
-  { href: "/tournee", nom: "Carte" },
-  { href: "/gestion", nom: "Facturation" },
-  { href: "/stock", nom: "Stocks" },
-  { href: "/kg", nom: "Graphe" },
-];
+// Le site mène à la démo : les écrans de travail (compte rendu, support, planning...) restent accessibles par leur adresse.
+const LIENS = [{ href: "/kg", nom: "Graphe de l'entreprise" }];
 
 export default function Entete() {
   const chemin = usePathname();
