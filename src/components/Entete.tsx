@@ -14,10 +14,13 @@ export default function Entete() {
   if (chemin.startsWith("/demo")) {
     return (
       <header className="entete entete-demo">
-        <span className="marque">
+        <a href="/" className="marque">
           <Logo taille={32} />
           Brévane <em>2.0</em>
-        </span>
+        </a>
+        <a href="/" style={{ fontSize: 14, color: "#4d5761" }}>
+          ← Accueil
+        </a>
       </header>
     );
   }

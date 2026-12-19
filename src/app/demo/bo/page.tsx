@@ -4,12 +4,12 @@
 // intervention à droite. Un sélecteur choisit l'agenda : par défaut celui de Cédric (connecté au téléphone).
 // En bas : la gestion des factures, la même interface que /gestion. Données fictives.
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import GestionFactures, { type ActionFacture } from "@/components/GestionFactures";
+import GestionFactures, { brouillonDe, type ActionFacture } from "@/components/GestionFactures";
 import { compteRendu } from "@/demo-data/comptes-rendus";
 import { AGENDA_CEDRIC } from "@/demo-data/agenda-cedric";
 import { ajouterJours, jourLocal } from "@/lib/agenda";
-import { envolerFiche } from "@/lib/vol";
-import type { Brouillon } from "@/lib/facture-edition";
+import { envolerFacture, envolerFiche } from "@/lib/vol";
+import { totaux, type Brouillon } from "@/lib/facture-edition";
 import type { Etat, Intervention } from "@/lib/demo-agent";
 
 const CEDRIC = "Cédric";
@@ -18,7 +18,8 @@ const HEURE_FIN = 18;
 const PAS = 36; // hauteur d'une heure, en pixels : fixe, quel que soit l'agenda (agenda réduit de 30 %)
 const HAUTEUR_GRILLE = (HEURE_FIN - HEURE_DEBUT) * PAS;
 const HAUTEUR_GESTION = 720;
-const CARTE = { border: "1px solid #e5e8ed", borderRadius: 14, background: "#fff", padding: 14 };
+const CARTE = { border: "1px solid #e5e8ed", borderRadius: 16, background: "#fff", padding: 16, boxShadow: "0 20px 40px -30px rgba(22,58,131,0.45)" };
+const EUR = (n: number) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
 const BOUTON_NAV = { padding: "4px 12px", borderRadius: 999, border: "1px solid #e5e8ed", background: "#fff", cursor: "pointer", fontSize: 14 };
 
 // Agendas statiques : [index du jour (0 = lundi), heure, titre, durée en minutes].
@@ -272,6 +273,8 @@ export default function BackOffice() {
       .catch(() => {});
   }, []);
   const connus = useRef<Set<string> | null>(null);
+  const [factureEnAvant, setFactureEnAvant] = useState<string | null>(null); // facture que l'agent vient de préparer
+  const facturesConnues = useRef<Set<string> | null>(null);
 
   // À chaque compte rendu reçu, une fiche glisse vers l'agenda ; la nouvelle intervention suit la sienne.
   const vu = useRef<number | null>(null);
@@ -279,6 +282,9 @@ export default function BackOffice() {
   const panneau = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!etat) return;
+    // Factures apparues depuis le dernier état : elles auront leur propre animation, après celle du compte rendu.
+    const nouvellesFactures = facturesConnues.current ? etat.boite.filter((b) => !facturesConnues.current!.has(b.id)) : [];
+    facturesConnues.current = new Set(etat.boite.map((b) => b.id));
     const n = etat.recu?.n ?? 0;
     const premier = vu.current === null;
     if (n === vu.current) return;
@@ -317,6 +323,21 @@ export default function BackOffice() {
           });
           setClique(nouvelle.id);
         }
+      })
+      .then(async () => {
+        const facture = nouvellesFactures[0];
+        const zone = document.querySelector<HTMLElement>("[data-factures]");
+        if (!facture || !zone || !panneau.current) return;
+        const b = brouillonDe(facture);
+        await envolerFacture({
+          depart: panneau.current,
+          zone,
+          ligne: () => document.querySelector<HTMLElement>(`[data-facture="${facture.id}"]`),
+          apercu: () => document.querySelector<HTMLElement>("[data-apercu]"),
+          titre: facture.client.raison_sociale,
+          lignes: b ? [`Facture ${b.numero}`, ...b.lignes.slice(0, 3).map((l) => l.libelle), `Total TTC : ${EUR(totaux(b).ttc)}`] : ["Compte rendu reçu, facture à compléter"],
+          montrer: () => setFactureEnAvant(facture.id),
+        });
       })
       .catch(() => {});
   }, [etat]);
@@ -440,14 +461,42 @@ export default function BackOffice() {
 
   return (
     <main style={{ padding: 16, maxWidth: 1500, margin: "0 auto", color: "#1e2939" }}>
-      <header style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-        <h1 style={{ fontSize: 22, margin: "0 8px 0 0" }}>Back-office : agenda et agent</h1>
-        <button type="button" onClick={reinitialiser} style={{ marginLeft: "auto", padding: "6px 12px", borderRadius: 999, border: "1px solid #e5e8ed", background: "#fff", cursor: "pointer" }}>
-          Réinitialiser la démo
-        </button>
+      <header className="demo-tete">
+        <div>
+          <p className="surtitre">Démo en direct · back-office</p>
+          <h1>
+            Le terrain parle. <span>Le bureau suit.</span>
+          </h1>
+        </div>
+        <div className="droite">
+          <span className="puce-live">Relié au téléphone</span>
+          <a href="/demo/telephone" target="_blank" rel="noreferrer" className="bouton-clair">
+            Ouvrir le téléphone
+          </a>
+          <button type="button" onClick={reinitialiser} className="bouton-clair">
+            Réinitialiser
+          </button>
+        </div>
       </header>
 
-      <nav style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 14 }} aria-label="Agendas des techniciens">
+      <div className="kpis" aria-label="Activité de la démo">
+        {(
+          [
+            [etat.interventions.filter((i) => i.compte_rendu.length > 0).length, "comptes rendus reçus"],
+            [etat.interventions.filter((i) => i.id.startsWith("revisite-") && i.statut !== "terminee").length, "revisites planifiées par l'agent"],
+            [etat.boite.filter((b) => !b.envoi).length, "factures prêtes à valider"],
+            [etat.boite.filter((b) => b.envoi && b.cycle?.etat !== "payee").length, "factures en attente de paiement"],
+          ] as [number, string][]
+        ).map(([valeur, nom]) => (
+          // La clé change avec la valeur : le chiffre rejoue son animation quand il bouge.
+          <div key={`${nom}-${valeur}`} className="kpi bouge">
+            <strong>{valeur}</strong>
+            <span>{nom}</span>
+          </div>
+        ))}
+      </div>
+
+      <nav style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 18 }} aria-label="Agendas des techniciens">
         {NOMS.map((n) => {
           const actif = n === agenda;
           return (
@@ -540,7 +589,7 @@ export default function BackOffice() {
       {message && <p role="alert" style={{ color: "#2f855a", fontSize: 13, margin: "8px 0 0" }}>{message}</p>}
 
       <div style={{ marginTop: 22 }}>
-        <GestionFactures items={etat.boite} hauteurPx={HAUTEUR_GESTION} onAction={action} annulable={etat.annulable !== null} />
+        <GestionFactures items={etat.boite} hauteurPx={HAUTEUR_GESTION} onAction={action} annulable={etat.annulable !== null} miseEnAvant={factureEnAvant} />
       </div>
     </main>
   );

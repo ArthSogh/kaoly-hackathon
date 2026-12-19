@@ -59,11 +59,13 @@ export default function GestionFactures({
   hauteurPx,
   onAction,
   annulable = false,
+  miseEnAvant = null,
 }: {
   items: Intervention[];
   hauteurPx: number;
   onAction: (id: string, action: ActionFacture, brouillon?: Brouillon) => void;
   annulable?: boolean; // vrai juste après un nettoyage : le bouton « Annuler » est proposé
+  miseEnAvant?: string | null; // facture que l'agent vient de préparer : surlignée, avec son aperçu à droite
 }) {
   const [survolLigne, setSurvolLigne] = useState<string | null>(null);
   const [survolMail, setSurvolMail] = useState<string | null>(null);
@@ -189,7 +191,7 @@ export default function GestionFactures({
   // Ce qui s'affiche à droite : mail (survol du site) > facture de la ligne déroulée > facture survolée > rien.
   let droite: ReactElement | null = null;
   const itMail = items.find((i) => i.id === survolMail);
-  const itFacture = items.find((i) => i.id === (ouvert ?? survolLigne));
+  const itFacture = items.find((i) => i.id === (ouvert ?? survolLigne ?? miseEnAvant));
   if (itMail && brouillonDe(itMail)) {
     const b = brouillonDe(itMail)!;
     droite = (
@@ -215,10 +217,10 @@ export default function GestionFactures({
   }
 
   return (
-    <div style={{ display: "flex", height: hauteurPx, overflow: "hidden", margin: 0, border: "1px solid #e5e8ed", borderRadius: 14, background: "#fff" }}>
+    <div data-factures style={{ display: "flex", height: hauteurPx, overflow: "hidden", margin: 0, border: "1px solid #e5e8ed", borderRadius: 16, background: "#fff", boxShadow: "0 20px 40px -30px rgba(22,58,131,0.45)", scrollMarginTop: 80 }}>
       <section style={{ width: "56%", height: hauteurPx, overflowY: "auto", overflowX: "auto", padding: "16px 14px", boxSizing: "border-box" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <h1 style={{ fontSize: 20, fontWeight: 500, margin: 0, marginRight: "auto" }}>Gestion des factures</h1>
+          <h1 style={{ fontSize: 20, fontWeight: 600, margin: 0, marginRight: "auto" }}>Factures</h1>
           {annulable && (
             <button type="button" onClick={() => onAction("", "annuler")} style={{ padding: "4px 10px", background: "#146aff", color: "#fff", border: "none", borderRadius: 999, fontSize: 11, cursor: "pointer" }}>
               Annuler
@@ -269,73 +271,82 @@ export default function GestionFactures({
         {items.length === 0 ? (
           <p style={{ marginTop: 24, color: "#6b7280" }}>Aucun compte rendu reçu pour l&apos;instant. Envoyez-en un depuis l&apos;interface technicien.</p>
         ) : (
-          <table style={{ width: "100%", tableLayout: "fixed", borderCollapse: "collapse", fontSize: 12, marginTop: 12 }}>
+          <table style={{ width: "100%", tableLayout: "fixed", borderCollapse: "collapse", fontSize: 13, marginTop: 12 }}>
             <colgroup>
-              {["10%", "22%", "15%", "14%", "11%", "8%", "20%"].map((w, k) => (
+              {["31%", "23%", "20%", "10%", "16%"].map((w, k) => (
                 <col key={k} style={{ width: w }} />
               ))}
             </colgroup>
             <thead>
-              <tr style={{ textAlign: "left", borderBottom: "1px solid #e5e8ed" }}>
-                <th style={{ padding: 5 }}>Reçu le</th>
-                <th style={{ padding: 5 }}>Site</th>
-                <th style={{ padding: 5 }}>Statut</th>
-                <th style={{ padding: 5 }}>Facture</th>
-                <th style={{ padding: 5 }}>TTC</th>
-                <th style={{ padding: 5 }}>Sûreté</th>
-                <th style={{ padding: 5 }} />
+              <tr style={{ textAlign: "left", borderBottom: "1px solid #e5e8ed", fontSize: 11, color: "#6b7280", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                <th style={{ padding: "6px 8px", fontWeight: 600 }}>Site</th>
+                <th style={{ padding: "6px 8px", fontWeight: 600 }}>Statut</th>
+                <th style={{ padding: "6px 8px", fontWeight: 600 }}>Facture</th>
+                <th style={{ padding: "6px 8px", fontWeight: 600 }}>Sûreté</th>
+                <th style={{ padding: "6px 8px" }} />
               </tr>
             </thead>
             <tbody>
               {items.map((it) => {
                 const b = brouillonDe(it);
                 const estOuvert = ouvert === it.id;
+                const cellule = { padding: "8px", overflow: "hidden" as const };
+                const coupe = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" as const };
+                const petit = { ...coupe, fontSize: 11, color: "#6b7280", marginTop: 2 };
+                const bouton = (fond: string) => ({ width: "100%", padding: "5px 6px", background: fond, color: "#fff", border: "none", borderRadius: 999, fontSize: 11, fontWeight: 600, cursor: "pointer", ...coupe });
                 return (
                   <Fragment key={it.id}>
                     <tr
+                      data-facture={it.id}
+                      className="ligne-facture"
                       onMouseEnter={() => setSurvolLigne(it.id)}
                       onMouseLeave={() => setSurvolLigne(null)}
                       onClick={() => (estOuvert ? fermer() : ouvrir(it))}
-                      style={{ borderBottom: estOuvert ? "none" : "1px solid #e5e8ed", background: estOuvert ? "#eff5ff" : "transparent", cursor: "pointer", verticalAlign: "top" }}
+                      style={{ borderBottom: estOuvert ? "none" : "1px solid #eef1f5", background: estOuvert || miseEnAvant === it.id ? "#eff5ff" : undefined, cursor: "pointer", verticalAlign: "top" }}
                     >
-                      <td style={{ padding: 5 }}>{new Date(it.date).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</td>
-                      <td
-                        style={{ padding: 5, textDecoration: "underline dotted #9ca3af" }}
-                        onMouseEnter={(e) => {
-                          e.stopPropagation();
-                          setSurvolMail(it.id);
-                        }}
-                        onMouseLeave={() => setSurvolMail(null)}
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {it.client.raison_sociale}
+                      <td style={cellule}>
+                        <div
+                          title={it.client.raison_sociale}
+                          style={{ ...coupe, fontWeight: 600, textDecoration: "underline dotted #9ca3af" }}
+                          onMouseEnter={(e) => {
+                            e.stopPropagation();
+                            setSurvolMail(it.id);
+                          }}
+                          onMouseLeave={() => setSurvolMail(null)}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {it.client.raison_sociale}
+                        </div>
+                        <div style={petit}>Reçu le {new Date(it.date).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</div>
                       </td>
-                      <td style={{ padding: 5 }}>
+                      <td style={cellule}>
                         <Pastille it={it} />
-                        {it.cycle && <div style={{ fontSize: 11, color: "#6b7280", marginTop: 3 }}>{DATE(it.cycle.maj)}</div>}
+                        {it.cycle && <div style={petit}>{DATE(it.cycle.maj)}</div>}
                       </td>
-                      <td style={{ padding: 5 }}>{b ? b.numero : <span style={{ color: "#6b7280" }}>Pas de facture</span>}</td>
-                      <td style={{ padding: 5 }}>{b ? EUR(totaux(b).ttc) : "-"}</td>
-                      <td style={{ padding: 5, color: couleur(sureteDemo(it)), fontWeight: 600, whiteSpace: "nowrap" }}>
+                      <td style={cellule}>
+                        <div style={{ ...coupe, fontWeight: 600 }}>{b ? EUR(totaux(b).ttc) : "-"}</div>
+                        <div style={petit} title={b?.numero}>{b ? b.numero : "Pas de facture"}</div>
+                      </td>
+                      <td style={{ ...cellule, color: couleur(sureteDemo(it)), fontWeight: 600 }}>
                         {sureteDemo(it)} %
-                        <div style={{ width: "100%", height: 5, background: "#e5e8ed", borderRadius: 10, marginTop: 3 }}>
-                          <div style={{ width: `${sureteDemo(it)}%`, height: 5, background: couleur(sureteDemo(it)), borderRadius: 10 }} />
+                        <div style={{ width: "100%", height: 4, background: "#e5e8ed", borderRadius: 10, marginTop: 4 }}>
+                          <div style={{ width: `${sureteDemo(it)}%`, height: 4, background: couleur(sureteDemo(it)), borderRadius: 10 }} />
                         </div>
                       </td>
-                      <td style={{ padding: 5 }} onClick={(e) => e.stopPropagation()}>
-                        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4 }}>
+                      <td style={cellule} onClick={(e) => e.stopPropagation()}>
+                        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                           {b && !it.envoi && (
-                            <button type="button" onClick={() => envoyer(it, b)} style={{ padding: "4px 8px", background: "#2f855a", color: "#fff", border: "none", borderRadius: 10, fontSize: 11, whiteSpace: "nowrap" }}>
+                            <button type="button" onClick={() => envoyer(it, b)} style={bouton("#2f855a")}>
                               Envoyer
                             </button>
                           )}
                           {b && it.envoi && it.cycle?.etat !== "payee" && (
                             <>
-                              <button type="button" onClick={() => relancer(it)} style={{ padding: "4px 8px", background: "#b7791f", color: "#fff", border: "none", borderRadius: 10, fontSize: 11, whiteSpace: "nowrap" }}>
+                              <button type="button" onClick={() => relancer(it)} style={bouton("#b7791f")}>
                                 Relancer
                               </button>
-                              <button type="button" onClick={() => paiementRecu(it)} style={{ padding: "4px 8px", background: "#146aff", color: "#fff", border: "none", borderRadius: 10, fontSize: 11, whiteSpace: "nowrap" }}>
-                                Paiement reçu
+                              <button type="button" onClick={() => paiementRecu(it)} style={bouton("#146aff")}>
+                                Payée
                               </button>
                             </>
                           )}
@@ -344,7 +355,7 @@ export default function GestionFactures({
                     </tr>
                     {estOuvert && saisi && original && (
                       <tr style={{ borderBottom: "1px solid #e5e8ed" }}>
-                        <td colSpan={7} style={{ padding: "4px 6px 12px", background: "#f9fafb" }}>
+                        <td colSpan={5} style={{ padding: "4px 6px 12px", background: "#f9fafb" }}>
                           <Editeur
                             it={it}
                             saisi={saisi}
@@ -369,7 +380,7 @@ export default function GestionFactures({
         )}
       </section>
 
-      <section ref={panneauDroite} style={{ width: "44%", height: hauteurPx, overflow: "hidden", borderLeft: "1px solid #e5e8ed", background: "#f9fafb", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: 12, boxSizing: "border-box" }}>
+      <section ref={panneauDroite} data-apercu style={{ width: "44%", height: hauteurPx, overflow: "hidden", borderLeft: "1px solid #e5e8ed", background: "#f9fafb", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: 12, boxSizing: "border-box" }}>
         {droite}
       </section>
     </div>
@@ -490,9 +501,9 @@ function Pastille({ it }: { it: Intervention }) {
         ? { fond: "#eff5ff", texte: "#0f55d1", point: "#146aff" }
         : { fond: "#f0f2f5", texte: "#4d5761", point: "#9ca3af" };
   return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "2px 10px", borderRadius: 999, background: style.fond, color: style.texte, fontSize: 11, fontWeight: 600, whiteSpace: "nowrap" }}>
-      <span style={{ width: 6, height: 6, borderRadius: 999, background: style.point }} />
-      {libelle}
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, maxWidth: "100%", boxSizing: "border-box", padding: "2px 10px", borderRadius: 999, background: style.fond, color: style.texte, fontSize: 11, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden" }} title={libelle}>
+      <span style={{ flex: "none", width: 6, height: 6, borderRadius: 999, background: style.point }} />
+      <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{libelle}</span>
     </span>
   );
 }

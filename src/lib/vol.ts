@@ -91,3 +91,84 @@ export async function envolerFiche(p: {
   p.cible.animate([{ boxShadow: `0 0 0 0 ${p.couleur}` }, { boxShadow: "0 0 0 10px rgba(20,106,255,0)" }], { duration: 700, iterations: 3 });
   await attendre(600);
 }
+
+// Facture préparée par l'agent : une fiche part du compte rendu, l'écran descend jusqu'aux factures,
+// la fiche se pose sur la nouvelle ligne, puis la ligne et l'aperçu A4 sont surlignés.
+export async function envolerFacture(p: {
+  depart: Element;
+  zone: HTMLElement; // le bloc des factures
+  ligne: () => HTMLElement | null;
+  apercu: () => HTMLElement | null;
+  titre: string;
+  lignes: string[];
+  montrer: () => void; // affiche l'aperçu de la facture à droite
+}): Promise<void> {
+  const calme = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const couleur = "#146aff";
+  const zone = p.depart.getBoundingClientRect();
+  const fiche = document.createElement("div");
+  fiche.setAttribute("role", "status");
+  Object.assign(fiche.style, {
+    position: "fixed",
+    left: `${Math.max(16, Math.min(window.innerWidth - 340, zone.left + 12))}px`,
+    top: `${Math.max(84, Math.min(window.innerHeight - 220, zone.top + 44))}px`,
+    width: "310px",
+    boxSizing: "border-box",
+    zIndex: "80",
+    padding: "12px 14px",
+    background: "#fff",
+    color: "#1e2939",
+    border: `2px solid ${couleur}`,
+    borderRadius: "14px",
+    boxShadow: "0 24px 48px -16px rgba(20,106,255,0.55)",
+    fontSize: "12px",
+    lineHeight: "1.45",
+    transformOrigin: "top left",
+    pointerEvents: "none",
+  });
+  const ajouter = (texte: string, style: Partial<CSSStyleDeclaration>) => {
+    const ligne = document.createElement("div");
+    ligne.textContent = texte;
+    Object.assign(ligne.style, style);
+    fiche.appendChild(ligne);
+    return ligne;
+  };
+  ajouter("Facture préparée par l'agent", { color: couleur, fontWeight: "700", fontSize: "11px", textTransform: "uppercase" });
+  ajouter(p.titre, { fontWeight: "600", fontSize: "14px", margin: "2px 0 6px" });
+  const corps = p.lignes.slice(0, 5).map((texte) => ({ texte, ligne: ajouter(calme ? texte : "", { minHeight: "1.45em" }) }));
+  document.body.appendChild(fiche);
+  const eclairer = (el: HTMLElement | null) => {
+    if (!el) return;
+    el.classList.remove("eclat");
+    void el.offsetWidth; // relance l'animation si la classe était déjà posée
+    el.classList.add("eclat");
+    setTimeout(() => el.classList.remove("eclat"), 4200);
+  };
+  try {
+    await fiche.animate([{ opacity: 0, transform: "translateY(-14px) scale(0.92)" }, { opacity: 1, transform: "none" }], { duration: 380, easing: "cubic-bezier(.2,.9,.3,1.2)" }).finished;
+    if (!calme) await ecrire(corps);
+    await attendre(500);
+    p.zone.scrollIntoView({ behavior: calme ? "auto" : "smooth", block: "start" });
+    await attendre(calme ? 100 : 950);
+    p.montrer();
+    await attendre(250);
+    const cible = p.ligne();
+    if (cible && !calme) {
+      const de = fiche.getBoundingClientRect();
+      const vers = cible.getBoundingClientRect();
+      await fiche.animate(
+        [
+          { transform: "none", opacity: 1 },
+          { transform: `translate(${vers.left - de.left}px, ${vers.top - de.top}px) scale(${vers.width / de.width}, ${Math.max(0.2, vers.height / de.height)})`, opacity: 0.35 },
+        ],
+        { duration: 850, easing: "cubic-bezier(.6,0,.3,1)", fill: "forwards" },
+      ).finished;
+    }
+    eclairer(cible);
+  } finally {
+    fiche.remove();
+  }
+  await attendre(450);
+  eclairer(p.apercu());
+  await attendre(900);
+}
