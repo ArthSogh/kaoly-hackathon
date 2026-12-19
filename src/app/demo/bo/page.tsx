@@ -22,11 +22,24 @@ const BOUTON_NAV = { padding: "4px 12px", borderRadius: 999, border: "1px solid 
 // Agendas statiques : [index du jour (0 = lundi), heure, titre, durée en minutes].
 const FICTIFS: { nom: string; blocs: [number, string, string, number][] }[] = [
   {
+    nom: "Cédric",
+    blocs: [
+      [0, "11:30", "Dépannage chambre froide", 70],
+      [0, "15:00", "Préventive : boulangerie", 90],
+      [1, "09:00", "Préventive : supérette", 135],
+      [2, "10:00", "Machine à glaçons", 70],
+      [3, "08:30", "Contrôle étanchéité", 90],
+      [4, "13:30", "Dépannage : restaurant", 70],
+    ],
+  },
+  {
     nom: "Enzo",
     blocs: [
       [0, "09:00", "Panne : vitrine réfrigérée", 90],
       [0, "14:00", "Contrôle étanchéité", 45],
+      [1, "10:00", "Dépannage : traiteur", 90],
       [2, "08:30", "Préventive", 135],
+      [3, "13:30", "Préventive : brasserie", 70],
       [4, "10:00", "Devis", 50],
     ],
   },
@@ -34,31 +47,43 @@ const FICTIFS: { nom: string; blocs: [number, string, string, number][] }[] = [
     nom: "Nadia",
     blocs: [
       [0, "08:00", "Dépannage frigo", 70],
+      [0, "14:00", "Préventive : primeur", 90],
       [1, "11:00", "Revisite", 50],
+      [2, "09:00", "Panne groupe froid", 90],
       [3, "09:30", "Préventive", 135],
+      [4, "13:30", "Contrôle annuel", 45],
     ],
   },
   {
     nom: "Lucie",
     blocs: [
+      [0, "10:00", "Dépannage glacière", 70],
       [1, "08:30", "Entretien vitrine", 70],
       [2, "13:00", "Détartrage", 70],
+      [3, "14:00", "Préventive : cantine", 135],
       [4, "09:00", "Contrôle", 45],
+      [4, "14:00", "Fuite d'eau", 50],
     ],
   },
   {
     nom: "Théo",
     blocs: [
       [0, "10:00", "Installation", 120],
+      [1, "13:30", "Mise en service", 120],
+      [2, "09:00", "Préventive : fleuriste", 70],
       [2, "14:30", "Dépannage", 70],
       [3, "08:00", "Devis", 50],
+      [4, "10:30", "Dépannage four", 90],
     ],
   },
   {
     nom: "Léa",
     blocs: [
+      [0, "09:00", "Dépannage lave-vaisselle", 90],
       [1, "09:00", "Préventive", 135],
       [1, "15:00", "Dépannage", 70],
+      [2, "14:00", "Contrôle étanchéité", 45],
+      [3, "10:00", "Préventive : hôtel", 135],
       [4, "11:00", "Revisite", 50],
     ],
   },
@@ -66,20 +91,26 @@ const FICTIFS: { nom: string; blocs: [number, string, string, number][] }[] = [
     nom: "Hugo",
     blocs: [
       [0, "13:00", "Panne compresseur", 70],
+      [1, "08:30", "Dépannage cave à vin", 90],
       [2, "09:00", "Contrôle étanchéité", 45],
+      [3, "09:00", "Préventive : poissonnerie", 135],
       [3, "15:00", "Préventive", 135],
+      [4, "14:30", "Devis remplacement", 50],
     ],
   },
   {
     nom: "Manon",
     blocs: [
+      [0, "13:30", "Dépannage armoire", 70],
       [1, "10:30", "Devis", 50],
+      [2, "10:00", "Préventive : épicerie", 90],
       [3, "09:00", "Dépannage", 70],
+      [4, "08:30", "Contrôle après panne", 45],
       [4, "14:00", "Entretien vitrine", 70],
     ],
   },
 ];
-const NOMS = [CEDRIC, ...FICTIFS.map((f) => f.nom)];
+const NOMS = FICTIFS.map((f) => f.nom);
 
 const JOUR_COURT = (jour: string) => {
   const [a, m, j] = jour.split("-").map(Number);
