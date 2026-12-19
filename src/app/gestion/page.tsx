@@ -76,7 +76,7 @@ export default function Gestion() {
       {items.length === 0 ? (
         <p style={{ marginTop: 24, color: "#555" }}>Aucun compte rendu reçu pour l&apos;instant. Envoyez-en un depuis l&apos;interface technicien.</p>
       ) : (
-        <div style={{ display: "flex", gap: 20, alignItems: "flex-start", marginTop: 16 }}>
+        <div style={{ display: "flex", gap: 14, alignItems: "flex-start", marginTop: 16 }}>
           <table style={{ flex: 1, minWidth: 0, borderCollapse: "collapse", fontSize: 13 }}>
             <thead>
               <tr style={{ textAlign: "left", borderBottom: "1px solid #ccc" }}>
@@ -146,7 +146,7 @@ export default function Gestion() {
           {actif && (
             <aside
               style={{
-                width: 400,
+                width: 340,
                 flexShrink: 0,
                 position: "sticky",
                 top: 16,
