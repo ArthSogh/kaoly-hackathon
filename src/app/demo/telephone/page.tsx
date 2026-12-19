@@ -2,12 +2,12 @@
 
 // Téléphone du technicien (démo) : on dicte ou on écrit le compte rendu, l'agent agit, et pose ses questions.
 import { useRef, useState } from "react";
-import { TECHNICIENS, type Question, type Resultat } from "@/lib/demo-agent";
+import type { Question, Resultat } from "@/lib/demo-agent";
 
 const BOUTON = { padding: "12px 16px", borderRadius: 14, border: "none", fontSize: 16, cursor: "pointer", width: "100%" };
 
 export default function Telephone() {
-  const [technicien, setTechnicien] = useState<string>("Enzo");
+
   const [texte, setTexte] = useState("");
   const [enCours, setEnCours] = useState(false);
   const [enregistrement, setEnregistrement] = useState(false);
@@ -73,19 +73,8 @@ export default function Telephone() {
 
   return (
     <main style={{ maxWidth: 480, margin: "0 auto", padding: 16, fontFamily: "system-ui, sans-serif", color: "#13293d" }}>
-      <h1 style={{ fontSize: 20, marginBottom: 4 }}>Compte rendu</h1>
+      <h1 style={{ fontSize: 22, marginBottom: 4 }}>Bonjour Cédric</h1>
       <p style={{ color: "#5b7085", fontSize: 13, marginTop: 0 }}>Données fictives. Dictez ce qui s&apos;est passé, l&apos;agent s&apos;occupe du reste.</p>
-
-      <label style={{ display: "block", fontSize: 14, marginBottom: 12 }}>
-        Technicien
-        <select value={technicien} onChange={(e) => setTechnicien(e.target.value)} style={{ display: "block", width: "100%", padding: 10, marginTop: 4, borderRadius: 10, border: "1px solid #d6e3ec" }}>
-          {TECHNICIENS.map((t) => (
-            <option key={t} value={t}>
-              {t}
-            </option>
-          ))}
-        </select>
-      </label>
 
       {!question && (
         <>
@@ -106,7 +95,7 @@ export default function Telephone() {
           <button
             type="button"
             disabled={enCours || texte.trim() === ""}
-            onClick={() => envoyer({ texte, technicien })}
+            onClick={() => envoyer({ texte })}
             style={{ ...BOUTON, background: "#2f855a", color: "#fff", marginTop: 10, opacity: enCours || texte.trim() === "" ? 0.5 : 1 }}
           >
             {enCours ? "L'agent travaille…" : "Envoyer le compte rendu"}
