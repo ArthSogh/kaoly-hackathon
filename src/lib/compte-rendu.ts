@@ -10,6 +10,7 @@ export type Compte = {
   pieces: { ref: string; quantite: number }[]; // pièces consommées
   pieces_manquantes: string[]; // pièces à commander, dictées sans référence
   revisite_jours: number | null; // « il faut revenir dans N jours » : null si non dit (défaut J+2)
+  heure_fin: string | null; // heure de fin effective "HH:MM" dictée par le technicien
   notes: string;
 };
 
@@ -21,6 +22,7 @@ export const COMPTE_VIDE: Compte = {
   pieces: [],
   pieces_manquantes: [],
   revisite_jours: null,
+  heure_fin: null,
   notes: "",
 };
 
@@ -64,6 +66,7 @@ export function fusionner(actuel: Compte, nouveau: Compte): Compte {
     pieces,
     pieces_manquantes: [...new Set([...actuel.pieces_manquantes, ...nouveau.pieces_manquantes])],
     revisite_jours: nouveau.revisite_jours ?? actuel.revisite_jours,
+    heure_fin: nouveau.heure_fin ?? actuel.heure_fin,
     notes: [actuel.notes, nouveau.notes].filter(Boolean).join(" "),
   };
 }

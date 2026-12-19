@@ -27,7 +27,7 @@ const ECRANS: Ecran[] = [
   {
     titre: "Planning des techniciens",
     icone: "📅",
-    description: "Voir le calendrier semaine d'un technicien. Lecture seule.",
+    description: "Calendrier semaine par technicien, revisites et interventions à repasser.",
     href: "/technicien",
     qui: "Planning",
   },
@@ -39,18 +39,18 @@ const ECRANS: Ecran[] = [
     qui: "Carte",
   },
   {
-    titre: "Agenda et revisites",
-    icone: "🔁",
-    description: "Interventions validées, annulées ou à repasser, revisites à J+2 déplaçables.",
-    href: "/agenda",
-    qui: "Agenda",
-  },
-  {
     titre: "Facturation",
     icone: "🧾",
     description: "Factures et mails pré-saisis, modifiables à la main, à valider puis envoyer.",
     href: "/gestion",
     qui: "Gestion des factures",
+  },
+  {
+    titre: "Gestion des stocks",
+    icone: "📦",
+    description: "Objectif par matériel, évolution sur 7 jours, demande fournisseur et réception des commandes.",
+    href: "/stock",
+    qui: "Stock",
   },
 ];
 

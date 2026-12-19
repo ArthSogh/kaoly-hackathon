@@ -1,0 +1,45 @@
+// Scénario de démo : pompe manquante (question puis revisite J+2), puis réparation (clôture, stock, facture).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { etatInitial, interpreter } from "../src/lib/demo-agent";
+
+test("pompe manquante sans référence : l'agent pose une question, sans rien créer", () => {
+  const { etat, resultat } = interpreter("Pompe manquante, il faut la commander.", etatInitial());
+  assert.ok(resultat.question);
+  assert.equal(etat.interventions.filter((i) => i.technicien === "Cédric").length, 0);
+});
+
+test("réponse à la question : revisite à J+2 pour Cédric avec les tâches", () => {
+  let { etat } = interpreter("Pompe manquante, il faut la commander.", etatInitial());
+  const r = interpreter("", etat, "POMPE-POL-100");
+  etat = r.etat;
+  const revisite = etat.interventions.find((i) => i.technicien === "Cédric");
+  assert.ok(revisite);
+  assert.equal(revisite.taches.length, 3);
+  assert.ok(r.resultat.changements.some((c) => c.includes("J+2")));
+});
+
+test("pompe citée avec sa référence : revisite directe", () => {
+  const { etat } = interpreter("Pompe POMPE-POL-100 manquante sur place.", etatInitial());
+  assert.equal(etat.interventions.filter((i) => i.technicien === "Cédric").length, 1);
+});
+
+test("réparation : tâches cochées, intervention close, stock baissé, facture envoyée", () => {
+  let { etat } = interpreter("Pompe POMPE-POL-100 manquante.", etatInitial());
+  const stockAvant = etat.stock["POMPE-POL-100"];
+  const r = interpreter("Pièce changée, la machine refait des glaçons.", etat);
+  etat = r.etat;
+  const revisite = etat.interventions.find((i) => i.technicien === "Cédric")!;
+  assert.equal(revisite.statut, "terminee");
+  assert.ok(revisite.taches.every((t) => t.fait));
+  assert.equal(etat.stock["POMPE-POL-100"], stockAvant - 1);
+  assert.equal(etat.factures.length, 1);
+  assert.equal(etat.factures[0].statut, "envoyee");
+});
+
+test("compte rendu sans action : rien ne bouge", () => {
+  const avant = etatInitial();
+  const { etat, resultat } = interpreter("Tout va bien, rien à signaler.", avant);
+  assert.equal(resultat.changements.length, 0);
+  assert.equal(etat.interventions.length, avant.interventions.length);
+});

@@ -4,7 +4,7 @@
 // L'ajout et la modification des interventions se font sur la page support (/support).
 import { useEffect, useState } from "react";
 import techniciensJson from "@/demo-data/techniciens.json";
-import { EVENEMENT_AGENDA, ajouterJours, jourLocal } from "@/lib/agenda";
+import { DELAI_REVISITE_JOURS, EVENEMENT_AGENDA, ajouterJours, ajouterRevisite, etatIntervention, jourLocal, lireRevisites, modifierRevisite, type Revisite } from "@/lib/agenda";
 import { lireBoite, type Intervention } from "@/lib/boite";
 import { LIBELLE_SCENARIO, interventionsDuTechnicien, jourDe, joursAffiches, planningDe, type Technicien } from "@/lib/planning-technicien";
 
@@ -20,6 +20,13 @@ const JOUR_COURT = (jour: string) => {
   return new Date(a, m - 1, j).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "numeric" });
 };
 
+// Minutes entre deux heures "HH:MM" (fin effective).
+function minutesEntre(debut: string, fin: string): number {
+  const [h1, m1] = debut.split(":").map(Number);
+  const [h2, m2] = fin.split(":").map(Number);
+  return h2 * 60 + m2 - (h1 * 60 + m1);
+}
+
 // Position verticale en pixels à partir de l'heure de début, bornée à la grille.
 function minutesDepuisDebut(creneau: string): number {
   const [h, m] = creneau.split(":").map(Number);
@@ -30,9 +37,13 @@ export default function Planning() {
   const [reference, setReference] = useState<string | null>(null); // lundi de la semaine affichée
   const [technicienId, setTechnicienId] = useState(""); // "" = aucun technicien choisi : calendrier vide
   const [items, setItems] = useState<Intervention[]>([]);
+  const [revisites, setRevisites] = useState<Revisite[]>([]);
 
   useEffect(() => {
-    const charger = () => setItems(lireBoite());
+    const charger = () => {
+      setItems(lireBoite());
+      setRevisites(lireRevisites());
+    };
     setReference(jourLocal(new Date()));
     charger();
     window.addEventListener(EVENEMENT_AGENDA, charger);
@@ -50,11 +61,30 @@ export default function Planning() {
   const sansHeure = (jour: string) => liste.filter((it) => jourDe(it) === jour && !planningDe(it).creneau);
   const avecHeure = (jour: string) => liste.filter((it) => jourDe(it) === jour && planningDe(it).creneau);
   const nomTech = TECHNICIENS.find((t) => t.id === technicienId)?.nom;
+  const planifiees = revisites.filter((r) => r.etat === "planifiee").sort((a, b) => a.jour.localeCompare(b.jour));
+  const aReplanifier = items.filter((it) => etatIntervention(it.statut) === "a_repasser" && !revisites.some((r) => r.origine === it.id && r.etat === "planifiee"));
+  const aujourdhuiLocal = jourLocal(new Date());
+  function majRevisite(id: string, patch: Partial<Pick<Revisite, "jour" | "etat">>) {
+    modifierRevisite(id, patch);
+  }
+  function planifier(it: Intervention) {
+    ajouterRevisite({
+      id: `rev-${it.id}`,
+      client_ref: it.client.client_ref,
+      raison_sociale: it.client.raison_sociale,
+      jour: ajouterJours(aujourdhuiLocal, DELAI_REVISITE_JOURS),
+      origine: it.id,
+      etat: "planifiee",
+    });
+  }
 
   function carte(it: Intervention) {
     const p = planningDe(it);
     const debut = minutesDepuisDebut(p.creneau ?? "00:00");
     const duree = p.duree_prevue_minutes ?? 60;
+    // Fin effective (CR du technicien) : la carte prend la vraie durée.
+    const finEff = p.fin_effective ?? null;
+    const dureeAffichee = finEff && p.creneau ? Math.max(minutesEntre(p.creneau, finEff), 15) : duree;
     const fond = p.annulee ? "#d6e3ec" : p.validee ? "#e3f4ea" : "#eaf3f9";
     const bord = p.annulee ? "#8aa0b3" : p.validee ? "#2f855a" : "#2a7fba";
     return (
@@ -64,7 +94,7 @@ export default function Planning() {
         style={{
           position: "absolute",
           top: (debut / 60) * PAS,
-          height: Math.max((duree / 60) * PAS - 3, 22),
+          height: Math.max((dureeAffichee / 60) * PAS - 3, 22),
           left: 3,
           right: 3,
           background: fond,
@@ -82,7 +112,7 @@ export default function Planning() {
           {p.creneau ?? ""} {it.client.raison_sociale}
         </div>
         <div style={{ color: "#3a5068", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-          {p.duree_prevue_minutes ? `${p.duree_prevue_minutes} min` : ""}
+          {finEff ? `Fin effective ${finEff}` : p.duree_prevue_minutes ? `${p.duree_prevue_minutes} min` : ""}
         </div>
       </div>
     );
@@ -172,6 +202,39 @@ export default function Planning() {
           </div>
         ))}
       </div>
+
+      <section style={{ marginTop: 20, display: "flex", gap: 16, flexWrap: "wrap", alignItems: "flex-start" }}>
+        <div style={{ flex: "1 1 320px", border: "1px solid #d6e3ec", borderRadius: 14, background: "#ffffff", padding: 14 }}>
+          <h2 style={{ fontSize: 16, marginTop: 0 }}>Revisites planifiées ({planifiees.length})</h2>
+          {planifiees.length === 0 && <p style={{ color: "#5b7085", fontSize: 13 }}>Aucune revisite planifiée.</p>}
+          {planifiees.map((r) => (
+            <div key={r.id} style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", padding: "6px 0", borderBottom: "1px solid #eef3f7", fontSize: 13 }}>
+              <input type="date" value={r.jour} onChange={(e) => e.target.value && majRevisite(r.id, { jour: e.target.value })} style={{ padding: 4, borderRadius: 8, border: "1px solid #d6e3ec" }} />
+              <span style={{ flex: "1 1 160px" }}>{r.raison_sociale}</span>
+              <button type="button" onClick={() => majRevisite(r.id, { etat: "realisee" })} style={{ padding: "2px 8px", fontSize: 12, borderRadius: 999, cursor: "pointer" }}>
+                Faite
+              </button>
+              <button type="button" onClick={() => majRevisite(r.id, { etat: "annulee" })} style={{ padding: "2px 8px", fontSize: 12, borderRadius: 999, cursor: "pointer" }}>
+                Annuler
+              </button>
+            </div>
+          ))}
+        </div>
+        <div style={{ flex: "1 1 320px", border: "1px solid #d6e3ec", borderRadius: 14, background: "#ffffff", padding: 14 }}>
+          <h2 style={{ fontSize: 16, marginTop: 0 }}>Interventions à repasser ({aReplanifier.length})</h2>
+          {aReplanifier.length === 0 && <p style={{ color: "#5b7085", fontSize: 13 }}>Aucune intervention à repasser sans revisite.</p>}
+          {aReplanifier.map((it) => (
+            <div key={it.id} style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", padding: "6px 0", borderBottom: "1px solid #eef3f7", fontSize: 13 }}>
+              <span style={{ flex: "1 1 200px" }}>
+                {it.client.raison_sociale} ({LIBELLE_SCENARIO[it.statut]})
+              </span>
+              <button type="button" onClick={() => planifier(it)} style={{ padding: "2px 8px", fontSize: 12, borderRadius: 999, cursor: "pointer" }}>
+                Planifier à J+{DELAI_REVISITE_JOURS}
+              </button>
+            </div>
+          ))}
+        </div>
+      </section>
 
       {!technicienId && <p style={{ color: "#5b7085", fontSize: 13, marginTop: 10 }}>Aucun technicien sélectionné : le calendrier est vide.</p>}
     </main>

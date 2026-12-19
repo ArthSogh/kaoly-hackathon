@@ -1,0 +1,226 @@
+// Démo hackathon : un compte rendu (texte) fait agir l'agent sur l'agenda, le stock et la facturation.
+// Un seul état partagé côté serveur : le téléphone et le PC le voient en même temps.
+// Chaîne : transcription (Whisper, dans le navigateur) -> décision (Claude Haiku, côté serveur,
+// repli par règles si la clé est absente) -> application de la décision à l'état partagé (ici, code).
+// Données fictives.
+import stockJson from "@/demo-data/stock.json";
+import catalogueJson from "@/demo-data/catalogue.json";
+import { ajouterJours, jourLocal } from "./agenda";
+
+export const SITE = "Pausa Café Issy-les-Moulineaux (fictif)";
+export const TECHNICIENS = ["Enzo", "Cédric", "Nadia"] as const;
+export type Technicien = (typeof TECHNICIENS)[number];
+
+export type Tache = { id: string; texte: string; fait: boolean };
+export type Intervention = {
+  id: string;
+  titre: string;
+  technicien: Technicien;
+  jour: string; // AAAA-MM-JJ
+  creneau: string; // HH:MM
+  statut: "a_faire" | "terminee";
+  urgent: boolean;
+  piece_ref: string | null;
+  taches: Tache[];
+  compte_rendu: string[];
+};
+export type Facture = { numero: string; site: string; montant_ttc: number; statut: "envoyee"; jour: string };
+export type Entree = { id: number; heure: string; texte: string };
+export type Choix = { ref: string; libelle: string };
+export type Question = { texte: string; choix: Choix[] };
+export type Etat = {
+  interventions: Intervention[];
+  factures: Facture[];
+  journal: Entree[];
+  stock: Record<string, number>; // stock total par référence (pompes)
+  attente: { question: Question; texte: string } | null; // question posée au technicien, en attente de sa réponse
+  compteur: number;
+};
+
+// Ce que décide l'agent (Claude Haiku, ou les règles de secours). Le code applique, il ne décide pas.
+export type Decision = {
+  message: string;
+  question: Question | null; // demander une précision au technicien
+  creer_revisite: boolean;
+  revisite_jours: number; // J+N
+  revisite_creneau: string; // HH:MM
+  piece_ref: string | null; // pompe à prendre au stock pour la revisite
+  taches: string[];
+  cloturer_revisite: boolean; // la réparation est faite : cocher les tâches, clore, retirer la pièce du stock
+  facture: boolean;
+};
+export type Resultat = { message: string; changements: string[]; question: Question | null; source: "claude" | "regles" };
+
+const CATALOGUE = catalogueJson as { ref: string; libelle: string }[];
+const STOCK = stockJson as { ref: string; stock_gennevilliers: number; stock_venissieux: number }[];
+export const POMPES = CATALOGUE.filter((p) => /^POMPE-/.test(p.ref));
+
+// Montant fictif d'une revisite réparée : déplacement 79 € HT + 1 h 30 de main-d'œuvre à 92 € HT, TVA 20 %.
+export const MONTANT_REVISITE_TTC = Math.round((79 + 92 * 1.5) * 1.2 * 100) / 100;
+
+const heure = () => {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+};
+
+function ajouterEntree(e: Etat, texte: string): Etat {
+  const n = e.compteur + 1;
+  return { ...e, compteur: n, journal: [...e.journal, { id: n, heure: heure(), texte }].slice(-30) };
+}
+
+// État de départ : l'appel de Nadia a déjà créé la tâche urgente pour Enzo.
+export function etatInitial(): Etat {
+  const aujourdhui = jourLocal(new Date());
+  const stock: Record<string, number> = {};
+  for (const p of POMPES) {
+    const s = STOCK.find((x) => x.ref === p.ref);
+    stock[p.ref] = s ? s.stock_gennevilliers + s.stock_venissieux : 0;
+  }
+  const etat: Etat = {
+    interventions: [
+      {
+        id: "urgence-enzo",
+        titre: "Panne : machine à glaçons",
+        technicien: "Enzo",
+        jour: aujourdhui,
+        creneau: "09:00",
+        statut: "a_faire",
+        urgent: true,
+        piece_ref: null,
+        taches: [{ id: "t1", texte: "Diagnostiquer la panne", fait: false }],
+        compte_rendu: [],
+      },
+    ],
+    factures: [],
+    journal: [],
+    stock,
+    attente: null,
+    compteur: 0,
+  };
+  return ajouterEntree(etat, "Appel de Nadia : « machine à glaçons en panne ». Tâche urgente créée et attribuée à Enzo.");
+}
+
+const norm = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
+export const libellePompe = (ref: string) => POMPES.find((p) => p.ref === ref)?.libelle ?? ref;
+
+// Décision de secours : mêmes cas que la démo, en règles lisibles (utilisée sans clé API).
+export function decisionParRegles(texte: string, etat: Etat, reponse?: string): Decision {
+  const vide: Decision = {
+    message: "",
+    question: null,
+    creer_revisite: false,
+    revisite_jours: 2,
+    revisite_creneau: "09:00",
+    piece_ref: null,
+    taches: [],
+    cloturer_revisite: false,
+    facture: false,
+  };
+  if (reponse !== undefined && etat.attente) {
+    const choix = etat.attente.question.choix.find((c) => c.ref === reponse);
+    if (!choix) return { ...vide, message: "Référence inconnue." };
+    return { ...vide, message: "C'est noté, la revisite est planifiée.", creer_revisite: true, piece_ref: choix.ref, taches: tachesRevisite(choix.ref) };
+  }
+  const t = norm(texte);
+  if (/pompe/.test(t) && /(manqu|pas en stock|pas dispo|absente|commander)/.test(t) && !/(changee|remplacee|posee|installee)/.test(t)) {
+    const refs = POMPES.filter((p) => t.includes(norm(p.ref))).map((p) => p.ref);
+    if (refs.length === 0) {
+      const choix = POMPES.slice(0, 3).map((p) => ({ ref: p.ref, libelle: p.libelle }));
+      return { ...vide, message: "Une question avant de planifier la revisite.", question: { texte: "Quelle pompe manquait ?", choix } };
+    }
+    return { ...vide, message: "Revisite planifiée.", creer_revisite: true, piece_ref: refs[0], taches: tachesRevisite(refs[0]) };
+  }
+  if (/(piece changee|changee|remplacee|reparee|refait des glacons|fonctionne|termine)/.test(t)) {
+    return { ...vide, message: "Intervention close, facture envoyée.", cloturer_revisite: true, facture: true };
+  }
+  return { ...vide, message: "Je n'ai pas identifié d'action à partir de ce compte rendu." };
+}
+
+export function tachesRevisite(ref: string): string[] {
+  return [`Prendre au stock : ${libellePompe(ref)}`, "Réparer la machine à glaçons", "Compléter le compte rendu"];
+}
+
+// Applique une décision à l'état partagé. Retourne le nouvel état et ce qui doit apparaître à l'écran.
+export function appliquer(etat: Etat, texte: string, decision: Decision, source: "claude" | "regles", reponse?: string): { etat: Etat; resultat: Resultat } {
+  const aucun: Resultat = { message: decision.message, changements: [], question: null, source };
+
+  // Question : on la pose et on attend la réponse du technicien.
+  if (decision.question && !(reponse !== undefined && etat.attente)) {
+    const apres = ajouterEntree({ ...etat, attente: { question: decision.question, texte } }, "Agent : précision demandée au technicien.");
+    return { etat: apres, resultat: { ...aucun, question: decision.question } };
+  }
+
+  // Clôture : la revisite ouverte passe en terminée, les tâches sont cochées, la pièce sort du stock, la facture part.
+  if (decision.cloturer_revisite) {
+    const ouverte = etat.interventions.find((i) => i.technicien === "Cédric" && i.statut === "a_faire" && i.piece_ref);
+    if (!ouverte) return { etat, resultat: { ...aucun, message: "Aucune revisite ouverte à clôturer." } };
+    const ref = ouverte.piece_ref as string;
+    const numero = `FA2026-${String(etat.compteur + 1).padStart(6, "0")}`;
+    const facture: Facture = { numero, site: SITE, montant_ttc: MONTANT_REVISITE_TTC, statut: "envoyee", jour: jourLocal(new Date()) };
+    const stock = { ...etat.stock, [ref]: Math.max(0, (etat.stock[ref] ?? 0) - 1) };
+    const interventions = etat.interventions.map((i) =>
+      i.id === ouverte.id ? { ...i, statut: "terminee" as const, taches: i.taches.map((x) => ({ ...x, fait: true })), compte_rendu: [...i.compte_rendu, texte.trim()] } : i,
+    );
+    let apres: Etat = { ...etat, interventions, stock, factures: decision.facture ? [...etat.factures, facture] : etat.factures, attente: null };
+    apres = ajouterEntree(apres, `Cédric : ${libellePompe(ref)} changée. Intervention close${decision.facture ? `, facture ${numero} envoyée (en attente de paiement)` : ""}.`);
+    const changements = [
+      "Tâches cochées, intervention close",
+      `Stock : ${libellePompe(ref)} retirée (1 pièce)`,
+      ...(decision.facture ? [`Facture ${numero} envoyée : ${MONTANT_REVISITE_TTC.toFixed(2).replace(".", ",")} € TTC, en attente de paiement`] : []),
+    ];
+    return { etat: apres, resultat: { ...aucun, changements } };
+  }
+
+  // Revisite : créée à J+N pour Cédric, avec les tâches.
+  if (decision.creer_revisite && decision.piece_ref) {
+    const n = etat.compteur + 1;
+    const jour = ajouterJours(jourLocal(new Date()), Math.min(Math.max(decision.revisite_jours, 1), 14));
+    const creneau = /^([01]\d|2[0-3]):[0-5]\d$/.test(decision.revisite_creneau) ? decision.revisite_creneau : "09:00";
+    const taches = (decision.taches.length > 0 ? decision.taches : tachesRevisite(decision.piece_ref)).slice(0, 6);
+    const intervention: Intervention = {
+      id: `revisite-${n}`,
+      titre: "Revisite : machine à glaçons",
+      technicien: "Cédric",
+      jour,
+      creneau,
+      statut: "a_faire",
+      urgent: false,
+      piece_ref: decision.piece_ref,
+      taches: taches.map((texteTache, i) => ({ id: `r${n}-${i}`, texte: texteTache, fait: false })),
+      compte_rendu: [],
+    };
+    let apres: Etat = { ...etat, compteur: n, interventions: [...etat.interventions, intervention], attente: null };
+    apres = ajouterEntree(apres, `Enzo : ${libellePompe(decision.piece_ref)} manquante. Revisite créée pour Cédric le ${jour.split("-").reverse().join("/")} à ${creneau}.`);
+    const changements = [`Revisite créée pour Cédric le ${jour.split("-").reverse().join("/")} à ${creneau} (J+${decision.revisite_jours})`, ...taches.map((x) => `Tâche : ${x}`)];
+    return { etat: apres, resultat: { message: decision.message || "Revisite planifiée.", changements, question: null, source } };
+  }
+
+  // Rien d'actionnable : on le journalise, l'agenda ne bouge pas.
+  const apres = ajouterEntree(etat, `Compte rendu sans action sur l'agenda : « ${texte.trim().slice(0, 80)} »`);
+  return { etat: { ...apres, attente: null }, resultat: aucun };
+}
+
+// Chemin complet hors ligne (règles) : utilisé par les tests et en secours.
+export function interpreter(texte: string, etat: Etat, reponse?: string): { etat: Etat; resultat: Resultat } {
+  const source = texte === "" && reponse !== undefined ? etat.attente?.texte ?? "" : texte;
+  return appliquer(etat, source, decisionParRegles(source, etat, reponse), "regles", reponse);
+}
+
+// Stockage en mémoire du serveur (survit au rechargement à chaud en développement).
+const g = globalThis as unknown as { __demoEtat?: Etat };
+export function lireEtat(): Etat {
+  if (!g.__demoEtat) g.__demoEtat = etatInitial();
+  return g.__demoEtat;
+}
+export function ecrireEtat(e: Etat) {
+  g.__demoEtat = e;
+}
+export function reinitialiser(): Etat {
+  g.__demoEtat = etatInitial();
+  return g.__demoEtat;
+}

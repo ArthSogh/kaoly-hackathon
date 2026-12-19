@@ -22,7 +22,7 @@ import {
   type Position,
   type StatutPassage,
 } from "@/lib/tournee";
-import { CONTOUR_IDF_APPROX, COORDS_VILLES, cheminContour, creerVue } from "@/lib/tournee-geo";
+import { CONTOUR_IDF_APPROX, COORDS_VILLES, ENTREPOT, cheminContour, creerVue } from "@/lib/tournee-geo";
 
 type Client = { client_ref: string; raison_sociale: string; ville: string };
 type Technicien = { id: string; nom: string; secteur: string };
@@ -120,7 +120,9 @@ export default function TourneePage() {
   const position = positionALinstant(tournee, coordDuSite, t);
 
   const vue = creerVue(
-    tournee.map((p) => coordDuSite(p.site_ref)).filter((c): c is Coord => c !== null),
+    tournee.length > 0
+      ? [...tournee.map((p) => coordDuSite(p.site_ref)).filter((c): c is Coord => c !== null), ENTREPOT.coord]
+      : [ENTREPOT.coord, { lat: 48.6, lon: 2.0 }, { lat: 49.1, lon: 2.7 }],
     LARGEUR,
     HAUTEUR,
   );
@@ -233,13 +235,37 @@ export default function TourneePage() {
                   y1={pa.y}
                   x2={pb.x}
                   y2={pb.y}
-                  stroke={actif ? "#dc2626" : "#5b7085"}
-                  strokeWidth={actif ? 3 : 1.5}
-                  strokeDasharray={actif ? undefined : "6 5"}
+                  stroke={actif ? "#dc2626" : "#2a7fba"}
+                  strokeWidth={actif ? 4 : 2.5}
+                  
                 />
               );
             })}
 
+            {tournee.length > 0 &&
+              (() => {
+                const premier = coordDuSite(tournee[0].site_ref);
+                const dernier = coordDuSite(tournee[tournee.length - 1].site_ref);
+                if (!premier || !dernier) return null;
+                const d = projeter(ENTREPOT.coord);
+                const p1 = projeter(premier);
+                const p2 = projeter(dernier);
+                return (
+                  <g>
+                    <line x1={d.x} y1={d.y} x2={p1.x} y2={p1.y} stroke="#2a7fba" strokeWidth={2.5} />
+                    <line x1={p2.x} y1={p2.y} x2={d.x} y2={d.y} stroke="#2a7fba" strokeWidth={2.5} />
+                  </g>
+                );
+              })()}
+            <g>
+              <rect x={projeter(ENTREPOT.coord).x - 12} y={projeter(ENTREPOT.coord).y - 12} width={24} height={24} rx={4} fill="#13293d" stroke="#fff" strokeWidth={2} />
+              <text x={projeter(ENTREPOT.coord).x} y={projeter(ENTREPOT.coord).y} dy="0.35em" textAnchor="middle" fill="#fff" fontSize={12} fontWeight={700}>
+                0
+              </text>
+              <text x={projeter(ENTREPOT.coord).x + 16} y={projeter(ENTREPOT.coord).y - 10} fill="#13293d" fontSize={11} fontWeight={600}>
+                Entrepôt
+              </text>
+            </g>
             {tournee.map((p) => {
               const c = coordDuSite(p.site_ref);
               if (!c) return null;

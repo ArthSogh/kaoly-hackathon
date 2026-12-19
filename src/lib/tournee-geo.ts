@@ -14,6 +14,9 @@ export const COORDS_VILLES: Record<string, Coord> = Object.fromEntries(
 );
 
 // Contour approximatif de l'Île-de-France (tracé grossier, ordre des points sans importance).
+// Entrepôt de départ et d'arrivée du camion (point 0). Position approximative de Gennevilliers, fictive.
+export const ENTREPOT = { nom: "Entrepôt Brévane (Gennevilliers, fictif)", coord: { lat: 48.934, lon: 2.305 } as Coord };
+
 export const CONTOUR_IDF_APPROX: Coord[] = [
   { lat: 49.1, lon: 1.85 },
   { lat: 49.17, lon: 2.1 },
