@@ -35,6 +35,8 @@ export default function Home() {
       <p>Application en ligne, sans installation nécessaire.</p>
       <p>
         <a href="/terrain">Compte rendu après intervention (technicien)</a>
+        {" | "}
+        <a href="/gestion">Gestion des factures (back office)</a>
       </p>
 
       <form onSubmit={ask}>

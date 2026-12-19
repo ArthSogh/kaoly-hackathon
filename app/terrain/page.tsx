@@ -2,93 +2,126 @@
 
 import { useEffect, useRef, useState } from "react";
 import clientsJson from "@/demo-data/clients.json";
+import catalogueJson from "@/demo-data/catalogue.json";
 import stockJson from "@/demo-data/stock.json";
-import type { ResultatPostIntervention, Stock } from "@/lib/post-intervention";
-import { renderFactureHtml } from "@/lib/invoice-template";
+import type { Stock } from "@/lib/post-intervention";
+import { COMPTE_VIDE, LIBELLE_CHAMP, champsManquants, type Champ, type Compte } from "@/lib/compte-rendu";
+import { ajouterIntervention, type Intervention } from "@/lib/boite";
+import type { Statut } from "@/lib/pricing";
 
-type Reponse = ResultatPostIntervention & {
-  client: { client_ref: string; raison_sociale: string; adresse: string; region: string; formule: string | null; contrat_id: string | null };
-  localisation: { latitude: number; longitude: number } | null;
-  comprehension: number | null; // compréhension de la dictée, en %, null si texte saisi
-  email: { objet: string; corps: string } | null;
-};
-
-// Couleur d'un score : vert, orange, rouge.
-const couleurScore = (s: number) => (s >= 90 ? "#15803d" : s >= 70 ? "#b45309" : "#b91c1c");
-
-const CLIENTS = clientsJson as { client_ref: string; raison_sociale: string; ville: string; contrat: { formule: string } | null }[];
+type Site = { client_ref: string; raison_sociale: string; ville: string; contrat: { formule: string } | null };
+const SITES = clientsJson as Site[];
+const REFS_PIECES = new Set((catalogueJson as { ref: string }[]).map((p) => p.ref));
 const CLE_STOCK = "brevane-stock";
 
-// Scénarios préparés pour la démo, à dicter ou à coller si le micro ne répond pas.
-const SCENARIOS: { titre: string; client: string; texte: string }[] = [
+const STATUT_LIBELLE: Record<Statut, string> = {
+  terminee_facturable: "Terminée, facturable",
+  a_revenir: "À revenir",
+  client_absent: "Client absent",
+  client_ferme: "Site fermé",
+  autre: "Autre",
+};
+
+// Dictées de démonstration : elles nomment le site, comme un vrai compte rendu.
+const SCENARIOS: { titre: string; texte: string }[] = [
   {
     titre: "Contrat Confort, pièce posée",
-    client: CLIENTS.find((c) => c.contrat?.formule === "Confort")?.client_ref ?? "",
     texte:
-      "Intervention terminée. J'ai remplacé le condensateur de démarrage, référence CONDO-UNI-100, et une sonde NTC SONDE-UNI-100. Ça a pris une heure et demie sur place. Tout fonctionne.",
+      "Issy-les-Moulineaux, Pausa Café Issy. J'ai remplacé le condensateur de démarrage CONDO-UNI-100 et une sonde NTC SONDE-UNI-100. Une heure et demie sur place. Tout fonctionne.",
   },
   {
     titre: "Hors contrat, pièce manquante",
-    client: CLIENTS.find((c) => !c.contrat)?.client_ref ?? "",
     texte:
-      "Je n'ai pas pu finir. Il faut un moteur de ventilateur évaporateur EC, je ne l'avais pas dans le camion. Il faudra revenir. J'ai passé 40 minutes.",
+      "Saint-Ouen, Pausa Café Saint-Ouen. Je n'ai pas pu finir. Il faut un moteur de ventilateur évaporateur EC, je ne l'avais pas dans le camion. Il faudra revenir. J'ai passé 40 minutes.",
   },
   {
     titre: "Client absent",
-    client: CLIENTS.find((c) => !c.contrat)?.client_ref ?? "",
-    texte: "Client absent, personne n'a ouvert. Je repasse plus tard.",
+    texte: "Saint-Ouen, Pausa Café Saint-Ouen. Client absent, personne n'a ouvert. Je repasse plus tard. Dix minutes sur place.",
   },
 ];
 
 const EUR = (n: number) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
 
 export default function Terrain() {
-  const [clientRef, setClientRef] = useState(CLIENTS[0]?.client_ref ?? "");
   const [texte, setTexte] = useState("");
   const [enregistrement, setEnregistrement] = useState(false);
   const [micDispo, setMicDispo] = useState(true);
-  const [chargement, setChargement] = useState(false);
+  const [extraction, setExtraction] = useState(false);
+  const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState("");
-  const [resultat, setResultat] = useState<Reponse | null>(null);
+  const [confirmation, setConfirmation] = useState("");
+  const [compte, setCompte] = useState<Compte | null>(null);
+  const [confiance, setConfiance] = useState<number | null>(null);
+  const [saisie, setSaisie] = useState(false);
+  const [brouillon, setBrouillon] = useState<Compte>(COMPTE_VIDE);
   const [visiteRetour, setVisiteRetour] = useState(false);
   const [samedi, setSamedi] = useState(false);
   const [stock, setStock] = useState<Stock>(stockJson as Stock);
-  const [confiance, setConfiance] = useState<number | null>(null); // confiance moyenne de la dictée (0 à 1)
-  const [objet, setObjet] = useState("");
-  const [corps, setCorps] = useState("");
-  const [valide, setValide] = useState(false);
+
   const reconnaissance = useRef<{ stop: () => void } | null>(null);
+  const compteRef = useRef<Compte | null>(null); // lu par les rappels de la dictée, toujours à jour
+  const dicteeRef = useRef("");
+  const baseRef = useRef("");
+  const confsRef = useRef<number[]>([]);
+  const confianceRef = useRef<number | null>(null);
 
   useEffect(() => {
     const sauve = localStorage.getItem(CLE_STOCK);
     if (sauve) setStock(JSON.parse(sauve));
-    const SR = (window as unknown as { SpeechRecognition?: new () => unknown; webkitSpeechRecognition?: new () => unknown });
-    if (!SR.SpeechRecognition && !SR.webkitSpeechRecognition) setMicDispo(false);
+    const W = window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
+    if (!W.SpeechRecognition && !W.webkitSpeechRecognition) setMicDispo(false);
   }, []);
 
-  function demarrerVocal() {
-    const W = window as unknown as {
-      SpeechRecognition?: new () => SpeechRec;
-      webkitSpeechRecognition?: new () => SpeechRec;
-    };
+  function majCompte(c: Compte | null) {
+    compteRef.current = c;
+    setCompte(c);
+  }
+
+  // Lance une dictée. Sans complément, on repart de zéro (redictée). Avec complément, on garde le compte.
+  function demarrerVocal(complement: boolean) {
+    const W = window as unknown as { SpeechRecognition?: new () => SpeechRec; webkitSpeechRecognition?: new () => SpeechRec };
     const Classe = W.SpeechRecognition ?? W.webkitSpeechRecognition;
     if (!Classe) return;
+    setErreur("");
+    setSaisie(false);
+    if (!complement) {
+      majCompte(null);
+      setConfiance(null);
+      confianceRef.current = null;
+      baseRef.current = "";
+      setTexte("");
+    } else {
+      baseRef.current = texte;
+    }
+    dicteeRef.current = "";
+    confsRef.current = [];
+
     const r = new Classe();
     r.lang = "fr-FR";
     r.continuous = true;
     r.interimResults = false;
     r.onresult = (e: SpeechEvent) => {
       const morceaux: string[] = [];
-      const confs: number[] = [];
       for (let i = 0; i < e.results.length; i++) {
         morceaux.push(e.results[i][0].transcript);
-        if (e.results[i][0].confidence > 0) confs.push(e.results[i][0].confidence);
+        if (e.results[i][0].confidence > 0) confsRef.current.push(e.results[i][0].confidence);
       }
-      setTexte((t) => (t ? t + " " : "") + morceaux.join(" ").trim());
-      if (confs.length) setConfiance(confs.reduce((s, x) => s + x, 0) / confs.length);
+      dicteeRef.current = morceaux.join(" ").trim();
+      setTexte((baseRef.current ? baseRef.current + " " : "") + dicteeRef.current);
     };
     r.onerror = () => setEnregistrement(false);
-    r.onend = () => setEnregistrement(false);
+    r.onend = () => {
+      setEnregistrement(false);
+      const t = dicteeRef.current.trim();
+      if (t) {
+        if (confsRef.current.length) {
+          const moy = confsRef.current.reduce((s, x) => s + x, 0) / confsRef.current.length;
+          confianceRef.current = moy;
+          setConfiance(moy);
+        }
+        extraire(t);
+      }
+    };
     r.start();
     reconnaissance.current = r;
     setEnregistrement(true);
@@ -96,7 +129,54 @@ export default function Terrain() {
 
   function arreterVocal() {
     reconnaissance.current?.stop();
-    setEnregistrement(false);
+  }
+
+  // Envoie la dictée à l'extraction. Le serveur renvoie les champs et la liste des obligatoires manquants.
+  async function extraire(t: string, depuis: Compte | null = compteRef.current, base?: string) {
+    setExtraction(true);
+    setErreur("");
+    try {
+      const res = await fetch("/api/extraire", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ transcript: t, compte: depuis }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Erreur inconnue");
+      majCompte(data.compte as Compte);
+      if (base !== undefined) setTexte(base);
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : "Erreur inconnue");
+    } finally {
+      setExtraction(false);
+    }
+  }
+
+  function scenario(s: { titre: string; texte: string }) {
+    setTexte(s.texte);
+    majCompte(null);
+    setConfiance(null);
+    confianceRef.current = null;
+    extraire(s.texte, null);
+  }
+
+  function ouvrirSaisie() {
+    setBrouillon(compte ?? COMPTE_VIDE);
+    setSaisie(true);
+  }
+
+  // Applique la saisie manuelle : pièces au format "REF, REF" (quantité 1), manquantes séparées par des virgules.
+  function appliquerSaisie() {
+    const pieces = brouillon.pieces
+      .map((p) => ({ ref: p.ref.trim(), quantite: p.quantite }))
+      .filter((p) => p.ref);
+    const inconnues = pieces.filter((p) => !REFS_PIECES.has(p.ref)).map((p) => `Référence inconnue : ${p.ref}`);
+    majCompte({
+      ...brouillon,
+      pieces: pieces.filter((p) => REFS_PIECES.has(p.ref)),
+      pieces_manquantes: [...brouillon.pieces_manquantes.filter((x) => !x.startsWith("Référence inconnue")), ...inconnues],
+    });
+    setSaisie(false);
   }
 
   function position(): Promise<{ latitude: number; longitude: number } | null> {
@@ -110,350 +190,310 @@ export default function Terrain() {
     });
   }
 
-  async function envoyer() {
+  async function envoyerCompteRendu() {
+    if (!compte) return;
+    setEnvoi(true);
     setErreur("");
-    setResultat(null);
-    setValide(false);
-    if (!texte.trim()) return setErreur("Dictez ou tapez le compte rendu avant d'envoyer.");
-    setChargement(true);
+    setConfirmation("");
     try {
       const loc = await position();
-      const res = await fetch("/api/feedback", {
+      const res = await fetch("/api/envoyer", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          transcript: texte,
-          client_ref: clientRef,
+          compte,
           stock,
           visite_de_retour: visiteRetour,
           samedi_ou_astreinte: samedi,
-          confiance_dictee: confiance,
+          confiance_dictee: confianceRef.current,
           ...(loc ?? {}),
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Erreur inconnue");
-      setResultat(data);
-      setObjet(data.email?.objet ?? "");
-      setCorps(data.email?.corps ?? "");
-      // Le stock est mis à jour côté navigateur (prototype : pas de base de données).
+      if (!res.ok) throw new Error(data.error ?? "Envoi impossible");
+
+      // Le stock est mis à jour dans ce navigateur (prototype : pas de base de données).
       setStock(data.stock.stockApres);
       localStorage.setItem(CLE_STOCK, JSON.stringify(data.stock.stockApres));
+
+      const item: Intervention = {
+        id: `${Date.now()}`,
+        date: new Date().toISOString(),
+        client: { ...data.client, region: data.client.region },
+        compte,
+        statut: compte.statut!,
+        comprehension: data.comprehension,
+        surete: data.surete,
+        devis: data.devis,
+        facture: data.facture
+          ? { numero: data.facture.numero, date_facture: data.facture.date_facture, total_ht: data.facture.total_ht, total_ttc: data.facture.total_ttc }
+          : null,
+        email: data.email,
+        suite: data.suite,
+        localisation: data.localisation,
+        envoi: null,
+      };
+      ajouterIntervention(item);
+
+      setConfirmation(
+        item.facture
+          ? `Compte rendu envoyé au gestionnaire. Facture ${item.facture.numero} en attente de validation.`
+          : "Compte rendu envoyé au gestionnaire. Pas de facture pour ce scénario.",
+      );
+      majCompte(null);
+      setTexte("");
+      setConfiance(null);
+      confianceRef.current = null;
     } catch (e) {
       setErreur(e instanceof Error ? e.message : "Erreur inconnue");
     } finally {
-      setChargement(false);
+      setEnvoi(false);
     }
   }
 
-  function reinitialiserStock() {
-    localStorage.removeItem(CLE_STOCK);
-    setStock(stockJson as Stock);
-  }
+  const manquants: Champ[] = champsManquants(compte ?? COMPTE_VIDE);
+  const busy = enregistrement || extraction;
 
   return (
-    <main style={{ maxWidth: 720 }}>
+    <main style={{ maxWidth: 760 }}>
       <h1 style={{ fontSize: 22, fontWeight: 500, marginTop: 0 }}>Compte rendu après intervention</h1>
       <p style={{ color: "#555", marginTop: 4 }}>
         Dictez ce qui s&apos;est passé. Le bouton vocal est prévu pour être branché sur WhatsApp : en prototype, il fonctionne ici directement.
       </p>
 
-      <label style={{ display: "block", marginTop: 16 }}>
-        Client
-        <select value={clientRef} onChange={(e) => setClientRef(e.target.value)} style={{ display: "block", width: "100%", padding: 10, marginTop: 4 }}>
-          {CLIENTS.map((c) => (
-            <option key={c.client_ref} value={c.client_ref}>
-              {c.raison_sociale} ({c.contrat ? `contrat ${c.contrat.formule}` : "hors contrat"})
-            </option>
-          ))}
-        </select>
-      </label>
-
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
         {SCENARIOS.map((s) => (
-          <button
-            key={s.titre}
-            type="button"
-            onClick={() => {
-              setClientRef(s.client);
-              setTexte(s.texte);
-            }}
-            style={{ padding: "8px 12px" }}
-          >
+          <button key={s.titre} type="button" disabled={busy} onClick={() => scenario(s)} style={{ padding: "8px 12px" }}>
             Scénario : {s.titre}
           </button>
         ))}
       </div>
 
-      <div style={{ marginTop: 16, display: "flex", gap: 12, alignItems: "center" }}>
-        <button
-          type="button"
-          onClick={enregistrement ? arreterVocal : demarrerVocal}
-          disabled={!micDispo}
-          style={{
-            padding: "14px 22px",
-            fontSize: 16,
-            background: enregistrement ? "#b91c1c" : "#1d4ed8",
-            color: "#fff",
-            border: "none",
-            borderRadius: 8,
-            cursor: micDispo ? "pointer" : "not-allowed",
-          }}
-        >
-          {enregistrement ? "Arrêter l'enregistrement" : "Dicter le compte rendu"}
-        </button>
-        {!micDispo && <span style={{ color: "#555" }}>Micro non disponible dans ce navigateur : tapez le texte ci-dessous.</span>}
+      <div style={{ marginTop: 16, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+        {!enregistrement ? (
+          <button
+            type="button"
+            onClick={() => demarrerVocal(false)}
+            disabled={!micDispo || busy}
+            style={{ padding: "14px 22px", fontSize: 16, background: "#1d4ed8", color: "#fff", border: "none", borderRadius: 8 }}
+          >
+            {compte ? "Redicter" : "Dicter le compte rendu"}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={arreterVocal}
+            style={{ padding: "14px 22px", fontSize: 16, background: "#b91c1c", color: "#fff", border: "none", borderRadius: 8 }}
+          >
+            Arrêter l&apos;enregistrement
+          </button>
+        )}
+        {!micDispo && <span style={{ color: "#555" }}>Micro non disponible dans ce navigateur : utilisez la saisie.</span>}
+        {extraction && <span style={{ color: "#555" }}>Lecture de la dictée…</span>}
       </div>
 
       <label style={{ display: "block", marginTop: 16 }}>
-        Compte rendu
+        Dictée
         <textarea
           value={texte}
           onChange={(e) => {
             setTexte(e.target.value);
-            setConfiance(null); // texte modifié à la main : la confiance de la dictée ne s'applique plus
+            setConfiance(null);
+            confianceRef.current = null;
           }}
-          rows={5}
+          rows={4}
           style={{ display: "block", width: "100%", padding: 10, marginTop: 4 }}
         />
       </label>
 
-      <div style={{ display: "flex", gap: 20, marginTop: 12, flexWrap: "wrap" }}>
-        <label style={{ display: "flex", gap: 6, alignItems: "center" }}>
-          <input type="checkbox" checked={visiteRetour} onChange={(e) => setVisiteRetour(e.target.checked)} />
-          Visite de retour déjà planifiée
-        </label>
-        <label style={{ display: "flex", gap: 6, alignItems: "center" }}>
-          <input type="checkbox" checked={samedi} onChange={(e) => setSamedi(e.target.checked)} />
-          Samedi ou astreinte (+50 % sur la main-d&apos;œuvre)
-        </label>
-      </div>
-
-      <button type="button" onClick={envoyer} disabled={chargement} style={{ marginTop: 12, padding: "12px 20px", fontSize: 16 }}>
-        {chargement ? "Analyse en cours…" : "Envoyer le compte rendu"}
-      </button>
-
       {erreur && <p style={{ color: "crimson", marginTop: 12 }}>{erreur}</p>}
+      {confirmation && <p style={{ color: "#15803d", marginTop: 12 }}>{confirmation}</p>}
 
-      {resultat && (
-        <Resultats
-          r={resultat}
-          objet={objet}
-          setObjet={setObjet}
-          corps={corps}
-          setCorps={setCorps}
-          valide={valide}
-          setValide={setValide}
-        />
+      {compte && (
+        <section style={{ marginTop: 20, borderTop: "1px solid #ddd", paddingTop: 16 }}>
+          <h2 style={{ fontSize: 17, fontWeight: 500, marginTop: 0 }}>Champs du compte rendu</h2>
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
+            <tbody>
+              <Ligne champ="lieu" manquants={manquants} valeur={SITES.find((s) => s.client_ref === compte.lieu_ref)?.raison_sociale ?? null} />
+              <Ligne champ="duree" manquants={manquants} valeur={compte.duree_minutes ? `${compte.duree_minutes} min sur site` : null} />
+              <Ligne champ="statut" manquants={manquants} valeur={compte.statut ? STATUT_LIBELLE[compte.statut] : null} />
+              <Ligne
+                champ="pieces"
+                manquants={manquants}
+                valeur={
+                  compte.pieces.length
+                    ? compte.pieces.map((p) => `${p.ref} × ${p.quantite}`).join(", ")
+                    : compte.aucune_piece
+                      ? "Aucune pièce posée"
+                      : null
+                }
+              />
+              {(compte.statut === "a_revenir" || compte.pieces_manquantes.length > 0) && (
+                <Ligne
+                  champ="pieces_manquantes"
+                  manquants={manquants}
+                  valeur={compte.pieces_manquantes.length ? compte.pieces_manquantes.join(", ") : null}
+                />
+              )}
+            </tbody>
+          </table>
+
+          {manquants.length > 0 && !saisie && (
+            <div style={{ marginTop: 14, border: "1px dashed #b91c1c", borderRadius: 8, padding: 12 }}>
+              <div style={{ color: "#b91c1c", fontSize: 14 }}>
+                Il manque une information obligatoire. Choisissez une action :
+              </div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
+                <button type="button" onClick={() => demarrerVocal(false)} disabled={busy || enregistrement} style={{ padding: "8px 12px" }}>
+                  Redicter
+                </button>
+                <button type="button" onClick={ouvrirSaisie} disabled={busy} style={{ padding: "8px 12px" }}>
+                  Saisir
+                </button>
+                <button type="button" onClick={() => demarrerVocal(true)} disabled={busy || enregistrement} style={{ padding: "8px 12px" }}>
+                  Dicter un complément
+                </button>
+              </div>
+            </div>
+          )}
+
+          {saisie && (
+            <div style={{ marginTop: 14, border: "1px solid #ddd", borderRadius: 8, padding: 12, fontSize: 14 }}>
+              <label style={{ display: "block" }}>
+                Lieu d&apos;intervention
+                <select
+                  value={brouillon.lieu_ref ?? ""}
+                  onChange={(e) => setBrouillon({ ...brouillon, lieu_ref: e.target.value || null })}
+                  style={{ display: "block", width: "100%", padding: 8, marginTop: 4 }}
+                >
+                  <option value="">Choisir un site</option>
+                  {SITES.map((s) => (
+                    <option key={s.client_ref} value={s.client_ref}>
+                      {s.raison_sociale} ({s.contrat ? `contrat ${s.contrat.formule}` : "hors contrat"})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label style={{ display: "block", marginTop: 8 }}>
+                Durée sur site (minutes)
+                <input
+                  type="number"
+                  min={1}
+                  value={brouillon.duree_minutes ?? ""}
+                  onChange={(e) => setBrouillon({ ...brouillon, duree_minutes: e.target.value ? Number(e.target.value) : null })}
+                  style={{ display: "block", width: "100%", padding: 8, marginTop: 4 }}
+                />
+              </label>
+              <label style={{ display: "block", marginTop: 8 }}>
+                Type de scénario
+                <select
+                  value={brouillon.statut ?? ""}
+                  onChange={(e) => setBrouillon({ ...brouillon, statut: (e.target.value || null) as Statut | null })}
+                  style={{ display: "block", width: "100%", padding: 8, marginTop: 4 }}
+                >
+                  <option value="">Choisir</option>
+                  {(Object.keys(STATUT_LIBELLE) as Statut[]).map((s) => (
+                    <option key={s} value={s}>
+                      {STATUT_LIBELLE[s]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label style={{ display: "block", marginTop: 8 }}>
+                Pièces consommées (références séparées par des virgules, une pièce chacune)
+                <input
+                  value={brouillon.pieces.map((p) => p.ref).join(", ")}
+                  onChange={(e) =>
+                    setBrouillon({
+                      ...brouillon,
+                      pieces: e.target.value.split(",").map((r) => ({ ref: r.trim(), quantite: 1 })).filter((p) => p.ref),
+                    })
+                  }
+                  style={{ display: "block", width: "100%", padding: 8, marginTop: 4 }}
+                />
+              </label>
+              <label style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 8 }}>
+                <input
+                  type="checkbox"
+                  checked={brouillon.aucune_piece}
+                  onChange={(e) => setBrouillon({ ...brouillon, aucune_piece: e.target.checked })}
+                />
+                Aucune pièce posée
+              </label>
+              <label style={{ display: "block", marginTop: 8 }}>
+                Pièces manquantes (libellés séparés par des virgules)
+                <input
+                  value={brouillon.pieces_manquantes.join(", ")}
+                  onChange={(e) =>
+                    setBrouillon({ ...brouillon, pieces_manquantes: e.target.value.split(",").map((x) => x.trim()).filter(Boolean) })
+                  }
+                  style={{ display: "block", width: "100%", padding: 8, marginTop: 4 }}
+                />
+              </label>
+              <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+                <button type="button" onClick={appliquerSaisie} style={{ padding: "8px 12px", background: "#1d4ed8", color: "#fff", border: "none", borderRadius: 6 }}>
+                  Appliquer
+                </button>
+                <button type="button" onClick={() => setSaisie(false)} style={{ padding: "8px 12px" }}>
+                  Annuler
+                </button>
+              </div>
+            </div>
+          )}
+
+          {manquants.length === 0 && !saisie && (
+            <div style={{ marginTop: 16 }}>
+              <div style={{ display: "flex", gap: 20, flexWrap: "wrap", fontSize: 14 }}>
+                <label style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                  <input type="checkbox" checked={visiteRetour} onChange={(e) => setVisiteRetour(e.target.checked)} />
+                  Visite de retour déjà planifiée
+                </label>
+                <label style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                  <input type="checkbox" checked={samedi} onChange={(e) => setSamedi(e.target.checked)} />
+                  Samedi ou astreinte (+50 % sur la main-d&apos;œuvre)
+                </label>
+              </div>
+              <button
+                type="button"
+                onClick={envoyerCompteRendu}
+                disabled={envoi || busy}
+                style={{ marginTop: 12, padding: "12px 20px", fontSize: 16, background: "#15803d", color: "#fff", border: "none", borderRadius: 8 }}
+              >
+                {envoi ? "Envoi en cours…" : "Envoyer le compte rendu"}
+              </button>
+            </div>
+          )}
+        </section>
       )}
 
       <details style={{ marginTop: 32, color: "#555" }}>
         <summary>Stock du prototype</summary>
         <p>Le stock est gardé dans ce navigateur. Il part de l&apos;export de l&apos;entreprise.</p>
-        <button type="button" onClick={reinitialiserStock}>Réinitialiser le stock</button>
+        <button
+          type="button"
+          onClick={() => {
+            localStorage.removeItem(CLE_STOCK);
+            setStock(stockJson as Stock);
+          }}
+        >
+          Réinitialiser le stock
+        </button>
         <p style={{ fontSize: 13 }}>{stock.length} références suivies.</p>
       </details>
     </main>
   );
 }
 
-// Aperçu de la facture dans un nouvel onglet, prêt à imprimer en PDF. Rien n'est envoyé.
-function apercuFacture(r: Reponse) {
-  if (!r.facture) return;
-  const date = new Date(r.facture.date_facture);
-  const html = renderFactureHtml({
-    numero: r.facture.numero,
-    date,
-    client: { raison: r.client.raison_sociale, adresse: r.client.adresse, reference: r.client.client_ref },
-    contratId: r.client.contrat_id,
-    interventionId: null,
-    devis: r.devis,
-    brouillon: true,
-  });
-  const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
-  window.open(url, "_blank");
-}
-
-// Valide le mail et la facture en un clic : ouvre l'aperçu imprimable et un brouillon dans la messagerie.
-// Rien n'est envoyé : le relecteur joint le PDF et envoie lui-même.
-function validerEtPreparer(r: Reponse, objet: string, corps: string, setValide: (v: boolean) => void) {
-  setValide(true);
-  apercuFacture(r);
-  window.location.href = `mailto:?subject=${encodeURIComponent(objet)}&body=${encodeURIComponent(corps)}`;
-}
-
-function Resultats({
-  r,
-  objet,
-  setObjet,
-  corps,
-  setCorps,
-  valide,
-  setValide,
-}: {
-  r: Reponse;
-  objet: string;
-  setObjet: (v: string) => void;
-  corps: string;
-  setCorps: (v: string) => void;
-  valide: boolean;
-  setValide: (v: boolean) => void;
-}) {
-  const sousSeuil = r.stock.changements.filter((c) => c.sous_seuil);
+// Une ligne du tableau des champs : valeur, ou « À renseigner » en rouge si le champ manque.
+function Ligne({ champ, manquants, valeur }: { champ: Champ; manquants: Champ[]; valeur: string | null }) {
+  const manque = manquants.includes(champ);
   return (
-    <section style={{ marginTop: 24, borderTop: "1px solid #ddd", paddingTop: 16 }}>
-      <h2 style={{ fontSize: 18, fontWeight: 500 }}>Résultat</h2>
-
-      <div style={{ display: "flex", gap: 12, flexWrap: "wrap", margin: "8px 0 4px" }}>
-        <div style={{ border: "1px solid #ddd", borderRadius: 8, padding: "8px 12px", minWidth: 220 }}>
-          <div style={{ fontSize: 13, color: "#555" }}>Compréhension du vocal</div>
-          {r.comprehension === null ? (
-            <div style={{ fontSize: 22, color: "#555" }}>Non mesurée</div>
-          ) : (
-            <div style={{ fontSize: 22, fontWeight: 600, color: couleurScore(r.comprehension) }}>{r.comprehension} %</div>
-          )}
-          <div style={{ fontSize: 12, color: "#555" }}>
-            {r.comprehension === null ? "Texte saisi au clavier : pas de score de reconnaissance." : "Confiance de la reconnaissance vocale. Relisez si le score est bas."}
-          </div>
-        </div>
-        <div style={{ border: "1px solid #ddd", borderRadius: 8, padding: "8px 12px", minWidth: 220 }}>
-          <div style={{ fontSize: 13, color: "#555" }}>Sûreté de la facture</div>
-          <div style={{ fontSize: 22, fontWeight: 600, color: couleurScore(r.surete.score) }}>{r.surete.score} %</div>
-          <div style={{ fontSize: 12, color: "#555" }}>
-            {r.surete.controles.filter((c) => c.ok).length} contrôles sur {r.surete.controles.length} passés.
-          </div>
-        </div>
-      </div>
-      <ul style={{ fontSize: 13, margin: "4px 0 0", paddingLeft: 18 }}>
-        {r.surete.controles.map((c) => (
-          <li key={c.libelle} style={{ color: c.ok ? "#15803d" : "#b91c1c" }}>
-            {c.ok ? "OK" : "À vérifier"} : {c.libelle}, <span style={{ color: "#555" }}>{c.detail}</span>
-          </li>
-        ))}
-      </ul>
-      <p>
-        <strong>Statut :</strong> {r.feedback.statut.replaceAll("_", " ")}, <strong>durée :</strong> {r.feedback.duree_minutes} min, <strong>site :</strong> {r.client.region}
-      </p>
-      <p style={{ color: "#444" }}>{r.suite}</p>
-      {r.feedback.notes && <p style={{ fontStyle: "italic", color: "#444" }}>{r.feedback.notes}</p>}
-
-      <h3 style={{ fontSize: 16, fontWeight: 500, marginTop: 20 }}>Devis (calcul des règles)</h3>
-      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
-        <thead>
-          <tr style={{ textAlign: "left", borderBottom: "1px solid #ccc" }}>
-            <th>Ligne</th>
-            <th>Montant HT</th>
-            <th>Pourquoi</th>
-          </tr>
-        </thead>
-        <tbody>
-          {r.devis.lignes.map((l, i) => (
-            <tr key={i} style={{ borderBottom: "1px solid #eee", verticalAlign: "top" }}>
-              <td>{l.libelle}</td>
-              <td>{EUR(l.total_ht)}</td>
-              <td style={{ color: "#555" }}>{l.motif}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p style={{ textAlign: "right" }}>
-        Total HT {EUR(r.devis.total_ht)}, TVA {EUR(r.devis.tva)}, <strong>TTC {EUR(r.devis.total_ttc)}</strong>
-      </p>
-
-      {r.facture ? (
-        <div style={{ border: "1px dashed #b45309", padding: 12, borderRadius: 8, marginTop: 12 }}>
-          <strong>Facture (brouillon, non envoyée)</strong>
-          <div style={{ fontSize: 13, color: "#555" }}>
-            {r.facture.numero}, {r.facture.client}
-          </div>
-          <div style={{ fontSize: 13, color: "#555" }}>{r.facture.statut}</div>
-          <button type="button" onClick={() => apercuFacture(r)} style={{ marginTop: 8, padding: "6px 12px" }}>
-            Ouvrir l&apos;aperçu imprimable
-          </button>
-        </div>
-      ) : (
-        <p style={{ color: "#555" }}>Pas de facture pour ce statut.</p>
-      )}
-
-      {r.facture && r.email && (
-        <div style={{ border: "1px solid #1d4ed8", padding: 12, borderRadius: 8, marginTop: 12 }}>
-          <strong>Mail d&apos;envoi (brouillon, relecture humaine)</strong>
-          <p style={{ fontSize: 13, color: "#555", margin: "4px 0 8px" }}>
-            Relisez, puis validez en un clic : l&apos;aperçu de la facture s&apos;ouvre et le mail part dans votre messagerie avec le texte prérempli.
-            Joignez le PDF et envoyez-le vous-même. Rien n&apos;est envoyé par l&apos;application.
-          </p>
-          <label style={{ display: "block", fontSize: 13 }}>
-            Objet
-            <input value={objet} onChange={(e) => setObjet(e.target.value)} style={{ display: "block", width: "100%", padding: 8, marginTop: 4 }} />
-          </label>
-          <label style={{ display: "block", fontSize: 13, marginTop: 8 }}>
-            Message
-            <textarea value={corps} onChange={(e) => setCorps(e.target.value)} rows={10} style={{ display: "block", width: "100%", padding: 8, marginTop: 4 }} />
-          </label>
-          <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 10, flexWrap: "wrap" }}>
-            <button
-              type="button"
-              onClick={() => validerEtPreparer(r, objet, corps, setValide)}
-              style={{ padding: "10px 16px", background: "#15803d", color: "#fff", border: "none", borderRadius: 6, fontSize: 15 }}
-            >
-              Valider le mail et la facture
-            </button>
-            {valide && <span style={{ color: "#15803d", fontSize: 14 }}>Validé : mail prêt dans votre messagerie, PDF à joindre.</span>}
-          </div>
-        </div>
-      )}
-
-      <h3 style={{ fontSize: 16, fontWeight: 500, marginTop: 20 }}>Stock</h3>
-      {r.stock.changements.length === 0 ? (
-        <p style={{ color: "#555" }}>Aucune pièce posée.</p>
-      ) : (
-        <ul>
-          {r.stock.changements.map((c) => (
-            <li key={c.ref}>
-              {c.ref} : {c.avant} → {c.apres}
-              {c.sous_seuil ? " (sous le seuil)" : ""}
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {r.listeCommande.length > 0 && (
-        <div style={{ border: "1px dashed #b45309", padding: 12, borderRadius: 8, marginTop: 12 }}>
-          <strong>Liste de commande pour l&apos;acheteur (à valider, rien n&apos;est commandé)</strong>
-          <ul>
-            {r.listeCommande.map((l, i) => (
-              <li key={i}>
-                {l.libelle} {l.ref ? `(${l.ref})` : ""} : {l.raison}
-              </li>
-            ))}
-          </ul>
-          {sousSeuil.length > 0 && <p style={{ fontSize: 13, color: "#555" }}>{sousSeuil.length} référence(s) passée(s) sous le seuil.</p>}
-        </div>
-      )}
-
-      {r.garantie && (
-        <div style={{ border: "1px dashed #b45309", padding: 12, borderRadius: 8, marginTop: 12 }}>
-          <strong>Réclamation garantie (brouillon)</strong>
-          <p style={{ margin: "4px 0" }}>{r.garantie.verification}</p>
-          <ul>
-            {r.garantie.pieces.map((p) => (
-              <li key={p.ref}>
-                {p.libelle} ({p.ref}), {p.marque}, équipement {p.equipement_id}, garantie {p.delai_mois} mois
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {r.localisation && (
-        <p style={{ fontSize: 13, color: "#555" }}>
-          Position relevée à la fin de l&apos;intervention :{" "}
-          <a href={`https://www.google.com/maps?q=${r.localisation.latitude},${r.localisation.longitude}`} target="_blank" rel="noreferrer">
-            voir sur la carte
-          </a>
-        </p>
-      )}
-    </section>
+    <tr style={{ borderBottom: "1px solid #eee", verticalAlign: "top" }}>
+      <td style={{ padding: "6px 0", width: "38%", color: "#555" }}>{LIBELLE_CHAMP[champ]}</td>
+      <td style={{ padding: "6px 0", color: manque ? "#b91c1c" : "#111", fontWeight: manque ? 500 : 400 }}>
+        {valeur ?? "À renseigner"}
+      </td>
+    </tr>
   );
 }
 
