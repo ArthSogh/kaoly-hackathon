@@ -1,0 +1,1539 @@
+[
+ {
+  "client_ref": "CLI-10011",
+  "raison_sociale": "Pausa Café Issy-les-Moulineaux",
+  "ville": "Issy-les-Moulineaux",
+  "adresse": "77 rue Nationale, 92130 Issy-les-Moulineaux",
+  "contrat": {
+   "contrat_id": "CT-IDF-0002",
+   "formule": "Confort",
+   "statut": "actif"
+  },
+  "equipements": [
+   {
+    "equipement_id": "EQ-100066",
+    "type": "Cellule de refroidissement",
+    "marque": "Glacéo",
+    "date_mise_en_service": "2019-03-11"
+   },
+   {
+    "equipement_id": "EQ-100076",
+    "type": "Vitrine réfrigérée",
+    "marque": "Glacéo",
+    "date_mise_en_service": "2011-11-19"
+   },
+   {
+    "equipement_id": "EQ-100079",
+    "type": "Vitrine réfrigérée",
+    "marque": "Inoxa",
+    "date_mise_en_service": "2023-04-03"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10012",
+  "raison_sociale": "Pausa Café Pantin",
+  "ville": "Pantin",
+  "adresse": "34 cours Lafayette, 93500 Pantin",
+  "contrat": {
+   "contrat_id": "CT-IDF-0003",
+   "formule": "Premium",
+   "statut": "actif"
+  },
+  "equipements": [
+   {
+    "equipement_id": "EQ-100084",
+    "type": "Lave-vaisselle à capot",
+    "marque": "Inoxa",
+    "date_mise_en_service": "2018-10-11"
+   },
+   {
+    "equipement_id": "EQ-100093",
+    "type": "Armoire réfrigérée",
+    "marque": "Polarys",
+    "date_mise_en_service": "2024-08-15"
+   },
+   {
+    "equipement_id": "EQ-100098",
+    "type": "Machine à glaçons",
+    "marque": "Glacéo",
+    "date_mise_en_service": "2014-06-06"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10021",
+  "raison_sociale": "Pausa Café Bobigny",
+  "ville": "Bobigny",
+  "adresse": "149 rue du Faubourg Saint-Denis, 93000 Bobigny",
+  "contrat": {
+   "contrat_id": "CT-IDF-0005",
+   "formule": "Premium",
+   "statut": "actif"
+  },
+  "equipements": [
+   {
+    "equipement_id": "EQ-100183",
+    "type": "Groupe de condensation",
+    "marque": "Kalda",
+    "date_mise_en_service": null
+   },
+   {
+    "equipement_id": "EQ-100193",
+    "type": "Chambre froide négative",
+    "marque": "Inoxa",
+    "date_mise_en_service": "2009-07-22"
+   },
+   {
+    "equipement_id": "EQ-100199",
+    "type": "Lave-vaisselle à capot",
+    "marque": "Kalda",
+    "date_mise_en_service": "2008-07-08"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10026",
+  "raison_sociale": "Pausa Café Saint-Germain-en-Laye",
+  "ville": "Saint-Germain-en-Laye",
+  "adresse": "84 quai des Célestins, 78100 Saint-Germain-en-Laye",
+  "contrat": {
+   "contrat_id": "CT-IDF-0006",
+   "formule": "Confort",
+   "statut": "actif"
+  },
+  "equipements": [
+   {
+    "equipement_id": "EQ-100222",
+    "type": "Cellule de refroidissement",
+    "marque": "Frigonord",
+    "date_mise_en_service": "2015-06-01"
+   },
+   {
+    "equipement_id": "EQ-100228",
+    "type": "Armoire réfrigérée",
+    "marque": "Glacéo",
+    "date_mise_en_service": "2011-04-27"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10027",
+  "raison_sociale": "Pausa Café Paris-13e",
+  "ville": "Paris 13e",
+  "adresse": "10 cours Lafayette, 75013 Paris 13e",
+  "contrat": {
+   "contrat_id": "CT-IDF-0007",
+   "formule": "Confort",
+   "statut": "actif"
+  },
+  "equipements": [
+   {
+    "equipement_id": "EQ-100231",
+    "type": "Hotte d'extraction",
+    "marque": "Thermaline",
+    "date_mise_en_service": "2018-02-15"
+   },
+   {
+    "equipement_id": "EQ-100242",
+    "type": "Saladette / table réfrigérée",
+    "marque": "Inoxa",
+    "date_mise_en_service": "2017-02-16"
+   },
+   {
+    "equipement_id": "EQ-100245",
+    "type": "Lave-vaisselle à capot",
+    "marque": "Vulcane",
+    "date_mise_en_service": null
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10039",
+  "raison_sociale": "Pausa Café Vitry-sur-Seine",
+  "ville": "Vitry-sur-Seine",
+  "adresse": "133 rue Oberkampf, 94400 Vitry-sur-Seine",
+  "contrat": {
+   "contrat_id": "CT-IDF-0008",
+   "formule": "Confort",
+   "statut": "actif"
+  },
+  "equipements": [
+   {
+    "equipement_id": "EQ-100320",
+    "type": "Chambre froide positive",
+    "marque": "Frigonord",
+    "date_mise_en_service": "2021-02-25"
+   },
+   {
+    "equipement_id": "EQ-100323",
+    "type": "Chambre froide positive",
+    "marque": "Frigonord",
+    "date_mise_en_service": "2019-12-15"
+   },
+   {
+    "equipement_id": "EQ-100332",
+    "type": "Cellule de refroidissement",
+    "marque": "Frigonord",
+    "date_mise_en_service": "2009-04-13"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10043",
+  "raison_sociale": "Pausa Café Paris-8e 14",
+  "ville": "Paris 8e",
+  "adresse": "67 rue des Écoles, 75008 Paris 8e",
+  "contrat": {
+   "contrat_id": "CT-IDF-0009",
+   "formule": "Confort",
+   "statut": "actif"
+  },
+  "equipements": [
+   {
+    "equipement_id": "EQ-100347",
+    "type": "Four mixte",
+    "marque": "Vulcane",
+    "date_mise_en_service": "2019-02-17"
+   },
+   {
+    "equipement_id": "EQ-100356",
+    "type": "Hotte d'extraction",
+    "marque": "Vulcane",
+    "date_mise_en_service": "2019-06-13"
+   },
+   {
+    "equipement_id": "EQ-100362",
+    "type": "Chambre froide négative",
+    "marque": "Polarys",
+    "date_mise_en_service": "2008-11-25"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10071",
+  "raison_sociale": "Pausa Café Courbevoie",
+  "ville": "Courbevoie",
+  "adresse": "2 cours Lafayette, 92400 Courbevoie",
+  "contrat": {
+   "contrat_id": "CT-IDF-0011",
+   "formule": "Confort",
+   "statut": "actif"
+  },
+  "equipements": [
+   {
+    "equipement_id": "EQ-100578",
+    "type": "Lave-vaisselle à capot",
+    "marque": "Thermaline",
+    "date_mise_en_service": "2021-02-18"
+   },
+   {
+    "equipement_id": "EQ-100583",
+    "type": "Lave-vaisselle à capot",
+    "marque": "Vulcane",
+    "date_mise_en_service": "2022-06-13"
+   },
+   {
+    "equipement_id": "EQ-100590",
+    "type": "Hotte d'extraction",
+    "marque": "Vulcane",
+    "date_mise_en_service": "2022-07-05"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10077",
+  "raison_sociale": "Pausa Café Boulogne-Billancourt 25",
+  "ville": "Boulogne-Billancourt",
+  "adresse": "137 rue Paul Bert, 92100 Boulogne-Billancourt",
+  "contrat": {
+   "contrat_id": "CT-IDF-0013",
+   "formule": "Premium",
+   "statut": "actif"
+  },
+  "equipements": [
+   {
+    "equipement_id": "EQ-100625",
+    "type": "Chambre froide négative",
+    "marque": "Frigonord",
+    "date_mise_en_service": "2023-10-19"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10079",
+  "raison_sociale": "Pausa Café Paris-15e",
+  "ville": "Paris 15e",
+  "adresse": "90 place du Marché, 75015 Paris 15e",
+  "contrat": {
+   "contrat_id": "CT-IDF-0014",
+   "formule": "Confort",
+   "statut": "actif"
+  },
+  "equipements": [
+   {
+    "equipement_id": "EQ-100634",
+    "type": "Armoire réfrigérée",
+    "marque": "Glacéo",
+    "date_mise_en_service": "2017-10-06"
+   },
+   {
+    "equipement_id": "EQ-100640",
+    "type": "Vitrine réfrigérée",
+    "marque": "Kalda",
+    "date_mise_en_service": "2009-08-14"
+   },
+   {
+    "equipement_id": "EQ-100650",
+    "type": "Armoire réfrigérée",
+    "marque": "Polarys",
+    "date_mise_en_service": "2010-04-04"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10089",
+  "raison_sociale": "Pausa Café Colombes",
+  "ville": "Colombes",
+  "adresse": "70 rue du Général Leclerc, 92700 Colombes",
+  "contrat": {
+   "contrat_id": "CT-IDF-0016",
+   "formule": "Confort",
+   "statut": "actif"
+  },
+  "equipements": [
+   {
+    "equipement_id": "EQ-100690",
+    "type": "Vitrine réfrigérée",
+    "marque": "Inoxa",
+    "date_mise_en_service": "2017-03-23"
+   },
+   {
+    "equipement_id": "EQ-100698",
+    "type": "Hotte d'extraction",
+    "marque": "Kalda",
+    "date_mise_en_service": "2010-09-13"
+   },
+   {
+    "equipement_id": "EQ-100701",
+    "type": "Groupe de condensation",
+    "marque": "Frigonord",
+    "date_mise_en_service": "2012-02-01"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10123",
+  "raison_sociale": "Fournil Morand Argenteuil",
+  "ville": "Argenteuil",
+  "adresse": "32 boulevard Voltaire, 95100 Argenteuil",
+  "contrat": {
+   "contrat_id": "CT-IDF-0023",
+   "formule": "Confort",
+   "statut": "actif"
+  },
+  "equipements": [
+   {
+    "equipement_id": "EQ-101148",
+    "type": "Cellule de refroidissement",
+    "marque": "Polarys",
+    "date_mise_en_service": "2018-11-22"
+   },
+   {
+    "equipement_id": "EQ-101158",
+    "type": "Groupe de condensation",
+    "marque": "Polarys",
+    "date_mise_en_service": "2019-01-25"
+   },
+   {
+    "equipement_id": "EQ-101163",
+    "type": "Vitrine réfrigérée",
+    "marque": "Polarys",
+    "date_mise_en_service": "2016-12-05"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10128",
+  "raison_sociale": "Fournil Morand Saint-Ouen-sur-Seine",
+  "ville": "Saint-Ouen-sur-Seine",
+  "adresse": "34 rue du Faubourg Saint-Denis, 93400 Saint-Ouen-sur-Seine",
+  "contrat": {
+   "contrat_id": "CT-IDF-0024",
+   "formule": "Confort",
+   "statut": "actif"
+  },
+  "equipements": [
+   {
+    "equipement_id": "EQ-101185",
+    "type": "Chambre froide positive",
+    "marque": "Kalda",
+    "date_mise_en_service": "2020-05-09"
+   },
+   {
+    "equipement_id": "EQ-101193",
+    "type": "Armoire réfrigérée",
+    "marque": "Inoxa",
+    "date_mise_en_service": "2014-08-02"
+   },
+   {
+    "equipement_id": "EQ-101203",
+    "type": "Four mixte",
+    "marque": "Vulcane",
+    "date_mise_en_service": "2020-09-23"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10130",
+  "raison_sociale": "Fournil Morand Paris-8e",
+  "ville": "Paris 8e",
+  "adresse": "99 rue de la République, 75008 Paris 8e",
+  "contrat": {
+   "contrat_id": "CT-IDF-0025",
+   "formule": "Confort",
+   "statut": "actif"
+  },
+  "equipements": [
+   {
+    "equipement_id": "EQ-101212",
+    "type": "Lave-vaisselle à capot",
+    "marque": "Vulcane",
+    "date_mise_en_service": "2024-04-05"
+   },
+   {
+    "equipement_id": "EQ-101222",
+    "type": "Armoire réfrigérée",
+    "marque": "Kalda",
+    "date_mise_en_service": "2010-11-26"
+   },
+   {
+    "equipement_id": "EQ-101227",
+    "type": "Vitrine réfrigérée",
+    "marque": "Polarys",
+    "date_mise_en_service": "2020-02-02"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10133",
+  "raison_sociale": "Fournil Morand Argenteuil 10",
+  "ville": "Argenteuil",
+  "adresse": "97 rue de la Roquette, 95100 Argenteuil",
+  "contrat": {
+   "contrat_id": "CT-IDF-0026",
+   "formule": "Confort",
+   "statut": "actif"
+  },
+  "equipements": [
+   {
+    "equipement_id": "EQ-101240",
+    "type": "Armoire réfrigérée",
+    "marque": "Glacéo",
+    "date_mise_en_service": "2008-08-12"
+   },
+   {
+    "equipement_id": "EQ-101248",
+    "type": "Cellule de refroidissement",
+    "marque": "Kalda",
+    "date_mise_en_service": "2019-10-11"
+   },
+   {
+    "equipement_id": "EQ-101257",
+    "type": "Chambre froide positive",
+    "marque": "Frigonord",
+    "date_mise_en_service": "2022-09-24"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10136",
+  "raison_sociale": "Fournil Morand Paris-18e",
+  "ville": "Paris 18e",
+  "adresse": "9 rue de la Roquette, 75018 Paris 18e",
+  "contrat": {
+   "contrat_id": "CT-IDF-0027",
+   "formule": "Confort",
+   "statut": "actif"
+  },
+  "equipements": [
+   {
+    "equipement_id": "EQ-101279",
+    "type": "Saladette / table réfrigérée",
+    "marque": "Glacéo",
+    "date_mise_en_service": "2014-10-06"
+   },
+   {
+    "equipement_id": "EQ-101283",
+    "type": "Vitrine réfrigérée",
+    "marque": "Inoxa",
+    "date_mise_en_service": "2018-09-04"
+   },
+   {
+    "equipement_id": "EQ-101294",
+    "type": "Machine à glaçons",
+    "marque": "Inoxa",
+    "date_mise_en_service": "2012-12-11"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10149",
+  "raison_sociale": "Fournil Morand Paris-17e",
+  "ville": "Paris 17e",
+  "adresse": "48 quai des Célestins, 75017 Paris 17e",
+  "contrat": {
+   "contrat_id": "CT-IDF-0028",
+   "formule": "Premium",
+   "statut": "actif"
+  },
+  "equipements": [
+   {
+    "equipement_id": "EQ-101420",
+    "type": "Vitrine réfrigérée",
+    "marque": "Kalda",
+    "date_mise_en_service": "2008-11-03"
+   },
+   {
+    "equipement_id": "EQ-101427",
+    "type": "Fourneau / plaque",
+    "marque": "Thermaline",
+    "date_mise_en_service": "2018-10-18"
+   },
+   {
+    "equipement_id": "EQ-101429",
+    "type": "Lave-vaisselle à capot",
+    "marque": "Kalda",
+    "date_mise_en_service": "2014-07-17"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10150",
+  "raison_sociale": "Fournil Morand Gennevilliers",
+  "ville": "Gennevilliers",
+  "adresse": "144 rue Garibaldi, 92230 Gennevilliers",
+  "contrat": {
+   "contrat_id": "CT-IDF-0029",
+   "formule": "Confort",
+   "statut": "actif"
+  },
+  "equipements": [
+   {
+    "equipement_id": "EQ-101447",
+    "type": "Lave-vaisselle à capot",
+    "marque": "Vulcane",
+    "date_mise_en_service": "2020-06-14"
+   },
+   {
+    "equipement_id": "EQ-101455",
+    "type": "Cellule de refroidissement",
+    "marque": "Polarys",
+    "date_mise_en_service": "2017-12-20"
+   },
+   {
+    "equipement_id": "EQ-101456",
+    "type": "Chambre froide positive",
+    "marque": "Inoxa",
+    "date_mise_en_service": "2014-09-19"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10159",
+  "raison_sociale": "Fournil Morand Paris-6e",
+  "ville": "Paris 6e",
+  "adresse": "126 quai des Célestins, 75006 Paris 6e",
+  "contrat": {
+   "contrat_id": "CT-IDF-0031",
+   "formule": "Confort",
+   "statut": "actif"
+  },
+  "equipements": [
+   {
+    "equipement_id": "EQ-101573",
+    "type": "Armoire réfrigérée",
+    "marque": "Kalda",
+    "date_mise_en_service": "2018-03-18"
+   },
+   {
+    "equipement_id": "EQ-101581",
+    "type": "Armoire réfrigérée",
+    "marque": "Kalda",
+    "date_mise_en_service": "2011-05-05"
+   },
+   {
+    "equipement_id": "EQ-101587",
+    "type": "Armoire réfrigérée",
+    "marque": "Kalda",
+    "date_mise_en_service": "2022-03-13"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10175",
+  "raison_sociale": "Fournil Morand Paris-4e",
+  "ville": "Paris 4e",
+  "adresse": "156 rue du Général Leclerc, 75004 Paris 4e",
+  "contrat": {
+   "contrat_id": "CT-IDF-0032",
+   "formule": "Confort",
+   "statut": "actif"
+  },
+  "equipements": [
+   {
+    "equipement_id": "EQ-101704",
+    "type": "Saladette / table réfrigérée",
+    "marque": "Inoxa",
+    "date_mise_en_service": "2012-04-10"
+   },
+   {
+    "equipement_id": "EQ-101714",
+    "type": "Armoire réfrigérée",
+    "marque": "Frigonord",
+    "date_mise_en_service": "2020-03-16"
+   },
+   {
+    "equipement_id": "EQ-101719",
+    "type": "Machine à glaçons",
+    "marque": "Frigonord",
+    "date_mise_en_service": "2020-12-17"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10179",
+  "raison_sociale": "Fournil Morand Paris-15e",
+  "ville": "Paris 15e",
+  "adresse": "9 rue Mercière, 75015 Paris 15e",
+  "contrat": {
+   "contrat_id": "CT-IDF-0033",
+   "formule": "Confort",
+   "statut": "actif"
+  },
+  "equipements": [
+   {
+    "equipement_id": "EQ-101729",
+    "type": "Vitrine réfrigérée",
+    "marque": "Kalda",
+    "date_mise_en_service": "2020-10-11"
+   },
+   {
+    "equipement_id": "EQ-101737",
+    "type": "Armoire réfrigérée",
+    "marque": "Kalda",
+    "date_mise_en_service": "2013-05-14"
+   },
+   {
+    "equipement_id": "EQ-101745",
+    "type": "Fourneau / plaque",
+    "marque": "Kalda",
+    "date_mise_en_service": "2020-04-26"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10190",
+  "raison_sociale": "Bao Factory Paris-16e",
+  "ville": "Paris 16e",
+  "adresse": "59 rue Pasteur, 75016 Paris 16e",
+  "contrat": {
+   "contrat_id": "CT-IDF-0040",
+   "formule": "Confort",
+   "statut": "actif"
+  },
+  "equipements": [
+   {
+    "equipement_id": "EQ-102153",
+    "type": "Chambre froide positive",
+    "marque": "Inoxa",
+    "date_mise_en_service": null
+   },
+   {
+    "equipement_id": "EQ-102161",
+    "type": "Vitrine réfrigérée",
+    "marque": "Frigonord",
+    "date_mise_en_service": "2016-11-12"
+   },
+   {
+    "equipement_id": "EQ-102164",
+    "type": "Machine à glaçons",
+    "marque": "Polarys",
+    "date_mise_en_service": "2019-08-08"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10196",
+  "raison_sociale": "Bao Factory Bobigny",
+  "ville": "Bobigny",
+  "adresse": "3 quai des Célestins, 93000 Bobigny",
+  "contrat": {
+   "contrat_id": "CT-IDF-0042",
+   "formule": "Confort",
+   "statut": "actif"
+  },
+  "equipements": [
+   {
+    "equipement_id": "EQ-102191",
+    "type": "Machine à glaçons",
+    "marque": "Polarys",
+    "date_mise_en_service": "2021-09-26"
+   },
+   {
+    "equipement_id": "EQ-102201",
+    "type": "Fourneau / plaque",
+    "marque": "Inoxa",
+    "date_mise_en_service": "2016-09-20"
+   },
+   {
+    "equipement_id": "EQ-102210",
+    "type": "Armoire réfrigérée",
+    "marque": "Kalda",
+    "date_mise_en_service": "2009-08-20"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10198",
+  "raison_sociale": "Bao Factory Paris-6e",
+  "ville": "Paris 6e",
+  "adresse": "74 cours Lafayette, 75006 Paris 6e",
+  "contrat": {
+   "contrat_id": "CT-IDF-0043",
+   "formule": "Confort",
+   "statut": "actif"
+  },
+  "equipements": [
+   {
+    "equipement_id": "EQ-102212",
+    "type": "Fourneau / plaque",
+    "marque": "Vulcane",
+    "date_mise_en_service": null
+   },
+   {
+    "equipement_id": "EQ-102219",
+    "type": "Chambre froide positive",
+    "marque": "Kalda",
+    "date_mise_en_service": "2012-08-20"
+   },
+   {
+    "equipement_id": "EQ-102228",
+    "type": "Vitrine réfrigérée",
+    "marque": "Inoxa",
+    "date_mise_en_service": "2018-07-24"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10208",
+  "raison_sociale": "Bao Factory Paris-17e",
+  "ville": "Paris 17e",
+  "adresse": "103 rue Paul Bert, 75017 Paris 17e",
+  "contrat": {
+   "contrat_id": "CT-IDF-0044",
+   "formule": "Premium",
+   "statut": "actif"
+  },
+  "equipements": [
+   {
+    "equipement_id": "EQ-102292",
+    "type": "Lave-vaisselle à capot",
+    "marque": "Kalda",
+    "date_mise_en_service": "2016-10-16"
+   },
+   {
+    "equipement_id": "EQ-102300",
+    "type": "Machine à glaçons",
+    "marque": "Glacéo",
+    "date_mise_en_service": "2011-01-18"
+   },
+   {
+    "equipement_id": "EQ-102304",
+    "type": "Lave-vaisselle à capot",
+    "marque": "Vulcane",
+    "date_mise_en_service": "2011-02-02"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10008",
+  "raison_sociale": "Pausa Café Saint-Ouen-sur-Seine",
+  "ville": "Saint-Ouen-sur-Seine",
+  "adresse": "101 rue Garibaldi, 93400 Saint-Ouen-sur-Seine",
+  "contrat": null,
+  "equipements": [
+   {
+    "equipement_id": "EQ-100028",
+    "type": "Machine à glaçons",
+    "marque": "Frigonord",
+    "date_mise_en_service": "2014-09-13"
+   },
+   {
+    "equipement_id": "EQ-100040",
+    "type": "Vitrine réfrigérée",
+    "marque": "Polarys",
+    "date_mise_en_service": "2019-07-09"
+   },
+   {
+    "equipement_id": "EQ-100045",
+    "type": "Armoire réfrigérée",
+    "marque": "Kalda",
+    "date_mise_en_service": "2014-09-26"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10016",
+  "raison_sociale": "Pausa Café Issy-les-Moulineaux 5",
+  "ville": "Issy-les-Moulineaux",
+  "adresse": "6 rue du Faubourg Saint-Denis, 92130 Issy-les-Moulineaux",
+  "contrat": null,
+  "equipements": [
+   {
+    "equipement_id": "EQ-100124",
+    "type": "Saladette / table réfrigérée",
+    "marque": "Inoxa",
+    "date_mise_en_service": "2021-09-26"
+   },
+   {
+    "equipement_id": "EQ-100130",
+    "type": "Lave-vaisselle à capot",
+    "marque": "Vulcane",
+    "date_mise_en_service": "2020-08-14"
+   },
+   {
+    "equipement_id": "EQ-100137",
+    "type": "Lave-vaisselle à capot",
+    "marque": "Vulcane",
+    "date_mise_en_service": "2022-05-24"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10030",
+  "raison_sociale": "Pausa Café Boulogne-Billancourt",
+  "ville": "Boulogne-Billancourt",
+  "adresse": "166 rue Paul Bert, 92100 Boulogne-Billancourt",
+  "contrat": null,
+  "equipements": [
+   {
+    "equipement_id": "EQ-100266",
+    "type": "Chambre froide positive",
+    "marque": "Frigonord",
+    "date_mise_en_service": "2011-05-06"
+   },
+   {
+    "equipement_id": "EQ-100275",
+    "type": "Machine à glaçons",
+    "marque": "Frigonord",
+    "date_mise_en_service": "2016-01-24"
+   },
+   {
+    "equipement_id": "EQ-100285",
+    "type": "Four mixte",
+    "marque": "Vulcane",
+    "date_mise_en_service": "2010-05-01"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10035",
+  "raison_sociale": "Pausa Café Rungis 11",
+  "ville": "Rungis",
+  "adresse": "52 rue des Écoles, 94150 Rungis",
+  "contrat": null,
+  "equipements": [
+   {
+    "equipement_id": "EQ-100288",
+    "type": "Saladette / table réfrigérée",
+    "marque": "Kalda",
+    "date_mise_en_service": "2012-03-08"
+   },
+   {
+    "equipement_id": "EQ-100299",
+    "type": "Lave-vaisselle à capot",
+    "marque": "Vulcane",
+    "date_mise_en_service": "2010-07-26"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10036",
+  "raison_sociale": "Pausa Café Issy-les-Moulineaux 12",
+  "ville": "Issy-les-Moulineaux",
+  "adresse": "49 rue de Paris, 92130 Issy-les-Moulineaux",
+  "contrat": null,
+  "equipements": [
+   {
+    "equipement_id": "EQ-100305",
+    "type": "Vitrine réfrigérée",
+    "marque": "Frigonord",
+    "date_mise_en_service": "2015-10-10"
+   },
+   {
+    "equipement_id": "EQ-100312",
+    "type": "Armoire réfrigérée",
+    "marque": "Glacéo",
+    "date_mise_en_service": "2013-02-11"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10046",
+  "raison_sociale": "Pausa Café Paris-16e",
+  "ville": "Paris 16e",
+  "adresse": "85 avenue Berthelot, 75016 Paris 16e",
+  "contrat": null,
+  "equipements": [
+   {
+    "equipement_id": "EQ-100375",
+    "type": "Cellule de refroidissement",
+    "marque": "Kalda",
+    "date_mise_en_service": "2020-12-01"
+   },
+   {
+    "equipement_id": "EQ-100384",
+    "type": "Armoire réfrigérée",
+    "marque": "Glacéo",
+    "date_mise_en_service": "2021-06-11"
+   },
+   {
+    "equipement_id": "EQ-100391",
+    "type": "Armoire réfrigérée",
+    "marque": "Glacéo",
+    "date_mise_en_service": "2009-05-19"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10050",
+  "raison_sociale": "Pausa Café Montrouge",
+  "ville": "Montrouge",
+  "adresse": "68 avenue Foch, 92120 Montrouge",
+  "contrat": null,
+  "equipements": [
+   {
+    "equipement_id": "EQ-100407",
+    "type": "Saladette / table réfrigérée",
+    "marque": "Frigonord",
+    "date_mise_en_service": "2018-03-04"
+   },
+   {
+    "equipement_id": "EQ-100416",
+    "type": "Hotte d'extraction",
+    "marque": "Kalda",
+    "date_mise_en_service": "2017-10-12"
+   },
+   {
+    "equipement_id": "EQ-100424",
+    "type": "Vitrine réfrigérée",
+    "marque": "Inoxa",
+    "date_mise_en_service": "2022-07-09"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10052",
+  "raison_sociale": "Pausa Café Paris-5e",
+  "ville": "Paris 5e",
+  "adresse": "177 rue des Halles, 75005 Paris 5e",
+  "contrat": null,
+  "equipements": [
+   {
+    "equipement_id": "EQ-100430",
+    "type": "Lave-vaisselle à capot",
+    "marque": "Inoxa",
+    "date_mise_en_service": "2018-09-25"
+   },
+   {
+    "equipement_id": "EQ-100435",
+    "type": "Saladette / table réfrigérée",
+    "marque": "Polarys",
+    "date_mise_en_service": "2011-07-20"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10056",
+  "raison_sociale": "Pausa Café Évry-Courcouronnes",
+  "ville": "Évry-Courcouronnes",
+  "adresse": "60 rue Garibaldi, 91000 Évry-Courcouronnes",
+  "contrat": null,
+  "equipements": [
+   {
+    "equipement_id": "EQ-100446",
+    "type": "Lave-vaisselle à capot",
+    "marque": "Inoxa",
+    "date_mise_en_service": "2019-05-01"
+   },
+   {
+    "equipement_id": "EQ-100449",
+    "type": "Saladette / table réfrigérée",
+    "marque": "Polarys",
+    "date_mise_en_service": "2010-09-07"
+   },
+   {
+    "equipement_id": "EQ-100461",
+    "type": "Vitrine réfrigérée",
+    "marque": "Inoxa",
+    "date_mise_en_service": "2017-07-05"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10057",
+  "raison_sociale": "Pausa Café Paris-18e",
+  "ville": "Paris 18e",
+  "adresse": "109 rue de la Roquette, 75018 Paris 18e",
+  "contrat": null,
+  "equipements": [
+   {
+    "equipement_id": "EQ-100472",
+    "type": "Machine à glaçons",
+    "marque": "Frigonord",
+    "date_mise_en_service": "2024-06-24"
+   },
+   {
+    "equipement_id": "EQ-100477",
+    "type": "Machine à glaçons",
+    "marque": "Frigonord",
+    "date_mise_en_service": null
+   },
+   {
+    "equipement_id": "EQ-100488",
+    "type": "Machine à glaçons",
+    "marque": "Polarys",
+    "date_mise_en_service": "2020-05-07"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10060",
+  "raison_sociale": "Pausa Café Paris-2e",
+  "ville": "Paris 2e",
+  "adresse": "10 rue Mercière, 75002 Paris 2e",
+  "contrat": null,
+  "equipements": [
+   {
+    "equipement_id": "EQ-100505",
+    "type": "Cellule de refroidissement",
+    "marque": "Glacéo",
+    "date_mise_en_service": "2021-01-12"
+   },
+   {
+    "equipement_id": "EQ-100514",
+    "type": "Machine à glaçons",
+    "marque": "Kalda",
+    "date_mise_en_service": "2014-12-05"
+   },
+   {
+    "equipement_id": "EQ-100519",
+    "type": "Hotte d'extraction",
+    "marque": "Inoxa",
+    "date_mise_en_service": "2019-03-26"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10064",
+  "raison_sociale": "Pausa Café Aubervilliers",
+  "ville": "Aubervilliers",
+  "adresse": "176 rue Mercière, 93300 Aubervilliers",
+  "contrat": null,
+  "equipements": [
+   {
+    "equipement_id": "EQ-100545",
+    "type": "Fourneau / plaque",
+    "marque": "Thermaline",
+    "date_mise_en_service": "2016-01-17"
+   },
+   {
+    "equipement_id": "EQ-100548",
+    "type": "Armoire réfrigérée",
+    "marque": "Inoxa",
+    "date_mise_en_service": "2011-08-13"
+   },
+   {
+    "equipement_id": "EQ-100555",
+    "type": "Chambre froide négative",
+    "marque": "Kalda",
+    "date_mise_en_service": "2009-01-10"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10082",
+  "raison_sociale": "Pausa Café Paris-8e 27",
+  "ville": "Paris 8e",
+  "adresse": "61 rue de la République, 75008 Paris 8e",
+  "contrat": null,
+  "equipements": [
+   {
+    "equipement_id": "EQ-100656",
+    "type": "Armoire réfrigérée",
+    "marque": "Frigonord",
+    "date_mise_en_service": "2018-07-13"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10090",
+  "raison_sociale": "Pausa Café Paris-8e 30",
+  "ville": "Paris 8e",
+  "adresse": "172 rue des Écoles, 75008 Paris 8e",
+  "contrat": null,
+  "equipements": [
+   {
+    "equipement_id": "EQ-100722",
+    "type": "Groupe de condensation",
+    "marque": "Frigonord",
+    "date_mise_en_service": "2022-03-01"
+   },
+   {
+    "equipement_id": "EQ-100728",
+    "type": "Vitrine réfrigérée",
+    "marque": "Polarys",
+    "date_mise_en_service": "2019-11-16"
+   },
+   {
+    "equipement_id": "EQ-100735",
+    "type": "Chambre froide positive",
+    "marque": "Polarys",
+    "date_mise_en_service": "2010-07-06"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10093",
+  "raison_sociale": "Pausa Café Saint-Ouen-sur-Seine 31",
+  "ville": "Saint-Ouen-sur-Seine",
+  "adresse": "173 avenue Berthelot, 93400 Saint-Ouen-sur-Seine",
+  "contrat": null,
+  "equipements": [
+   {
+    "equipement_id": "EQ-100744",
+    "type": "Vitrine réfrigérée",
+    "marque": "Kalda",
+    "date_mise_en_service": "2020-12-12"
+   },
+   {
+    "equipement_id": "EQ-100754",
+    "type": "Vitrine réfrigérée",
+    "marque": "Polarys",
+    "date_mise_en_service": "2009-12-16"
+   },
+   {
+    "equipement_id": "EQ-100756",
+    "type": "Vitrine réfrigérée",
+    "marque": "Glacéo",
+    "date_mise_en_service": "2011-05-18"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10097",
+  "raison_sociale": "Pausa Café Paris-16e 32",
+  "ville": "Paris 16e",
+  "adresse": "159 rue de Vaugirard, 75016 Paris 16e",
+  "contrat": null,
+  "equipements": [
+   {
+    "equipement_id": "EQ-100769",
+    "type": "Armoire réfrigérée",
+    "marque": "Inoxa",
+    "date_mise_en_service": "2014-06-10"
+   },
+   {
+    "equipement_id": "EQ-100774",
+    "type": "Cellule de refroidissement",
+    "marque": "Inoxa",
+    "date_mise_en_service": "2012-04-11"
+   },
+   {
+    "equipement_id": "EQ-100778",
+    "type": "Armoire réfrigérée",
+    "marque": "Frigonord",
+    "date_mise_en_service": "2013-05-12"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10101",
+  "raison_sociale": "Pausa Café Paris-16e 33",
+  "ville": "Paris 16e",
+  "adresse": "43 rue des Écoles, 75016 Paris 16e",
+  "contrat": null,
+  "equipements": [
+   {
+    "equipement_id": "EQ-100786",
+    "type": "Saladette / table réfrigérée",
+    "marque": "Inoxa",
+    "date_mise_en_service": "2016-04-21"
+   },
+   {
+    "equipement_id": "EQ-100795",
+    "type": "Fourneau / plaque",
+    "marque": "Inoxa",
+    "date_mise_en_service": "2008-11-15"
+   },
+   {
+    "equipement_id": "EQ-100802",
+    "type": "Chambre froide négative",
+    "marque": "Frigonord",
+    "date_mise_en_service": "2017-08-25"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10103",
+  "raison_sociale": "Fournil Morand Paris-5e",
+  "ville": "Paris 5e",
+  "adresse": "99 rue Sainte-Catherine, 75005 Paris 5e",
+  "contrat": null,
+  "equipements": [
+   {
+    "equipement_id": "EQ-100936",
+    "type": "Lave-vaisselle à capot",
+    "marque": "Kalda",
+    "date_mise_en_service": "2012-08-15"
+   },
+   {
+    "equipement_id": "EQ-100938",
+    "type": "Lave-vaisselle à capot",
+    "marque": "Inoxa",
+    "date_mise_en_service": "2016-03-07"
+   },
+   {
+    "equipement_id": "EQ-100948",
+    "type": "Fourneau / plaque",
+    "marque": "Kalda",
+    "date_mise_en_service": "2014-04-15"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10110",
+  "raison_sociale": "Fournil Morand Paris-14e",
+  "ville": "Paris 14e",
+  "adresse": "34 avenue de Clichy, 75014 Paris 14e",
+  "contrat": null,
+  "equipements": [
+   {
+    "equipement_id": "EQ-101007",
+    "type": "Lave-vaisselle à capot",
+    "marque": "Kalda",
+    "date_mise_en_service": "2016-07-01"
+   },
+   {
+    "equipement_id": "EQ-101012",
+    "type": "Saladette / table réfrigérée",
+    "marque": "Frigonord",
+    "date_mise_en_service": "2014-03-09"
+   },
+   {
+    "equipement_id": "EQ-101020",
+    "type": "Armoire réfrigérée",
+    "marque": "Kalda",
+    "date_mise_en_service": "2021-08-05"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10111",
+  "raison_sociale": "Fournil Morand Paris-20e 3",
+  "ville": "Paris 20e",
+  "adresse": "20 rue Oberkampf, 75020 Paris 20e",
+  "contrat": null,
+  "equipements": [
+   {
+    "equipement_id": "EQ-101051",
+    "type": "Armoire réfrigérée",
+    "marque": "Polarys",
+    "date_mise_en_service": "2012-01-19"
+   },
+   {
+    "equipement_id": "EQ-101063",
+    "type": "Machine à glaçons",
+    "marque": "Kalda",
+    "date_mise_en_service": "2021-11-01"
+   },
+   {
+    "equipement_id": "EQ-101067",
+    "type": "Lave-vaisselle à capot",
+    "marque": "Thermaline",
+    "date_mise_en_service": "2015-12-20"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10116",
+  "raison_sociale": "Fournil Morand Ivry-sur-Seine",
+  "ville": "Ivry-sur-Seine",
+  "adresse": "37 avenue Berthelot, 94200 Ivry-sur-Seine",
+  "contrat": null,
+  "equipements": [
+   {
+    "equipement_id": "EQ-101089",
+    "type": "Four mixte",
+    "marque": "Inoxa",
+    "date_mise_en_service": "2024-03-26"
+   },
+   {
+    "equipement_id": "EQ-101093",
+    "type": "Machine à glaçons",
+    "marque": "Polarys",
+    "date_mise_en_service": "2017-07-23"
+   },
+   {
+    "equipement_id": "EQ-101099",
+    "type": "Four mixte",
+    "marque": "Kalda",
+    "date_mise_en_service": "2010-06-02"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10139",
+  "raison_sociale": "Fournil Morand Paris-8e 12",
+  "ville": "Paris 8e",
+  "adresse": "79 rue Nationale, 75008 Paris 8e",
+  "contrat": null,
+  "equipements": [
+   {
+    "equipement_id": "EQ-101318",
+    "type": "Armoire réfrigérée",
+    "marque": "Kalda",
+    "date_mise_en_service": "2020-08-14"
+   },
+   {
+    "equipement_id": "EQ-101326",
+    "type": "Fourneau / plaque",
+    "marque": "Vulcane",
+    "date_mise_en_service": "2014-07-16"
+   },
+   {
+    "equipement_id": "EQ-101333",
+    "type": "Cellule de refroidissement",
+    "marque": "Frigonord",
+    "date_mise_en_service": "2010-02-24"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10143",
+  "raison_sociale": "Fournil Morand Paris-8e 13",
+  "ville": "Paris 8e",
+  "adresse": "130 rue des Martyrs, 75008 Paris 8e",
+  "contrat": null,
+  "equipements": [
+   {
+    "equipement_id": "EQ-101362",
+    "type": "Chambre froide négative",
+    "marque": "Glacéo",
+    "date_mise_en_service": "2017-02-07"
+   },
+   {
+    "equipement_id": "EQ-101370",
+    "type": "Lave-vaisselle à capot",
+    "marque": "Vulcane",
+    "date_mise_en_service": "2010-05-21"
+   },
+   {
+    "equipement_id": "EQ-101376",
+    "type": "Hotte d'extraction",
+    "marque": "Inoxa",
+    "date_mise_en_service": "2018-07-06"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10144",
+  "raison_sociale": "Fournil Morand Rungis",
+  "ville": "Rungis",
+  "adresse": "10 rue de Vaugirard, 94150 Rungis",
+  "contrat": null,
+  "equipements": [
+   {
+    "equipement_id": "EQ-101393",
+    "type": "Armoire réfrigérée",
+    "marque": "Frigonord",
+    "date_mise_en_service": "2020-04-22"
+   },
+   {
+    "equipement_id": "EQ-101400",
+    "type": "Chambre froide positive",
+    "marque": "Polarys",
+    "date_mise_en_service": "2018-09-08"
+   },
+   {
+    "equipement_id": "EQ-101411",
+    "type": "Fourneau / plaque",
+    "marque": "Vulcane",
+    "date_mise_en_service": "2010-11-09"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10153",
+  "raison_sociale": "Fournil Morand Boulogne-Billancourt",
+  "ville": "Boulogne-Billancourt",
+  "adresse": "60 rue Gambetta, 92100 Boulogne-Billancourt",
+  "contrat": null,
+  "equipements": [
+   {
+    "equipement_id": "EQ-101471",
+    "type": "Hotte d'extraction",
+    "marque": "Inoxa",
+    "date_mise_en_service": "2022-10-08"
+   },
+   {
+    "equipement_id": "EQ-101481",
+    "type": "Chambre froide positive",
+    "marque": "Polarys",
+    "date_mise_en_service": "2020-03-12"
+   },
+   {
+    "equipement_id": "EQ-101486",
+    "type": "Chambre froide négative",
+    "marque": "Polarys",
+    "date_mise_en_service": "2017-03-01"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10162",
+  "raison_sociale": "Fournil Morand Paris-5e 20",
+  "ville": "Paris 5e",
+  "adresse": "78 rue de Paris, 75005 Paris 5e",
+  "contrat": null,
+  "equipements": [
+   {
+    "equipement_id": "EQ-101593",
+    "type": "Hotte d'extraction",
+    "marque": "Kalda",
+    "date_mise_en_service": "2021-09-25"
+   },
+   {
+    "equipement_id": "EQ-101601",
+    "type": "Armoire réfrigérée",
+    "marque": "Kalda",
+    "date_mise_en_service": "2011-01-13"
+   },
+   {
+    "equipement_id": "EQ-101604",
+    "type": "Lave-vaisselle à capot",
+    "marque": "Inoxa",
+    "date_mise_en_service": "2008-06-13"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10165",
+  "raison_sociale": "Fournil Morand Paris-17e 21",
+  "ville": "Paris 17e",
+  "adresse": "135 avenue de la Gare, 75017 Paris 17e",
+  "contrat": null,
+  "equipements": [
+   {
+    "equipement_id": "EQ-101615",
+    "type": "Machine à glaçons",
+    "marque": "Inoxa",
+    "date_mise_en_service": "2014-07-16"
+   },
+   {
+    "equipement_id": "EQ-101620",
+    "type": "Armoire réfrigérée",
+    "marque": "Glacéo",
+    "date_mise_en_service": "2022-02-24"
+   },
+   {
+    "equipement_id": "EQ-101625",
+    "type": "Vitrine réfrigérée",
+    "marque": "Glacéo",
+    "date_mise_en_service": "2009-12-16"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10168",
+  "raison_sociale": "Fournil Morand Paris-8e 22",
+  "ville": "Paris 8e",
+  "adresse": "169 avenue de la Gare, 75008 Paris 8e",
+  "contrat": null,
+  "equipements": [
+   {
+    "equipement_id": "EQ-101647",
+    "type": "Saladette / table réfrigérée",
+    "marque": "Frigonord",
+    "date_mise_en_service": "2014-09-08"
+   },
+   {
+    "equipement_id": "EQ-101658",
+    "type": "Saladette / table réfrigérée",
+    "marque": "Polarys",
+    "date_mise_en_service": "2023-12-23"
+   },
+   {
+    "equipement_id": "EQ-101663",
+    "type": "Chambre froide négative",
+    "marque": "Polarys",
+    "date_mise_en_service": "2009-05-22"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10173",
+  "raison_sociale": "Fournil Morand Évry-Courcouronnes",
+  "ville": "Évry-Courcouronnes",
+  "adresse": "79 rue Sainte-Catherine, 91000 Évry-Courcouronnes",
+  "contrat": null,
+  "equipements": [
+   {
+    "equipement_id": "EQ-101671",
+    "type": "Lave-vaisselle à capot",
+    "marque": "Thermaline",
+    "date_mise_en_service": null
+   },
+   {
+    "equipement_id": "EQ-101674",
+    "type": "Hotte d'extraction",
+    "marque": "Vulcane",
+    "date_mise_en_service": "2015-02-11"
+   },
+   {
+    "equipement_id": "EQ-101686",
+    "type": "Fourneau / plaque",
+    "marque": "Thermaline",
+    "date_mise_en_service": "2016-04-16"
+   }
+  ]
+ },
+ {
+  "client_ref": "CLI-10180",
+  "raison_sociale": "Bao Factory Paris-1er",
+  "ville": "Paris 1er",
+  "adresse": "48 rue des Halles, 75001 Paris 1er",
+  "contrat": null,
+  "equipements": [
+   {
+    "equipement_id": "EQ-102071",
+    "type": "Armoire réfrigérée",
+    "marque": "Frigonord",
+    "date_mise_en_service": "2011-04-23"
+   },
+   {
+    "equipement_id": "EQ-102077",
+    "type": "Fourneau / plaque",
+    "marque": "Inoxa",
+    "date_mise_en_service": "2019-05-17"
+   },
+   {
+    "equipement_id": "EQ-102080",
+    "type": "Chambre froide positive",
+    "marque": "Kalda",
+    "date_mise_en_service": "2008-02-16"
+   }
+  ]
+ }
+]

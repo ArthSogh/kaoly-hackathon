@@ -1,0 +1,185 @@
+// Post-intervention : valide la sortie de l'IA, puis applique les règles en code
+// (facturation, stock, garantie, liste de commande). Rien n'est envoyé à l'extérieur.
+import { devis, type Formule, type PieceUtilisee, type Region, type Statut, type Devis } from "./pricing";
+
+export const STATUTS: Statut[] = [
+  "terminee_facturable",
+  "a_revenir",
+  "client_absent",
+  "client_ferme",
+  "autre",
+];
+
+export type Feedback = {
+  statut: Statut;
+  duree_minutes: number;
+  pieces: { ref: string; quantite: number }[];
+  pieces_manquantes: string[]; // libellés dictés, sans référence
+  notes: string;
+};
+
+export type Catalogue = { ref: string; libelle: string; marque: string; prix_vente_ht: number }[];
+export type Stock = { ref: string; stock_gennevilliers: number; stock_venissieux: number; seuil_reappro: number }[];
+export type Client = {
+  client_ref: string;
+  raison_sociale: string;
+  ville: string;
+  adresse: string;
+  contrat: { contrat_id: string; formule: Formule; statut: string } | null;
+  equipements: { equipement_id: string; type: string; marque: string; date_mise_en_service: string }[];
+};
+
+// Valide ce que l'IA a renvoyé. Retourne une erreur lisible plutôt que de deviner.
+export function valider(entree: unknown): { ok: true; value: Feedback } | { ok: false; erreur: string } {
+  if (!entree || typeof entree !== "object") return { ok: false, erreur: "Réponse vide." };
+  const e = entree as Record<string, unknown>;
+  if (!STATUTS.includes(e.statut as Statut)) return { ok: false, erreur: `Statut inconnu : ${String(e.statut)}` };
+  const duree = Number(e.duree_minutes);
+  if (!Number.isFinite(duree) || duree < 0 || duree > 24 * 60) return { ok: false, erreur: "Durée invalide." };
+  if (!Array.isArray(e.pieces)) return { ok: false, erreur: "Liste de pièces invalide." };
+  const pieces = e.pieces.map((p: { ref?: unknown; quantite?: unknown }) => ({
+    ref: String(p.ref ?? ""),
+    quantite: Math.max(1, Math.floor(Number(p.quantite) || 1)),
+  }));
+  const manquantes = Array.isArray(e.pieces_manquantes) ? e.pieces_manquantes.map(String) : [];
+  return {
+    ok: true,
+    value: {
+      statut: e.statut as Statut,
+      duree_minutes: Math.round(duree),
+      pieces,
+      pieces_manquantes: manquantes,
+      notes: String(e.notes ?? "").slice(0, 1000),
+    },
+  };
+}
+
+// Décrémente le stock du site concerné. Retourne les changements, sans modifier l'entrée.
+export function consommer(stock: Stock, region: Region, pieces: { ref: string; quantite: number }[]) {
+  const cle = region === "Lyon" ? "stock_venissieux" : "stock_gennevilliers";
+  const nouveau = stock.map((s) => ({ ...s }));
+  const changements: { ref: string; avant: number; apres: number; sous_seuil: boolean }[] = [];
+  for (const p of pieces) {
+    const s = nouveau.find((x) => x.ref === p.ref);
+    if (!s) continue;
+    const avant = s[cle];
+    s[cle] = Math.max(0, avant - p.quantite);
+    changements.push({ ref: p.ref, avant, apres: s[cle], sous_seuil: s[cle] < s.seuil_reappro });
+  }
+  return { stockApres: nouveau, changements };
+}
+
+// Liste de commande proposée à l'acheteur. Jamais passée automatiquement.
+export function listeCommande(changements: ReturnType<typeof consommer>["changements"], feedback: Feedback, catalogue: Catalogue) {
+  const lignes = changements
+    .filter((c) => c.sous_seuil)
+    .map((c) => {
+      const piece = catalogue.find((x) => x.ref === c.ref);
+      return {
+        ref: c.ref,
+        libelle: piece?.libelle ?? c.ref,
+        quantite_suggeree: 1,
+        raison: "Stock sous le seuil de réapprovisionnement après cette intervention.",
+      };
+    });
+  for (const libelle of feedback.pieces_manquantes) {
+    lignes.push({ ref: "", libelle, quantite_suggeree: 1, raison: "Pièce dictée par le technicien, sans référence : à identifier." });
+  }
+  return lignes;
+}
+
+// Brouillon de réclamation constructeur. Une seule question : la pièce est-elle sous garantie ?
+export function reclamationGarantie(feedback: Feedback, client: Client, catalogue: Catalogue, dateIntervention: Date) {
+  const GARANTIE_MOIS: Record<string, number> = { Polarys: 24, Glacéo: 24, Vulcane: 24 };
+  const candidats: { ref: string; libelle: string; marque: string; equipement_id: string; delai_mois: number }[] = [];
+  for (const p of feedback.pieces) {
+    const piece = catalogue.find((x) => x.ref === p.ref);
+    if (!piece) continue;
+    const eq = client.equipements.find((e) => e.marque === piece.marque);
+    if (!eq) continue;
+    const mois = GARANTIE_MOIS[piece.marque] ?? 12;
+    const mise = new Date(eq.date_mise_en_service);
+    const age = (dateIntervention.getTime() - mise.getTime()) / (1000 * 60 * 60 * 24 * 30.44);
+    if (age >= 0 && age <= mois) {
+      candidats.push({ ref: piece.ref, libelle: piece.libelle, marque: piece.marque, equipement_id: eq.equipement_id, delai_mois: mois });
+    }
+  }
+  if (candidats.length === 0) return null;
+  return {
+    statut: "brouillon, à déposer par l'acheteur",
+    echeance: "dans les 60 jours suivant le remplacement",
+    pieces: candidats,
+    verification: "Date de mise en service vérifiée à partir du parc. À confirmer avant envoi.",
+  };
+}
+
+export type ResultatPostIntervention = {
+  feedback: Feedback;
+  devis: Devis;
+  facture: { numero: string; client: string; lignes: Devis["lignes"]; total_ht: number; total_ttc: number; statut: string } | null;
+  stock: { changements: ReturnType<typeof consommer>["changements"]; stockApres: Stock };
+  listeCommande: ReturnType<typeof listeCommande>;
+  garantie: ReturnType<typeof reclamationGarantie>;
+  suite: string;
+};
+
+export function traiter(args: {
+  feedback: Feedback;
+  client: Client;
+  region: Region;
+  catalogue: Catalogue;
+  stock: Stock;
+  date: Date;
+}): ResultatPostIntervention {
+  const { feedback, client, region, catalogue, stock, date } = args;
+
+  const piecesFacturees: PieceUtilisee[] = feedback.pieces
+    .map((p) => {
+      const c = catalogue.find((x) => x.ref === p.ref);
+      return c ? { ref: c.ref, libelle: c.libelle, quantite: p.quantite, prix_vente_ht: c.prix_vente_ht } : null;
+    })
+    .filter((x): x is PieceUtilisee => x !== null);
+
+  const estRetour = feedback.statut === "a_revenir";
+  const absent = feedback.statut === "client_absent";
+  const d = devis({
+    region,
+    formule: client.contrat?.formule ?? null,
+    minutesSurSite: feedback.duree_minutes,
+    pieces: piecesFacturees,
+    visiteDeRetour: estRetour,
+    clientAbsent: absent,
+  });
+
+  const facturable = feedback.statut === "terminee_facturable" || absent;
+  const facture = facturable
+    ? {
+        numero: `BRV-BROUILLON-${date.toISOString().slice(0, 10)}-${client.client_ref}`,
+        client: `${client.raison_sociale}, ${client.adresse}`,
+        lignes: d.lignes,
+        total_ht: d.total_ht,
+        total_ttc: d.total_ttc,
+        statut: "brouillon, non envoyé",
+      }
+    : null;
+
+  const { stockApres, changements } = consommer(stock, region, feedback.pieces);
+
+  const suite = {
+    terminee_facturable: "Facture préparée. Aucune revisite.",
+    a_revenir: "Revisite à planifier. Pas de facture avant la visite suivante.",
+    client_absent: "Déplacement facturé uniquement si le client est hors contrat.",
+    client_ferme: "Site fermé : à vérifier avec le client avant de facturer.",
+    autre: "Cas à traiter par un humain.",
+  }[feedback.statut];
+
+  return {
+    feedback,
+    devis: d,
+    facture,
+    stock: { changements, stockApres },
+    listeCommande: listeCommande(changements, feedback, catalogue),
+    garantie: reclamationGarantie(feedback, client, catalogue, date),
+    suite,
+  };
+}

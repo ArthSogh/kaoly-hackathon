@@ -1,0 +1,56 @@
+// Tests du flux post-intervention, sans appel réseau. Lancer : npx --yes tsx --test tests/post-intervention.test.ts
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import clientsJson from "../demo-data/clients.json";
+import catalogueJson from "../demo-data/catalogue.json";
+import stockJson from "../demo-data/stock.json";
+import { traiter, valider, type Client, type Catalogue, type Stock } from "../lib/post-intervention";
+
+const clients = clientsJson as unknown as Client[];
+const catalogue = catalogueJson as Catalogue;
+const stock = stockJson as Stock;
+const date = new Date("2026-12-19T12:00:00Z");
+
+test("valider rejette un statut inventé par le modèle", () => {
+  const r = valider({ statut: "peut-etre", duree_minutes: 30, pieces: [], pieces_manquantes: [], notes: "" });
+  assert.equal(r.ok, false);
+});
+
+test("valider accepte un compte rendu correct et borne la durée", () => {
+  const r = valider({ statut: "terminee_facturable", duree_minutes: 90, pieces: [{ ref: "CONDO-UNI-100", quantite: 1 }], pieces_manquantes: [], notes: "ok" });
+  assert.equal(r.ok, true);
+});
+
+test("terminée + pièce posée : facture, stock décrémenté, pas de revisite", () => {
+  const client = clients.find((c) => c.contrat?.formule === "Confort")!;
+  const feedback = { statut: "terminee_facturable" as const, duree_minutes: 90, pieces: [{ ref: "CONDO-UNI-100", quantite: 1 }], pieces_manquantes: [], notes: "" };
+  const r = traiter({ feedback, client, region: "IDF", catalogue, stock, date });
+  assert.ok(r.facture, "une facture brouillon doit exister");
+  assert.equal(r.facture?.statut, "brouillon, non envoyé");
+  const avant = stock.find((s) => s.ref === "CONDO-UNI-100")!.stock_gennevilliers;
+  const apres = r.stock.stockApres.find((s) => s.ref === "CONDO-UNI-100")!.stock_gennevilliers;
+  assert.equal(apres, Math.max(0, avant - 1));
+});
+
+test("à revenir : pas de facture, revisite annoncée, pièce manquante dans la liste de commande", () => {
+  const client = clients.find((c) => !c.contrat)!;
+  const feedback = { statut: "a_revenir" as const, duree_minutes: 40, pieces: [], pieces_manquantes: ["moteur de ventilateur EC"], notes: "" };
+  const r = traiter({ feedback, client, region: "IDF", catalogue, stock, date });
+  assert.equal(r.facture, null);
+  assert.match(r.suite, /Revisite/);
+  assert.ok(r.listeCommande.some((l) => l.libelle === "moteur de ventilateur EC"));
+});
+
+test("client absent hors contrat : seul le déplacement est facturé", () => {
+  const client = clients.find((c) => !c.contrat)!;
+  const feedback = { statut: "client_absent" as const, duree_minutes: 0, pieces: [], pieces_manquantes: [], notes: "" };
+  const r = traiter({ feedback, client, region: "IDF", catalogue, stock, date });
+  assert.equal(r.devis.total_ht, 79);
+});
+
+test("la référence inventée n'est jamais décrémentée", () => {
+  const client = clients[0];
+  const feedback = { statut: "terminee_facturable" as const, duree_minutes: 60, pieces: [{ ref: "INEXISTANTE", quantite: 3 }], pieces_manquantes: [], notes: "" };
+  const r = traiter({ feedback, client, region: "IDF", catalogue, stock, date });
+  assert.equal(r.stock.changements.length, 0);
+});
