@@ -1,9 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState, type ReactElement } from "react";
 import { lireBoite, marquerEnvoye, modifierBrouillon, CLE_BOITE, type Intervention } from "@/lib/boite";
 import { renderFactureHtml } from "@/lib/invoice-template";
 import { brouillonDepuis, champsModifies, montantLigne, totaux, versDevis, type Brouillon, type LigneEditable } from "@/lib/facture-edition";
+
+// Format A4 en pixels (96 dpi) : la facture entière est affichée, sans défilement.
+const A4_L = 794;
+const A4_H = 1123;
 
 const EUR = (n: number) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
 const DATE = (iso: string) =>
@@ -44,22 +48,38 @@ function htmlFacture(b: Brouillon, it: Intervention): string {
   });
 }
 
+// Échelle qui fait tenir la facture A4 entière dans la moitié droite de l'écran.
+function echelle(): number {
+  if (typeof window === "undefined") return 0.6;
+  const h = (window.innerHeight - 24) / A4_H;
+  const w = (window.innerWidth * 0.45 - 24) / A4_L;
+  return Math.max(0.3, Math.min(1, h, w));
+}
+
 export default function Gestion() {
   const [items, setItems] = useState<Intervention[]>([]);
-  const [survol, setSurvol] = useState<string | null>(null);
+  const [survolLigne, setSurvolLigne] = useState<string | null>(null);
+  const [survolMail, setSurvolMail] = useState<string | null>(null);
   const [ouvert, setOuvert] = useState<string | null>(null);
   const [original, setOriginal] = useState<Brouillon | null>(null);
   const [saisi, setSaisi] = useState<Brouillon | null>(null);
   const [message, setMessage] = useState("");
+  const [zoom, setZoom] = useState(0.6);
 
   useEffect(() => {
     const charger = () => setItems(lireBoite());
     charger();
+    setZoom(echelle());
+    const surRedimension = () => setZoom(echelle());
     const surStockage = (e: StorageEvent) => {
       if (e.key === CLE_BOITE) charger();
     };
+    window.addEventListener("resize", surRedimension);
     window.addEventListener("storage", surStockage);
-    return () => window.removeEventListener("storage", surStockage);
+    return () => {
+      window.removeEventListener("resize", surRedimension);
+      window.removeEventListener("storage", surStockage);
+    };
   }, []);
 
   function ouvrir(it: Intervention) {
@@ -120,117 +140,135 @@ export default function Gestion() {
     setSaisi(copie as unknown as Brouillon);
   }
 
-  const survole = items.find((i) => i.id === survol) ?? null;
-  const edite = items.find((i) => i.id === ouvert) ?? null;
+  // Ce qui s'affiche à droite : mail (survol du site) > facture de la ligne déroulée > facture survolée > rien.
+  let droite: ReactElement | null = null;
+  const itMail = items.find((i) => i.id === survolMail);
+  const itFacture = items.find((i) => i.id === (ouvert ?? survolLigne));
+  if (itMail && brouillonDe(itMail)) {
+    const b = brouillonDe(itMail)!;
+    droite = (
+      <div style={{ width: "100%", maxWidth: 560, border: "1px solid #cbd5e1", borderRadius: 10, padding: 16, background: "#fff" }}>
+        <div style={{ fontSize: 12, color: "#555" }}>Mail à {b.client.destinataire}</div>
+        <div style={{ fontSize: 15, fontWeight: 600, marginTop: 4 }}>{b.mail.objet}</div>
+        <pre style={{ whiteSpace: "pre-wrap", fontSize: 13, fontFamily: "inherit", marginTop: 10 }}>{b.mail.corps}</pre>
+      </div>
+    );
+  } else if (itFacture) {
+    const b = ouvert === itFacture.id && saisi ? saisi : brouillonDe(itFacture);
+    if (b) {
+      droite = (
+        <div style={{ width: A4_L * zoom, height: A4_H * zoom, position: "relative" }}>
+          <iframe
+            title="Facture A4"
+            srcDoc={htmlFacture(b, itFacture)}
+            style={{ width: A4_L, height: A4_H, border: "none", background: "#fff", transform: `scale(${zoom})`, transformOrigin: "top left", position: "absolute", top: 0, left: 0, boxShadow: "0 2px 10px rgba(0,0,0,0.12)" }}
+          />
+        </div>
+      );
+    }
+  }
 
   return (
-    <main style={{ margin: "0 auto" }}>
-      <h1 style={{ fontSize: 22, fontWeight: 500, marginTop: 0 }}>Gestion des factures</h1>
-      <p style={{ color: "#555", fontSize: 14, marginTop: 4 }}>
-        Une ligne = une intervention. Survolez une ligne pour voir la facture, le mail et les jauges. Cliquez pour modifier tous les champs à la main.
-      </p>
-      {message && <p style={{ color: "#15803d", fontSize: 14, marginTop: 6 }}>{message}</p>}
+    <main style={{ display: "flex", height: "100vh", overflow: "hidden", margin: 0 }}>
+      <section style={{ width: "55%", height: "100vh", overflowY: "auto", overflowX: "hidden", padding: "16px 14px", boxSizing: "border-box" }}>
+        <h1 style={{ fontSize: 20, fontWeight: 500, marginTop: 0 }}>Gestion des factures</h1>
+        <p style={{ color: "#555", fontSize: 13, marginTop: 4 }}>
+          Une ligne = une intervention. Survolez une ligne pour voir sa facture, survolez le nom du site pour voir le mail, cliquez pour modifier tous les champs.
+        </p>
+        {message && <p style={{ color: "#15803d", fontSize: 13, marginTop: 6 }}>{message}</p>}
 
-      {items.length === 0 ? (
-        <p style={{ marginTop: 24, color: "#555" }}>Aucun compte rendu reçu pour l&apos;instant. Envoyez-en un depuis l&apos;interface technicien.</p>
-      ) : (
-        <div style={{ display: "flex", gap: 14, alignItems: "flex-start", marginTop: 14 }}>
-          <table style={{ flex: 1, minWidth: 0, borderCollapse: "collapse", fontSize: 13 }}>
+        {items.length === 0 ? (
+          <p style={{ marginTop: 24, color: "#555" }}>Aucun compte rendu reçu pour l&apos;instant. Envoyez-en un depuis l&apos;interface technicien.</p>
+        ) : (
+          <table style={{ width: "100%", tableLayout: "fixed", borderCollapse: "collapse", fontSize: 12, marginTop: 12 }}>
+            <colgroup>
+              {["11%", "24%", "15%", "16%", "12%", "9%", "13%"].map((w, k) => (
+                <col key={k} style={{ width: w }} />
+              ))}
+            </colgroup>
             <thead>
               <tr style={{ textAlign: "left", borderBottom: "1px solid #ccc" }}>
-                <th style={{ padding: 6 }}>Reçu le</th>
-                <th style={{ padding: 6 }}>Site</th>
-                <th style={{ padding: 6 }}>Scénario</th>
-                <th style={{ padding: 6 }}>Facture</th>
-                <th style={{ padding: 6 }}>TTC</th>
-                <th style={{ padding: 6 }}>Sûreté</th>
-                <th style={{ padding: 6 }}>Statut</th>
-                <th style={{ padding: 6 }} />
+                <th style={{ padding: 5 }}>Reçu le</th>
+                <th style={{ padding: 5 }}>Site</th>
+                <th style={{ padding: 5 }}>Scénario</th>
+                <th style={{ padding: 5 }}>Facture</th>
+                <th style={{ padding: 5 }}>TTC</th>
+                <th style={{ padding: 5 }}>Sûreté</th>
+                <th style={{ padding: 5 }} />
               </tr>
             </thead>
             <tbody>
               {items.map((it) => {
                 const b = brouillonDe(it);
-                const ttc = b ? totaux(b).ttc : null;
                 const estOuvert = ouvert === it.id;
                 return (
-                  <tr
-                    key={it.id}
-                    onMouseEnter={() => setSurvol(it.id)}
-                    onMouseLeave={() => setSurvol(null)}
-                    onClick={() => (estOuvert ? fermer() : ouvrir(it))}
-                    style={{ borderBottom: "1px solid #eee", background: estOuvert ? "#eef2ff" : "transparent", cursor: "pointer", verticalAlign: "top" }}
-                  >
-                    <td style={{ padding: 6, whiteSpace: "nowrap" }}>{DATE(it.date)}</td>
-                    <td style={{ padding: 6 }}>{it.client.raison_sociale}</td>
-                    <td style={{ padding: 6 }}>{STATUT_LIBELLE[it.statut] ?? it.statut}</td>
-                    <td style={{ padding: 6 }}>{b ? b.numero : <span style={{ color: "#555" }}>Pas de facture</span>}</td>
-                    <td style={{ padding: 6 }}>{ttc !== null ? EUR(ttc) : "-"}</td>
-                    <td style={{ padding: 6, color: couleur(it.surete.score), fontWeight: 600 }}>{it.surete.score} %</td>
-                    <td style={{ padding: 6 }}>{it.envoi ? "Envoyé (simulé)" : b ? "À valider" : "Sans suite"}</td>
-                    <td style={{ padding: 6, whiteSpace: "nowrap" }} onClick={(e) => e.stopPropagation()}>
-                      {b && !it.envoi && (
-                        <button
-                          type="button"
-                          onClick={() => envoyer(it, b)}
-                          style={{ padding: "6px 10px", background: "#15803d", color: "#fff", border: "none", borderRadius: 6, fontSize: 13 }}
-                        >
-                          Envoyer
-                        </button>
-                      )}
-                    </td>
-                  </tr>
+                  <Fragment key={it.id}>
+                    <tr
+                      key={it.id}
+                      onMouseEnter={() => setSurvolLigne(it.id)}
+                      onMouseLeave={() => setSurvolLigne(null)}
+                      onClick={() => (estOuvert ? fermer() : ouvrir(it))}
+                      style={{ borderBottom: estOuvert ? "none" : "1px solid #eee", background: estOuvert ? "#eef2ff" : "transparent", cursor: "pointer", verticalAlign: "top" }}
+                    >
+                      <td style={{ padding: 5 }}>{new Date(it.date).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</td>
+                      <td
+                        style={{ padding: 5, textDecoration: "underline dotted #94a3b8" }}
+                        onMouseEnter={(e) => {
+                          e.stopPropagation();
+                          setSurvolMail(it.id);
+                        }}
+                        onMouseLeave={() => setSurvolMail(null)}
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {it.client.raison_sociale}
+                      </td>
+                      <td style={{ padding: 5 }}>{STATUT_LIBELLE[it.statut] ?? it.statut}</td>
+                      <td style={{ padding: 5 }}>{b ? b.numero : <span style={{ color: "#555" }}>Pas de facture</span>}</td>
+                      <td style={{ padding: 5 }}>{b ? EUR(totaux(b).ttc) : "-"}</td>
+                      <td style={{ padding: 5, color: couleur(it.surete.score), fontWeight: 600, whiteSpace: "nowrap" }}>{it.surete.score} %</td>
+                      <td style={{ padding: 5, whiteSpace: "nowrap" }} onClick={(e) => e.stopPropagation()}>
+                        {b && !it.envoi && (
+                          <button type="button" onClick={() => envoyer(it, b)} style={{ padding: "4px 6px", background: "#15803d", color: "#fff", border: "none", borderRadius: 6, fontSize: 11 }}>
+                            Envoyer
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                    {estOuvert && saisi && original && (
+                      <tr key={it.id + "-edition"} style={{ borderBottom: "1px solid #eee" }}>
+                        <td colSpan={8} style={{ padding: "4px 6px 12px", background: "#f8faff" }}>
+                          <Editeur
+                            it={it}
+                            saisi={saisi}
+                            modifies={champsModifies(original, saisi)}
+                            majChamp={majChamp}
+                            majLigne={majLigne}
+                            majMontant={majMontant}
+                            setSaisi={setSaisi}
+                            enregistrer={enregistrer}
+                            envoyer={() => envoyer(it, saisi)}
+                            reinitialiser={() => setSaisi(structuredClone(original))}
+                            fermer={fermer}
+                          />
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
                 );
               })}
             </tbody>
           </table>
+        )}
+      </section>
 
-          <aside style={{ width: 460, flexShrink: 0, position: "sticky", top: 12, maxHeight: "calc(100vh - 24px)", overflowY: "auto", border: "1px solid #cbd5e1", borderRadius: 10, padding: 12, background: "#fff" }}>
-            {edite && saisi && original ? (
-              <Editeur
-                it={edite}
-                saisi={saisi}
-                modifies={champsModifies(original, saisi)}
-                majChamp={majChamp}
-                majLigne={majLigne}
-                majMontant={majMontant}
-                setSaisi={setSaisi}
-                enregistrer={enregistrer}
-                envoyer={() => envoyer(edite, saisi)}
-                reinitialiser={() => setSaisi(structuredClone(original))}
-                fermer={fermer}
-              />
-            ) : survole && brouillonDe(survole) ? (
-              <Survol it={survole} b={brouillonDe(survole)!} envoyer={() => envoyer(survole, brouillonDe(survole)!)} />
-            ) : (
-              <p style={{ color: "#555", fontSize: 13, margin: 0 }}>Survolez une ligne pour voir la facture, le mail et les jauges. Cliquez pour modifier.</p>
-            )}
-          </aside>
-        </div>
-      )}
+      <section style={{ width: "45%", height: "100vh", overflow: "hidden", borderLeft: "1px solid #e5e7eb", background: "#fafafa", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: 12, boxSizing: "border-box" }}>
+        {droite}
+      </section>
     </main>
   );
 }
 
-// Au survol : jauges, facture, mail et bouton d'envoi, sans rien modifier.
-function Survol({ it, b, envoyer }: { it: Intervention; b: Brouillon; envoyer: () => void }) {
-  return (
-    <div>
-      <Jauges it={it} />
-      <iframe title="Facture" style={{ width: "100%", height: 260, border: "1px solid #ddd", borderRadius: 6, marginTop: 8 }} srcDoc={htmlFacture(b, it)} />
-      <div style={{ marginTop: 8, fontSize: 12, color: "#555" }}>Mail à {b.client.destinataire}</div>
-      <div style={{ fontSize: 13, fontWeight: 600 }}>{b.mail.objet}</div>
-      <pre style={{ whiteSpace: "pre-wrap", fontSize: 12, fontFamily: "inherit", margin: "4px 0 0", maxHeight: 110, overflow: "auto" }}>{b.mail.corps}</pre>
-      {!it.envoi && (
-        <button type="button" onClick={envoyer} style={{ marginTop: 8, width: "100%", padding: 10, background: "#15803d", color: "#fff", border: "none", borderRadius: 6 }}>
-          Envoyer le mail et la facture
-        </button>
-      )}
-    </div>
-  );
-}
-
-// Clic sur une ligne : tous les champs de la facture et du mail, modifiables à la main.
+// Clic sur une ligne : tous les champs de la facture et du mail, pré-saisis et modifiables à la main.
 function Editeur(p: {
   it: Intervention;
   saisi: Brouillon;
@@ -247,7 +285,7 @@ function Editeur(p: {
   const s = p.saisi;
   const t = totaux(s);
   const champ = (label: string, valeur: string | number, onChange: (v: string) => void, type = "text", cle?: string) => (
-    <label style={{ display: "block", fontSize: 12, marginTop: 6 }}>
+    <label style={{ display: "block", fontSize: 11, marginTop: 5 }}>
       {label}
       {cle && p.modifies.includes(cle) && <span style={{ color: "#b45309", marginLeft: 6 }}>(modifié)</span>}
       <input
@@ -255,18 +293,20 @@ function Editeur(p: {
         step={type === "number" ? "0.01" : undefined}
         value={valeur}
         onChange={(e) => onChange(e.target.value)}
-        style={{ display: "block", width: "100%", padding: 5, marginTop: 2, fontSize: 13, boxSizing: "border-box" }}
+        style={{ display: "block", width: "100%", padding: 4, marginTop: 2, fontSize: 12, boxSizing: "border-box" }}
       />
     </label>
   );
-  const titre = (t: string) => <div style={{ fontSize: 12, fontWeight: 600, marginTop: 12, borderTop: "1px solid #eee", paddingTop: 8 }}>{t}</div>;
+  const titre = (t: string) => <div style={{ fontSize: 12, fontWeight: 600, marginTop: 10, borderTop: "1px solid #e5e7eb", paddingTop: 6 }}>{t}</div>;
   return (
-    <div style={{ fontSize: 13 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <strong>Édition : {s.numero}</strong>
-        <button type="button" onClick={p.fermer} style={{ fontSize: 12, padding: "2px 8px" }}>Fermer</button>
+    <div onClick={(e) => e.stopPropagation()}>
+      <div style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
+        <Jauge titre="Compréhension" valeur={p.it.comprehension} />
+        <Jauge titre="Sûreté" valeur={p.it.surete.score} />
+        <div style={{ marginLeft: "auto" }}>
+          <button type="button" onClick={p.fermer} style={{ fontSize: 11, padding: "2px 8px" }}>Replier</button>
+        </div>
       </div>
-      <Jauges it={p.it} />
 
       {titre("Facture")}
       {champ("Numéro", s.numero, (v) => p.majChamp("numero", v), "text", "numero")}
@@ -287,7 +327,7 @@ function Editeur(p: {
       {champ("E-mail du destinataire", s.client.destinataire, (v) => p.majChamp("client.destinataire", v))}
 
       {titre("Lignes de facture")}
-      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
+      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11 }}>
         <thead>
           <tr style={{ textAlign: "left" }}>
             <th>Libellé</th>
@@ -300,61 +340,48 @@ function Editeur(p: {
         <tbody>
           {s.lignes.map((l, i) => (
             <tr key={i} style={{ verticalAlign: "top" }}>
-              <td><input value={l.libelle} onChange={(e) => p.majLigne(i, { libelle: e.target.value })} style={{ width: "100%", fontSize: 12 }} /></td>
-              <td><input type="number" step="0.5" value={l.quantite} onChange={(e) => p.majLigne(i, { quantite: Number(e.target.value) })} style={{ width: 52, fontSize: 12 }} /></td>
-              <td><input type="number" step="0.01" value={l.prix_unitaire_ht} onChange={(e) => p.majLigne(i, { prix_unitaire_ht: Number(e.target.value) })} style={{ width: 72, fontSize: 12 }} /></td>
-              <td><input type="number" step="0.01" value={montantLigne(l)} onChange={(e) => p.majMontant(i, Number(e.target.value))} style={{ width: 80, fontSize: 12 }} /></td>
-              <td><button type="button" onClick={() => p.setSaisi({ ...s, lignes: s.lignes.filter((_, k) => k !== i) })} style={{ fontSize: 11 }}>x</button></td>
+              <td><input value={l.libelle} onChange={(e) => p.majLigne(i, { libelle: e.target.value })} style={{ width: "100%", fontSize: 11 }} /></td>
+              <td><input type="number" step="0.5" value={l.quantite} onChange={(e) => p.majLigne(i, { quantite: Number(e.target.value) })} style={{ width: 46, fontSize: 11 }} /></td>
+              <td><input type="number" step="0.01" value={l.prix_unitaire_ht} onChange={(e) => p.majLigne(i, { prix_unitaire_ht: Number(e.target.value) })} style={{ width: 68, fontSize: 11 }} /></td>
+              <td><input type="number" step="0.01" value={montantLigne(l)} onChange={(e) => p.majMontant(i, Number(e.target.value))} style={{ width: 76, fontSize: 11 }} /></td>
+              <td><button type="button" onClick={() => p.setSaisi({ ...s, lignes: s.lignes.filter((_, k) => k !== i) })} style={{ fontSize: 10 }}>x</button></td>
             </tr>
           ))}
         </tbody>
       </table>
-      <button
-        type="button"
-        onClick={() => p.setSaisi({ ...s, lignes: [...s.lignes, { libelle: "Ligne ajoutée", quantite: 1, prix_unitaire_ht: 0, motif: "Ajoutée à la main" }] })}
-        style={{ marginTop: 6, fontSize: 12, padding: "2px 8px" }}
-      >
+      <button type="button" onClick={() => p.setSaisi({ ...s, lignes: [...s.lignes, { libelle: "Ligne ajoutée", quantite: 1, prix_unitaire_ht: 0, motif: "Ajoutée à la main" }] })} style={{ marginTop: 4, fontSize: 11, padding: "2px 8px" }}>
         Ajouter une ligne
       </button>
-      <div style={{ textAlign: "right", marginTop: 8, fontSize: 12 }}>
+      <div style={{ textAlign: "right", marginTop: 6, fontSize: 12 }}>
         HT {EUR(t.ht)} | TVA {EUR(t.tva)} | <strong>TTC {EUR(t.ttc)}</strong>
       </div>
 
-      {titre("Mail")}
+      {titre("Mail (pré-saisi avec le mail initial)")}
       {champ("Objet", s.mail.objet, (v) => p.majChamp("mail.objet", v), "text", "mail")}
-      <label style={{ display: "block", fontSize: 12, marginTop: 6 }}>
+      <label style={{ display: "block", fontSize: 11, marginTop: 5 }}>
         Message
-        <textarea value={s.mail.corps} onChange={(e) => p.majChamp("mail.corps", e.target.value)} rows={8} style={{ display: "block", width: "100%", padding: 5, fontSize: 12, boxSizing: "border-box" }} />
+        <textarea value={s.mail.corps} onChange={(e) => p.majChamp("mail.corps", e.target.value)} rows={7} style={{ display: "block", width: "100%", padding: 4, fontSize: 12, boxSizing: "border-box" }} />
       </label>
 
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 12 }}>
-        <button type="button" onClick={p.enregistrer} style={{ padding: "7px 10px", fontSize: 13 }}>Enregistrer</button>
-        <button type="button" onClick={p.reinitialiser} style={{ padding: "7px 10px", fontSize: 13 }}>Revenir à la pré-saisie</button>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 10 }}>
+        <button type="button" onClick={p.enregistrer} style={{ padding: "6px 10px", fontSize: 12 }}>Enregistrer</button>
+        <button type="button" onClick={p.reinitialiser} style={{ padding: "6px 10px", fontSize: 12 }}>Revenir à la pré-saisie</button>
         {!p.it.envoi && (
-          <button type="button" onClick={p.envoyer} style={{ padding: "7px 10px", fontSize: 13, background: "#15803d", color: "#fff", border: "none", borderRadius: 6 }}>
+          <button type="button" onClick={p.envoyer} style={{ padding: "6px 10px", fontSize: 12, background: "#15803d", color: "#fff", border: "none", borderRadius: 6 }}>
             Envoyer le mail et la facture
           </button>
         )}
       </div>
-      {p.modifies.length > 0 && <div style={{ marginTop: 6, fontSize: 12, color: "#b45309" }}>Modifié à la main : {p.modifies.join(", ")}</div>}
-    </div>
-  );
-}
-
-function Jauges({ it }: { it: Intervention }) {
-  return (
-    <div style={{ display: "flex", gap: 10, marginTop: 6 }}>
-      <Jauge titre="Compréhension" valeur={it.comprehension} />
-      <Jauge titre="Sûreté" valeur={it.surete.score} />
+      {p.modifies.length > 0 && <div style={{ marginTop: 6, fontSize: 11, color: "#b45309" }}>Modifié à la main : {p.modifies.join(", ")}</div>}
     </div>
   );
 }
 
 function Jauge({ titre, valeur }: { titre: string; valeur: number | null }) {
   return (
-    <div style={{ flex: 1 }}>
+    <div style={{ width: 130 }}>
       <div style={{ fontSize: 11, color: "#555" }}>{titre}</div>
-      <div style={{ fontSize: 16, fontWeight: 600, color: valeur === null ? "#555" : couleur(valeur) }}>{valeur === null ? "Non mesurée" : `${valeur} %`}</div>
+      <div style={{ fontSize: 15, fontWeight: 600, color: valeur === null ? "#555" : couleur(valeur) }}>{valeur === null ? "Non mesurée" : `${valeur} %`}</div>
       <div style={{ height: 6, background: "#e5e7eb", borderRadius: 3, marginTop: 3 }}>
         {valeur !== null && <div style={{ width: `${valeur}%`, height: 6, background: couleur(valeur), borderRadius: 3 }} />}
       </div>
