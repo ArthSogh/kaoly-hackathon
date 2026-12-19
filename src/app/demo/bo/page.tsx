@@ -29,7 +29,8 @@ const FICTIFS: { nom: string; blocs: [number, string, string, number][] }[] = [
       [1, "09:00", "Préventive : supérette", 135],
       [2, "10:00", "Machine à glaçons", 70],
       [3, "08:30", "Contrôle étanchéité", 90],
-      [4, "13:30", "Dépannage : restaurant", 70],
+      [4, "13:30", "Revisite : machine à glaçons", 70],
+      [5, "12:00", "Astreinte : chambre froide", 360],
     ],
   },
   {
@@ -39,8 +40,9 @@ const FICTIFS: { nom: string; blocs: [number, string, string, number][] }[] = [
       [0, "14:00", "Contrôle étanchéité", 45],
       [1, "10:00", "Dépannage : traiteur", 90],
       [2, "08:30", "Préventive", 135],
-      [3, "13:30", "Préventive : brasserie", 70],
+      [3, "13:30", "Revisite : traiteur", 70],
       [4, "10:00", "Devis", 50],
+      [5, "12:00", "Astreinte : chambre froide", 360],
     ],
   },
   {
@@ -62,7 +64,7 @@ const FICTIFS: { nom: string; blocs: [number, string, string, number][] }[] = [
       [2, "13:00", "Détartrage", 70],
       [3, "14:00", "Préventive : cantine", 135],
       [4, "09:00", "Contrôle", 45],
-      [4, "14:00", "Fuite d'eau", 50],
+      [4, "14:00", "Revisite : meuble à glaces", 50],
     ],
   },
   {
@@ -73,7 +75,7 @@ const FICTIFS: { nom: string; blocs: [number, string, string, number][] }[] = [
       [2, "09:00", "Préventive : fleuriste", 70],
       [2, "14:30", "Dépannage", 70],
       [3, "08:00", "Devis", 50],
-      [4, "10:30", "Dépannage four", 90],
+      [4, "10:30", "Revisite : compresseur", 90],
     ],
   },
   {
@@ -93,7 +95,7 @@ const FICTIFS: { nom: string; blocs: [number, string, string, number][] }[] = [
       [0, "13:00", "Panne compresseur", 70],
       [1, "08:30", "Dépannage cave à vin", 90],
       [2, "09:00", "Contrôle étanchéité", 45],
-      [3, "09:00", "Préventive : poissonnerie", 135],
+      [3, "09:00", "Revisite : cave à vin", 135],
       [3, "15:00", "Préventive", 135],
       [4, "14:30", "Devis remplacement", 50],
     ],
@@ -103,13 +105,48 @@ const FICTIFS: { nom: string; blocs: [number, string, string, number][] }[] = [
     blocs: [
       [0, "13:30", "Dépannage armoire", 70],
       [1, "10:30", "Devis", 50],
-      [2, "10:00", "Préventive : épicerie", 90],
+      [2, "10:00", "Revisite : armoire bruyante", 90],
       [3, "09:00", "Dépannage", 70],
       [4, "08:30", "Contrôle après panne", 45],
       [4, "14:00", "Entretien vitrine", 70],
     ],
   },
 ];
+// Interventions fictives qui n'ont pas abouti, et réinterventions qui les suivent.
+const ECHECS = new Set([
+  "Cédric|2|10:00",
+  "Enzo|1|10:00",
+  "Nadia|2|09:00",
+  "Lucie|0|10:00",
+  "Théo|2|14:30",
+  "Léa|0|09:00",
+  "Hugo|1|08:30",
+  "Manon|0|13:30",
+  "urgence-enzo",
+]);
+
+type Statut = "passe" | "en_cours" | "futur" | "echec" | "relance";
+const STATUTS: Record<Statut, { nom: string; trait: string; fond: string }> = {
+  passe: { nom: "Terminée", trait: "#6b7280", fond: "#e5e7eb" },
+  en_cours: { nom: "En cours", trait: "#15803d", fond: "#bbf7d0" },
+  futur: { nom: "À venir", trait: "#146aff", fond: "#dbeafe" },
+  echec: { nom: "Échec", trait: "#dc2626", fond: "#fecaca" },
+  relance: { nom: "Réintervention", trait: "#7c3aed", fond: "#e9d5ff" },
+};
+
+// Statut d'un rendez-vous, d'après l'heure de l'ordinateur. Un échec ne se voit qu'une fois l'intervention passée.
+function statutDe(jour: string, creneau: string, duree: number, echec: boolean, relance: boolean, close = false): Statut {
+  const maintenant = new Date();
+  const aujourdhui = jourLocal(maintenant);
+  const minutes = maintenant.getHours() * 60 + maintenant.getMinutes() - HEURE_DEBUT * 60;
+  const debut = minutesDepuisDebut(creneau);
+  const finie = close || jour < aujourdhui || (jour === aujourdhui && minutes >= debut + duree);
+  if (finie && echec) return "echec";
+  if (!close && jour === aujourdhui && minutes >= debut && minutes < debut + duree) return "en_cours";
+  if (relance) return "relance";
+  return finie ? "passe" : "futur";
+}
+
 const NOMS = FICTIFS.map((f) => f.nom);
 
 const JOUR_COURT = (jour: string) => {
@@ -130,7 +167,8 @@ const lundiDe = (jour: string) => {
 // Un bloc positionné selon son heure de début et sa durée, comme dans un agenda.
 type Selection = { choisi: boolean; survoler: (dessus: boolean) => void; cliquer: () => void };
 
-function bloc(key: string, creneau: string, duree: number, titre: string, sous: string, couleur: string, fond: string, nouveau: boolean, sel: Selection) {
+function bloc(key: string, creneau: string, duree: number, titre: string, sous: string, statut: Statut, nouveau: boolean, sel: Selection) {
+  const { nom, trait, fond } = STATUTS[statut];
   const haut = Math.max(0, minutesDepuisDebut(creneau)) * (PAS / 60);
   const hauteur = Math.max(duree, 30) * (PAS / 60) - 3;
   return (
@@ -157,18 +195,19 @@ function bloc(key: string, creneau: string, duree: number, titre: string, sous: 
         overflow: "hidden",
         boxSizing: "border-box",
         border: "1px solid #e5e8ed",
-        borderLeft: `3px solid ${couleur}`,
+        borderLeft: `4px solid ${trait}`,
         borderRadius: 6,
         padding: "2px 4px",
         fontSize: 10,
         lineHeight: 1.25,
-        background: nouveau ? "#fdf3dc" : fond,
+        background: nouveau ? "#fef08a" : fond,
         transition: "background 0.6s",
         cursor: "pointer",
         outline: sel.choisi ? "2px solid #146aff" : "none",
       }}
     >
-      {nouveau && <div style={{ fontSize: 9, fontWeight: 700, color: "#b7791f" }}>NOUVEAU</div>}
+      {nouveau && <div style={{ fontSize: 9, fontWeight: 700, color: "#8a5a14" }}>NOUVEAU</div>}
+      {statut !== "passe" && statut !== "futur" && <div style={{ fontSize: 9, fontWeight: 700, color: trait, textTransform: "uppercase" }}>{nom}</div>}
       <div style={{ fontWeight: 600 }}>
         {creneau} {titre}
       </div>
@@ -304,15 +343,14 @@ export default function BackOffice() {
             i.duree_minutes,
             i.titre,
             fait ? "Terminée, à valider" : `${faites}/${i.taches.length} tâches`,
-            fait ? "#2f855a" : i.urgent ? "#e40014" : "#146aff",
-            fait ? "#e3f4ea" : "#fff",
+          statutDe(i.jour, i.creneau, i.duree_minutes, ECHECS.has(i.id), i.id.startsWith("revisite-"), fait),
           nouveaux.has(i.id),
           selection(i.id),
         );
       });
     const fixes = (fictif?.blocs ?? [])
       .filter(([idx]) => idx === index)
-      .map(([, heure, titre, duree]) => bloc(`${agenda}-${heure}-${titre}`, heure, duree, titre, "", "#146aff", "#fff", false, selection(`${agenda}-${index}-${heure}`)));
+      .map(([, heure, titre, duree]) => bloc(`${agenda}-${heure}-${titre}`, heure, duree, titre, "", statutDe(jour, heure, duree, ECHECS.has(`${agenda}|${index}|${heure}`), titre.startsWith("Revisite")), false, selection(`${agenda}-${index}-${heure}`)));
     return [...fixes, ...reels];
   }
 
@@ -373,9 +411,17 @@ export default function BackOffice() {
             </button>
           </div>
           <Grille jours={jours} contenu={contenuJour} />
+          <ul aria-label="Légende" style={{ display: "flex", flexWrap: "wrap", gap: 16, listStyle: "none", margin: "12px 0 0", padding: 0, fontSize: 12 }}>
+            {Object.values(STATUTS).map((st) => (
+              <li key={st.nom} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <span style={{ width: 16, height: 12, borderRadius: 3, background: st.fond, borderLeft: `4px solid ${st.trait}` }} />
+                {st.nom}
+              </li>
+            ))}
+          </ul>
         </section>
 
-        <section style={{ ...CARTE, flex: "0 0 38%", height: HAUTEUR_GRILLE + 60, overflowY: "auto" }}>
+        <section style={{ ...CARTE, flex: "0 0 38%", height: HAUTEUR_GRILLE + 90, overflowY: "auto" }}>
           <h2 style={{ fontSize: 16, marginTop: 0 }}>Compte rendu</h2>
           {affiches.length === 0 && (
             <p style={{ color: "#6b7280", fontSize: 13 }}>
