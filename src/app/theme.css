@@ -242,8 +242,10 @@ body:not(:has(> .fixed)) :is(h1, h2) {
   text-decoration: none;
 }
 
-/* Sans en-tête (écrans de démo) : pleine largeur, sans la marge réservée en haut. */
-body:not(:has(.entete)) {
-  padding: 1rem !important;
+/* Écrans de démo : le bandeau ne porte que la marque, et la page prend plus de largeur. */
+body:has(.entete-demo) {
   max-width: 1600px !important;
+}
+.entete.entete-demo {
+  justify-content: flex-start;
 }

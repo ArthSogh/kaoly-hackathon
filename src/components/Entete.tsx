@@ -1,6 +1,6 @@
 "use client";
 
-// En-tête fixe de l'application : marque, accès aux écrans, bouton vers la démo. Absent de la carte /kg et des écrans de démo.
+// En-tête fixe de l'application : marque, accès aux écrans, bouton vers la démo. Absent de la carte /kg. Sur les écrans de démo : la marque seule.
 import { usePathname } from "next/navigation";
 import Logo from "@/components/Logo";
 
@@ -16,7 +16,18 @@ const LIENS = [
 
 export default function Entete() {
   const chemin = usePathname();
-  if (chemin.startsWith("/kg") || chemin.startsWith("/demo")) return null;
+  if (chemin.startsWith("/kg")) return null;
+  // Démo : pas de menu ni de bouton, rien qui renvoie vers le reste de l'application.
+  if (chemin.startsWith("/demo")) {
+    return (
+      <header className="entete entete-demo">
+        <span className="marque">
+          <Logo taille={32} />
+          Brévane <em>2.0</em>
+        </span>
+      </header>
+    );
+  }
   return (
     <header className="entete">
       <a href="/" className="marque">
