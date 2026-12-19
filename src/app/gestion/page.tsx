@@ -175,16 +175,16 @@ export default function Gestion() {
               {quoi === "facture" && actif.facture ? (
                 <iframe
                   title="Aperçu de la facture"
-                  style={{ width: "100%", height: 300, border: "1px solid #ddd", borderRadius: 6, marginTop: 8 }}
+                  style={{ width: "100%", height: 230, border: "1px solid #ddd", borderRadius: 6, marginTop: 8 }}
                   srcDoc={htmlFacture(actif)}
                 />
               ) : quoi === "mail" && actif.email ? (
-                <div style={{ marginTop: 8, height: 300, overflow: "auto", border: "1px solid #ddd", borderRadius: 6, padding: 10 }}>
+                <div style={{ marginTop: 8, height: 230, overflow: "auto", border: "1px solid #ddd", borderRadius: 6, padding: 10 }}>
                   <div style={{ fontSize: 13, fontWeight: 600 }}>{actif.email.objet}</div>
                   <pre style={{ whiteSpace: "pre-wrap", fontSize: 12, fontFamily: "inherit", margin: "8px 0 0" }}>{actif.email.corps}</pre>
                 </div>
               ) : (
-                <div style={{ marginTop: 8, height: 300, display: "flex", alignItems: "center", justifyContent: "center", color: "#555", fontSize: 13, border: "1px dashed #ddd", borderRadius: 6 }}>
+                <div style={{ marginTop: 8, height: 230, display: "flex", alignItems: "center", justifyContent: "center", color: "#555", fontSize: 13, border: "1px dashed #ddd", borderRadius: 6 }}>
                   Pas de facture pour ce scénario : survolez le site pour voir le message.
                 </div>
               )}
