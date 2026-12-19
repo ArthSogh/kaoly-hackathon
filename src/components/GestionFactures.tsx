@@ -239,7 +239,7 @@ export default function GestionFactures({
             </button>
           )}
         </div>
-        {message && <p style={{ color: "#2f855a", fontSize: 13, marginTop: 6 }}>{message}</p>}
+        {message && <p style={{ color: /pas parti|invalide/.test(message) ? "#e40014" : "#2f855a", fontSize: 13, marginTop: 6 }}>{message}</p>}
 
         {items.length === 0 ? (
           <p style={{ marginTop: 24, color: "#6b7280" }}>Aucun compte rendu reçu pour l&apos;instant. Envoyez-en un depuis l&apos;interface technicien.</p>
