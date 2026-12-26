@@ -2,6 +2,8 @@
 
 > **One-line pitch:** Staff keep their habits (a phone call, a voice note from the van); an agent turns that speech into the revisit, the part, and the invoice, on top of a graph that links every Brévane record in Paris and Lyon.
 
+> **Project closed.** The hackathon is over: every call to an external service (Gemini, Mistral, Anthropic, Upstash Redis, the Google mail script) is switched off in the code (`src/lib/arret.ts`). The agents no longer answer and no e-mail is sent; the rest of the demo still runs on its built-in rules and in-memory state.
+
 | Field | Details |
 |---|---|
 | **Team Name** | `Arthur & Jean-Christophe` |

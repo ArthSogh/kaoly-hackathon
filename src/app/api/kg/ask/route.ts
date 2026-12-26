@@ -1,6 +1,7 @@
 // Conversational agent over the knowledge graph.
 // The model (Gemini or Mistral, key in GEMINI_API_KEY or MISTRAL_API_KEY) never sees the whole graph: it calls the five
 // graph tools below, reads the few records they return, then answers in plain French.
+import { MESSAGE_COUPE, SERVICES_EXTERNES_COUPES } from "@/lib/arret";
 import { context, getNode, invoices, neighbors, plannedVisits, resolve, searchMessages, timeline, type KgNode } from "@/lib/kg";
 
 export const maxDuration = 60;
@@ -262,6 +263,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  if (SERVICES_EXTERNES_COUPES) return Response.json({ error: MESSAGE_COUPE }, { status: 503 });
   const provider = PROVIDERS.find((p): p is Provider => Boolean(p.key));
   if (!provider) return Response.json({ error: "Aucune clé (GEMINI_API_KEY ou MISTRAL_API_KEY) n'est configurée sur le serveur." }, { status: 503 });
 

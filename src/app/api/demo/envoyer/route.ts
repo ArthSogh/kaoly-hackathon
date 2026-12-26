@@ -1,4 +1,5 @@
 import { connection, NextResponse } from "next/server";
+import { MESSAGE_COUPE, SERVICES_EXTERNES_COUPES } from "@/lib/arret";
 
 export const maxDuration = 30;
 
@@ -14,6 +15,8 @@ function cause(statut: number, page: string): string {
 // Corps : { url?, numero, destinataire, objet, corps, html }.
 export async function POST(req: Request) {
   await connection();
+  // Aucun mail ne part : le front retombe sur un envoi simulé (statut 501).
+  if (SERVICES_EXTERNES_COUPES) return NextResponse.json({ error: MESSAGE_COUPE }, { status: 501 });
   const d = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   const texte = (cle: string) => (typeof d?.[cle] === "string" ? (d[cle] as string) : "");
   const url = process.env.MAIL_WEBHOOK_URL ?? texte("url");

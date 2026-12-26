@@ -1,10 +1,12 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
+import { MESSAGE_COUPE, SERVICES_EXTERNES_COUPES } from "@/lib/arret";
 
 // La clé reste côté serveur : ANTHROPIC_API_KEY dans les variables d'environnement Vercel.
 const client = new Anthropic();
 
 export async function POST(req: Request) {
+  if (SERVICES_EXTERNES_COUPES) return NextResponse.json({ error: MESSAGE_COUPE }, { status: 503 });
   if (!process.env.ANTHROPIC_API_KEY) {
     return NextResponse.json({ error: "ANTHROPIC_API_KEY non configurée sur le serveur." }, { status: 500 });
   }

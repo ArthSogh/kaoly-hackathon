@@ -1,3 +1,4 @@
+import { SERVICES_EXTERNES_COUPES } from "@/lib/arret";
 import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
 import catalogueJson from "@/demo-data/catalogue.json";
@@ -86,7 +87,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Dictée vide ou trop longue." }, { status: 400 });
   }
   const actuel = (body?.compte ?? null) as Compte | null;
-  if (process.env.ANTHROPIC_API_KEY) {
+  if (process.env.ANTHROPIC_API_KEY && !SERVICES_EXTERNES_COUPES) {
     try {
       return await extraireAvecClaude(transcript, actuel);
     } catch {

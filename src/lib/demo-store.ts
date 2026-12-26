@@ -1,10 +1,11 @@
 // État partagé de la démo entre le téléphone et le PC. Avec une base Redis (Upstash, via Vercel), il est le même
 // sur toutes les instances du serveur. Sans base, ou si elle ne répond pas, il reste en mémoire (cas du local).
 import { ecrireEtat, lireEtat, type Etat } from "./demo-agent";
+import { SERVICES_EXTERNES_COUPES } from "./arret";
 
 const CLE = "brevane:demo:etat";
-const URL_REDIS = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL;
-const JETON = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN;
+const URL_REDIS = SERVICES_EXTERNES_COUPES ? undefined : (process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL);
+const JETON = SERVICES_EXTERNES_COUPES ? undefined : (process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN);
 
 export type Stockage = "redis" | "memoire";
 

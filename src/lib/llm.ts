@@ -1,7 +1,10 @@
 // Fournisseurs d'IA de la démo (serveur uniquement) : Gemini d'abord (palier gratuit), Mistral en secours.
+import { SERVICES_EXTERNES_COUPES } from "./arret";
+
 export type Fournisseur = { nom: "gemini" | "mistral"; cle: string };
 
 export function fournisseurs(): Fournisseur[] {
+  if (SERVICES_EXTERNES_COUPES) return [];
   const gemini = process.env.GEMINI_API_KEY ?? process.env.GOOGLE_API_KEY;
   const mistral = process.env.MISTRAL_API_KEY;
   return [
